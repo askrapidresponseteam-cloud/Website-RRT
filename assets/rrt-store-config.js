@@ -209,6 +209,20 @@
       } catch (e) { /* private mode: the saved copy keeps working */ }
     }, function () { /* offline or blocked: keep the stored or saved menu */ });
 
+    // Partner-store coupon codes, each confirmed with the store's own Shopify within the last
+    // hour (store_coupons.js). rrt-shop.js tries them on the buyer's own bag and shows a code
+    // only if the store applies it there; it ignores this copy once it is 3 hours old.
+    db.collection('app_config').doc('store_coupons').onSnapshot(function (snap) {
+      // Offline, the SDK answers "no such document" from its empty cache: that is not news.
+      if (snap && !snap.exists && snap.metadata && snap.metadata.fromCache) return;
+      var d = snap && snap.exists ? snap.data() : null;
+      try {
+        if (!d || d.schemaVersion !== 1 || typeof d.checked_at !== 'number' || !d.stores) global.localStorage.removeItem('rrt_store_coupons');
+        else global.localStorage.setItem('rrt_store_coupons', JSON.stringify({ schemaVersion: 1, checked_at: d.checked_at, stale_after_ms: d.stale_after_ms || null, stores: d.stores }));
+      } catch (e) { /* private mode: no coupons shown */ }
+      try { global.dispatchEvent(new global.Event('rrt:coupons')); } catch (e) { /* old browser */ }
+    }, function () { /* offline or blocked: the stored copy ages out on its own */ });
+
     var ref = db.collection('app_config').doc('flags');
     // Live subscription: an admin flip reaches open web pages within seconds,
     // exactly as it reaches the app.

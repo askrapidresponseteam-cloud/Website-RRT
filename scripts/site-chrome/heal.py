@@ -36,7 +36,8 @@ SHOPBAR = ('<!-- rr:shopbar -->\n<div class="shopbar">\n  <form class="hsearch f
            '  <nav class="shopbar-links" aria-label="Your shop">\n    <a href="/shop"__shop__>All</a>\n'
            '    <a href="/shop/saved"__saved__>Saved</a>\n    <a href="/shop/track"__track__>Orders</a>\n  </nav>\n</div>\n'
            '<div class="sold-note">Sold and delivered by a third-party partner store \u00b7 payment on their secure checkout'
-           '<span class="sn-more"> \u00b7 Rapid Response never sees your card</span></div>\n<!-- /rr:shopbar -->')
+           '<span class="sn-more"> \u00b7 Rapid Response never sees your card or charges any commission on purchases</span></div>\n'
+           '<div class="coupon-strip" id="couponStrip" hidden></div>\n<!-- /rr:shopbar -->')
 
 def complete(s):
     return all(m in s for m in ('<!-- rr:head -->', '<!-- rr:header -->', '<!-- rr:footer -->'))

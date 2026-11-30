@@ -87,6 +87,10 @@
 .bd-total .label { color: var(--text); }
 .bd-total .amount { font-family: var(--display); font-size: 24px; font-weight: 800; letter-spacing: var(--track-title); }
 .bd-note { font-size: 14px; color: var(--text-low); margin: 8px 0 0; min-height: 0; }
+.bd-coupon .amount { font-weight: 700; }
+.bd-coupon-note { font-size: 13px; color: var(--text-low); margin: 0 0 6px; line-height: 1.45; overflow-wrap: anywhere; }
+.bd-coupon-btn { background: none; border: 0; padding: 6px 4px; margin: -6px 0; font: inherit; font-weight: 700; color: var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.bd-coupon-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .bd-hint { font-size: 14px; color: var(--text-low); margin: 12px 0 0; text-align: center; line-height: 1.5; }
 .bd-note.bad { color: var(--stop-text); }
 .bd-options { display: grid; gap: 8px; padding: 10px 0 4px; }
@@ -142,7 +146,8 @@
     <a href="/shop/track">Orders</a>
   </nav>
 </div>
-<div class="sold-note">Sold and delivered by a third-party partner store · payment on their secure checkout<span class="sn-more"> · Rapid Response never sees your card</span></div>
+<div class="sold-note">Sold and delivered by a third-party partner store · payment on their secure checkout<span class="sn-more"> · Rapid Response never sees your card or charges any commission on purchases</span></div>
+<div class="coupon-strip" id="couponStrip" hidden></div>
 <!-- /rr:shopbar -->
 <a class="skip" href="#main">Skip to bag</a>
 
@@ -191,6 +196,10 @@
     <section class="breakdown" id="breakdown" aria-live="polite">
       <div class="bd-row"><span class="label">Items</span><span class="amount" id="subtotal">-</span></div>
       <div class="bd-row" id="bdOffers" hidden><span class="label">Offers applied</span><span class="amount" id="bdOffersAmt">-</span></div>
+      <div class="bd-coupon" id="bdCoupon" hidden>
+        <div class="bd-row"><span class="label">Coupon <b id="bdCouponCode"></b></span><span class="amount" id="bdCouponAmt"></span></div>
+        <p class="bd-coupon-note"><span id="bdCouponNote"></span> <button class="bd-coupon-btn" id="bdCouponBtn" type="button"></button></p>
+      </div>
       <div class="bd-row"><span class="label">Delivery</span><span class="amount" id="bdDelivery">-</span></div>
       <div class="bd-options" id="bdOptions" hidden></div>
       <p class="bd-note" id="bdNote"></p>
@@ -444,6 +453,7 @@
     var note = $('bdNote'); note.className = 'bd-note';
     $('bdOptions').hidden = true; $('bdOptions').innerHTML = '';
     $('bdOffers').hidden = true;
+    $('bdCoupon').hidden = true;
     var q = quote.current && S.quoteMatches(quote.current, lines, d) ? quote.current : null;
     if (!lines.length) { $('bdDelivery').textContent = '-'; $('bdTotal').textContent = '-'; note.textContent = ''; return; }
     if (!QUOTES) {
@@ -461,7 +471,9 @@
       return;
     }
     if (q) {
-      $('subtotal').textContent = S.money(q.listedPaise);
+      paintCoupon(q);
+      // Items before the coupon, then the coupon, then the total: the lines add up.
+      $('subtotal').textContent = S.money(q.coupon && q.coupon.baseListedPaise > q.listedPaise ? q.coupon.baseListedPaise : q.listedPaise);
       if (q.offersPaise > 0) { $('bdOffers').hidden = false; $('bdOffersAmt').textContent = '\u2212 ' + S.money(q.offersPaise); }
       $('bdDelivery').textContent = q.deliveryPaise === 0 ? 'Free' : S.money(q.deliveryPaise);
       $('bdTotalLabel').textContent = 'Total payable';
@@ -500,6 +512,34 @@
       : '';
   }
 
+  // A partner-store coupon, only when the store applied it to this very cart (S.applyBestCoupon):
+  // its code, the store's own saving, and its words. The buyer can take it off and put it back.
+  var couponSkip = {};   // codes the buyer took off, kept off for this visit
+  function paintCoupon(q) {
+    var box = $('bdCoupon');
+    var c = q.coupon, off = q.couponOff;
+    if (!c && !off) { box.hidden = true; return; }
+    box.hidden = false;
+    var x = c || off;
+    $('bdCouponCode').textContent = x.code;
+    $('bdCouponAmt').textContent = c ? '- ' + S.money(c.savingPaise) : 'Not used';
+    var words = x.title ? x.title + '. ' : '';
+    if (x.firstOrder && !/first\s+order/i.test(x.title || '')) words += 'First order on ' + STORE + ' only. ';
+    $('bdCouponNote').textContent = c
+      ? words + 'Applied by ' + STORE + ' to this bag' + (x.firstOrder ? '; their checkout confirms it is your first order.' : '.')
+      : words + 'Taken off this bag.';
+    $('bdCouponBtn').textContent = c ? 'Remove' : 'Use it';
+  }
+  $('bdCouponBtn').addEventListener('click', function () {
+    var q = quote.current; if (!q) return;
+    var b = $('bdCouponBtn'); b.disabled = true;
+    var code = (q.coupon || q.couponOff || {}).code;
+    if (q.coupon) couponSkip[code] = true; else delete couponSkip[code];
+    (q.coupon ? S.removeCoupon(q) : S.restoreCoupon(q)).then(function (nq) { quote.current = nq; })
+      .catch(function (e) { if (code) couponSkip[code] = true; U.toast(e && e.message ? e.message : 'Could not change the coupon'); })
+      .then(function () { b.disabled = false; paintQuote(); });
+  });
+
   function refreshQuote() {
     var lines = S.cart().lines.filter(function (l) { return l.available; });
     var d = S.delivery();
@@ -507,6 +547,8 @@
     if (quote.current && S.quoteMatches(quote.current, lines, d)) { paintQuote(); return Promise.resolve(quote.current); }
     quote.error = null; quote.unserviceable = false;
     var p = S.quoteDelivery(lines, d).then(function (q) {
+      return S.applyBestCoupon(q, { skip: couponSkip });
+    }).then(function (q) {
       if (quote.pending === p) { quote.current = q; quote.pending = null; }
       paintQuote();
       return q;

@@ -188,6 +188,12 @@ button { font: inherit; color: inherit; }
   background: var(--mist); border-bottom: 1px solid var(--line);
 }
 .sold-note a { color: var(--text); }
+.coupon-strip {
+  padding: 8px var(--pad); font-size: 13px; line-height: 1.45; color: var(--text);
+  background: var(--paper, #fff); border-bottom: 1px solid var(--line); overflow-wrap: anywhere;
+}
+.coupon-strip[hidden] { display: none; }
+.coupon-strip b { font-weight: 800; letter-spacing: .03em; }
 
 /* --------------------------------------------------------------- INTRO -- */
 
@@ -644,6 +650,7 @@ html.fp-open { overflow: hidden; }
   .product-grid { padding-left: var(--pad); padding-right: var(--pad); }
   .notice, .disclosure { margin-left: var(--pad); margin-right: var(--pad); }
   .sold-note { padding: 8px var(--pad); font-size: 12px; }
+  .coupon-strip { font-size: 12px; }
   .product { padding: 6px 6px 10px; border-radius: 0; }
   .product-info { padding: 8px 4px 0; }
   .product-name { font-size: 14px; }
@@ -655,5 +662,4 @@ html.fp-open { overflow: hidden; }
   .bagbar a { padding: 0 16px; height: 42px; font-size: 12.5px; }
   .bagbar .bb-view { display: none; }
   .product-meta .off { display: none; }
-  .sold-note .sn-more { display: none; }
 }

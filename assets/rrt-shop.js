@@ -3605,6 +3605,8 @@
         if (msg) throw StorefrontError(msg);
         var q = quoteFromCart(res && res.cart, quote.rrtRef, quote.key);
         if (!q) throw StorefrontError('The store could not price delivery right now.');
+        // The cart keeps its coupon code through a delivery change; so does the quote.
+        if (quote.couponTried) { q.coupon = quote.coupon; q.couponTried = true; q.couponOff = quote.couponOff; }
         quoteCache[quote.key] = q;
         return q;
       });
@@ -3612,6 +3614,161 @@
 
   function quoteMatches(quote, lines, d) {
     return !!quote && !!d && quote.key === quoteKey(lines, d) && Date.now() - quote.at < QUOTE_TTL_MS;
+  }
+
+  /* ======================================================== COUPONS */
+  /* Codes the partner store advertises on its own site (and codes RRT admins add), published by
+   * the backend only after the store's own Shopify confirmed it knows each one, and checked again
+   * every hour (store_coupons.js > app_config/store_coupons). Here a code goes further: it is
+   * tried on the buyer's own quoted cart, and shown ONLY if the store applies it to that bag. The
+   * saving shown is the store's own arithmetic (the total without the code minus the total with
+   * it), and checkout is handed off on that same cart, so the store's page shows the same code
+   * and the same total. Nothing is copied or typed. Codes older than the backend's last check
+   * plus three hours are ignored, so a stopped check can never leave an old code showing. */
+  var COUPON_KEY = 'rrt_store_coupons';
+  var COUPON_STALE_MS = 3 * 60 * 60 * 1000;
+  var COUPON_RE = /^[A-Z0-9][A-Z0-9_-]{2,19}$/;
+
+  /** The published codes for this store: [{ code, title, firstOrder, confirmed }].
+   *  confirmedOnly: only codes the store applied to a test bag within the last check. */
+  function storeCoupons(confirmedOnly) {
+    if (IS_WOO) return [];
+    var doc = null;
+    try { doc = JSON.parse(global.localStorage.getItem(COUPON_KEY) || 'null'); } catch (e) { doc = null; }
+    if (!doc || doc.schemaVersion !== 1 || typeof doc.checked_at !== 'number') return [];
+    var stale = typeof doc.stale_after_ms === 'number' && doc.stale_after_ms > 0 ? Math.min(doc.stale_after_ms, COUPON_STALE_MS) : COUPON_STALE_MS;
+    if (Date.now() - doc.checked_at > stale) return [];
+    var st = doc.stores && doc.stores[Vendor.key];
+    var out = [];
+    ((st && st.codes) || []).forEach(function (c) {
+      if (!c || typeof c.code !== 'string' || !COUPON_RE.test(c.code)) return;
+      if (confirmedOnly && c.confirmed !== true) return;
+      out.push({ code: c.code, title: typeof c.title === 'string' && c.title ? c.title.slice(0, 110) : null,
+        firstOrder: c.first_order === true, confirmed: c.confirmed === true });
+    });
+    return out.slice(0, 5);
+  }
+
+  function setCartCodes(cartId, codes) {
+    var m = 'mutation RrtCartCodes($cartId: ID!, $codes: [String!]!) {' +
+      ' cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $codes) {' +
+      '  cart {' + CART_FIELDS + ' discountCodes { code applicable } } userErrors { message field } } }';
+    return gql(m, { cartId: cartId, codes: codes }, { fresh: true }).then(function (data) {
+      var res = data && data.cartDiscountCodesUpdate;
+      var msg = userErrorMessage(res && res.userErrors);
+      if (msg) throw StorefrontError(msg);
+      if (!res || !res.cart) throw StorefrontError('The store could not update the bag.');
+      return res.cart;
+    });
+  }
+  function codeApplies(cart, code) {
+    return ((cart && cart.discountCodes) || []).some(function (x) { return String(x.code).toUpperCase() === code && x.applicable === true; });
+  }
+
+  /** Try every published code on the quoted cart and leave the cart with the one that saves the
+   *  most (or with none). Resolves to the quote, with quote.coupon = { code, title, firstOrder,
+   *  savingPaise, baseListedPaise } or null. baseListedPaise is the items before the code: a code
+   *  on the items lowers Shopify's subtotal, and the bag lists items, then the code, then the total. If the store cannot be asked part-way, the cart's codes are cleared;
+   *  if even that fails, the quoted cart is not handed off (checkout falls back to a plain cart
+   *  link), so the store's page never shows a total this page did not. */
+  function applyBestCoupon(q, opts) {
+    if (!q || q.couponTried || q.totalPaise == null || q.groupsPendingSelection) return Promise.resolve(q);
+    var skip = (opts && opts.skip) || {};
+    var all = storeCoupons(false);
+    var cands = all.filter(function (c) { return !skip[c.code]; });
+    // A code the buyer took off stays off; it is offered back ("Use it"), checked again if chosen.
+    var off = all.filter(function (c) { return skip[c.code]; })[0] || null;
+    if (!cands.length) { q.coupon = null; q.couponOff = off; q.couponTried = true; return Promise.resolve(q); }
+    var base = q.totalPaise;
+    var best = null;
+    var chain = Promise.resolve();
+    cands.forEach(function (c) {
+      chain = chain.then(function () {
+        return setCartCodes(q.cartId, [c.code]).then(function (cart) {
+          var nq = quoteFromCart(cart, q.rrtRef, q.key);
+          if (!codeApplies(cart, c.code) || !nq || nq.totalPaise == null || nq.groupsPendingSelection) return;
+          var saving = base - nq.totalPaise;
+          if (saving >= 100 && (!best || saving > best.savingPaise)) best = { code: c.code, title: c.title, firstOrder: c.firstOrder, savingPaise: saving, baseListedPaise: q.listedPaise };
+        });
+      });
+    });
+    function finish(cart, coupon) {
+      var nq = quoteFromCart(cart, q.rrtRef, q.key);
+      if (!nq || nq.totalPaise == null || nq.groupsPendingSelection) throw StorefrontError('no quote');
+      nq.coupon = coupon; nq.couponTried = true; nq.couponOff = coupon ? null : off;
+      quoteCache[q.key] = nq;
+      return nq;
+    }
+    return chain.then(function () {
+      return setCartCodes(q.cartId, best ? [best.code] : []);
+    }).then(function (cart) {
+      if (best && codeApplies(cart, best.code)) {
+        var nq = finish(cart, best);
+        best.savingPaise = base - nq.totalPaise;
+        if (best.savingPaise >= 100) return nq;
+      }
+      if (!best) return finish(cart, null);
+      return setCartCodes(q.cartId, []).then(function (c2) { return finish(c2, null); });
+    }).catch(function () {
+      return setCartCodes(q.cartId, []).then(function (c3) { return finish(c3, null); }).catch(function () {
+        q.checkoutUrl = null;   // the cart's state is unknown: hand off by cart link instead
+        q.coupon = null; q.couponTried = true;
+        return q;
+      });
+    });
+  }
+
+  /** The buyer's choice: take the code off this bag's cart, or put it back on. */
+  function removeCoupon(q) {
+    if (!q || !q.coupon) return Promise.resolve(q);
+    var was = q.coupon;
+    return setCartCodes(q.cartId, []).then(function (cart) {
+      var nq = quoteFromCart(cart, q.rrtRef, q.key);
+      if (!nq || nq.totalPaise == null) throw StorefrontError('The store could not update the bag.');
+      nq.coupon = null; nq.couponTried = true; nq.couponOff = was;
+      quoteCache[q.key] = nq;
+      return nq;
+    });
+  }
+  function restoreCoupon(q) {
+    if (!q || !q.couponOff) return Promise.resolve(q);
+    var c = q.couponOff;
+    var base = q.totalPaise;
+    return setCartCodes(q.cartId, [c.code]).then(function (cart) {
+      var nq = quoteFromCart(cart, q.rrtRef, q.key);
+      if (!nq || nq.totalPaise == null) throw StorefrontError('The store could not update the bag.');
+      if (!codeApplies(cart, c.code) || base - nq.totalPaise < 100) {
+        return setCartCodes(q.cartId, []).then(function () { throw StorefrontError(c.code + ' no longer applies to this bag.'); });
+      }
+      nq.coupon = { code: c.code, title: c.title, firstOrder: c.firstOrder, savingPaise: base - nq.totalPaise, baseListedPaise: q.listedPaise };
+      nq.couponTried = true;
+      quoteCache[q.key] = nq;
+      return nq;
+    });
+  }
+
+  /** The offer strip under the shop bar (shop, product, saved): the store's confirmed codes, in
+   *  its own words. The bag shows the real check instead. */
+  function paintCouponStrip() {
+    var el = global.document && global.document.getElementById('couponStrip');
+    if (!el) return;
+    var onBag = /\/(?:shop\/)?cart\/?$/.test(global.location.pathname || '');
+    var c = onBag ? null : storeCoupons(true)[0];
+    if (!c) { el.hidden = true; el.textContent = ''; return; }
+    el.textContent = '';
+    var b = global.document.createElement('b'); b.textContent = c.code;
+    var saysFirst = !!(c.title && /first\s+order/i.test(c.title));
+    el.appendChild(global.document.createTextNode(Vendor.displayName + ' offer: '));
+    el.appendChild(b);
+    el.appendChild(global.document.createTextNode((c.title ? ' \u00b7 ' + c.title : '') +
+      (c.firstOrder && !saysFirst ? ' \u00b7 first order on ' + Vendor.displayName + ' only' : '') +
+      ' \u00b7 applied in your bag when it qualifies'));
+    el.hidden = false;
+  }
+  if (global.document) {
+    if (global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', paintCouponStrip);
+    else setTimeout(paintCouponStrip, 0);
+    global.addEventListener('rrt:coupons', paintCouponStrip);
   }
 
   /* ================================================= DELIVERY DETAILS */
@@ -4115,6 +4272,10 @@
     startCheckout: startCheckout,
     checkoutNeedsWindow: checkoutNeedsWindow,
     quoteDelivery: quoteDelivery,
+    storeCoupons: storeCoupons,
+    applyBestCoupon: applyBestCoupon,
+    removeCoupon: removeCoupon,
+    restoreCoupon: restoreCoupon,
     selectDeliveryOption: selectDeliveryOption,
     quoteMatches: quoteMatches,
     stateCodes: STATE_CODES,
