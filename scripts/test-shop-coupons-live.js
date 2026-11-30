@@ -24,12 +24,14 @@ function ok(c, m) { if (c) passed++; else { failed++; console.log('  FAIL  ' + m
 const offer = (code, heading, mov, cols, extra) => Object.assign({ ID: 1, name: code, couponCode: code, descriptionHeading: heading, mov,
   applicableCollections: cols, applicableBrands: '', appOnly: 0, deviceType: 'both', displayOnCart: 1, startDateTime: '2026-01-01T00:00:00.000Z',
   endDateTime: null, termsAndConditions: '["Limited period offer"]', disabled: false }, extra || {});
+// As the store answers: its best code last, with no collection named and marked disabled
+// (it is not told the bag's contents), so those fields are never trusted.
 const STORE_LIST = [
-  offer('NYOTA15', 'Extra 15% off up to ₹300 on first order above ₹1,299', 1299, 'All'),
-  offer('NEW100', 'New User Offer - Extra ₹100 off on orders above ₹799', 799, 'All'),
-  offer('NEW50', 'New User Offer - Extra ₹50 off on orders above ₹499', 499, 'All'),
-  offer('PAWFECT5', 'Extra 5% off on first Pawfectly Made By Licious order above ₹250', 250, 'Pawfectly Made By Licious'),
-  offer('FURRY150', 'Extra ₹150 off on select Skatrs product', 1800, 'All'),
+  offer('NEW100', 'New User Offer - Extra ₹100 off on orders above ₹799', 799, 'All', { discountType: 'flat', discountPercentage: 100, maxDiscount: 100 }),
+  offer('NEW50', 'New User Offer - Extra ₹50 off on orders above ₹499', 499, 'All', { discountType: 'flat', discountPercentage: 50, maxDiscount: 50 }),
+  offer('PAWFECT5', 'Extra 5% off on first Pawfectly Made By Licious order above ₹250', 250, 'Pawfectly Made By Licious', { discountType: 'percent', discountPercentage: 5, maxDiscount: 100000, disabled: true }),
+  offer('NYOTA15', 'Extra 15% off up to ₹300 on first order above ₹1,299', 1299, '', { applicableBrands: null, discountType: 'percent', discountPercentage: 15, maxDiscount: 300, disabled: true }),
+  offer('FURRY150', 'Extra ₹150 off on select Skatrs product', 1800, 'Skatrs Selected Cat Trees', { discountType: 'flat', discountPercentage: 150, maxDiscount: 150, disabled: true }),
   offer('APPONLY', 'App only', 0, 'All', { appOnly: 1 }),
   offer('ENDED10', 'Ended', 0, 'All', { endDateTime: '2026-01-02T00:00:00.000Z' }),
   offer('HIDDEN', 'Not shown on the cart', 0, 'All', { displayOnCart: 0 }),
@@ -69,7 +71,7 @@ const RULES = { NYOTA15: 251.85, NEW100: 100, NEW50: 50, PAWFECT5: false, FURRY1
   // 1. The list is the store's, asked live, with nothing about the buyer and nothing saved.
   let st = store(RULES);
   let list = await S.couponList(167900);
-  ok(list.map((c) => c.code).join() === 'NYOTA15,NEW100,NEW50,PAWFECT5,FURRY150', 'every coupon the store lists for its cart (got ' + list.map((c) => c.code).join() + ')');
+  ok(list.map((c) => c.code).join() === 'NEW100,NEW50,PAWFECT5,NYOTA15,FURRY150', 'every coupon the store lists for its cart (got ' + list.map((c) => c.code).join() + ')');
   ok(!list.some((c) => /APPONLY|ENDED10|HIDDEN/.test(c.code)), 'app-only, ended and hidden codes are left out');
   ok(st.offerAsks.length === 1 && st.offerAsks[0].AOV === 1679 && st.offerAsks[0].pincode === '' && st.offerAsks[0].line_items.length === 0, 'the store is told the bag\'s value only');
   ok(Object.keys(mem).filter((k) => /coupon/i.test(k)).length === 0, 'nothing is saved on the device');
@@ -84,13 +86,24 @@ const RULES = { NYOTA15: 251.85, NEW100: 100, NEW50: 50, PAWFECT5: false, FURRY1
   let q = await S.applyBestCoupon(quote());
   ok(q.coupon && q.coupon.code === 'NYOTA15' && q.coupon.savingPaise === 25185, 'the best code is applied with the store\'s own saving (got ' + JSON.stringify(q.coupon) + ')');
   ok(q.totalPaise === 167900 - 25185, 'the total is the store\'s');
-  const triedCodes = st.cartAsks.slice(0, -1).map((c) => c[0]);
-  ok(triedCodes.join() === 'NYOTA15,NEW100,NEW50', 'tried: the three for any product within the bag\'s value; not the brand one, not the one needing ₹1800 (got ' + triedCodes.join() + ')');
+  ok(st.cartAsks.length === 1 && st.cartAsks[0].join() === 'NYOTA15', 'one ask of the store: the code that could save most (15% of the bag), which the store\'s list had marked disabled (asks: ' + JSON.stringify(st.cartAsks) + ')');
   ok(st.codes.join() === 'NYOTA15', 'the cart handed to checkout carries exactly that code');
   const rows = Object.fromEntries(q.coupons.map((r) => [r.code, r]));
   ok(q.coupons.length === 5, 'the bag lists every coupon (' + q.coupons.length + ')');
-  ok(rows.NEW100.tried && rows.NEW100.savingPaise === 10000 && rows.NEW50.savingPaise === 5000, 'with what each tried code saves on this bag');
-  ok(!rows.PAWFECT5.tried && rows.PAWFECT5.title.indexOf('Pawfectly') !== -1 && rows.FURRY150.movPaise === 180000, 'and the others in the store\'s words, untried');
+  ok(rows.NYOTA15.tried && rows.NYOTA15.savingPaise === 25185, 'with what the applied code saves on this bag');
+  ok(!rows.NEW100.tried && !rows.PAWFECT5.tried && rows.PAWFECT5.title.indexOf('Pawfectly') !== -1 && rows.FURRY150.movPaise === 180000, 'and the others in the store\'s words, asked when picked');
+
+  // 2b. The most promising code is refused (not a first order): the next is asked, then the next.
+  st = store({ NEW100: 100, NEW50: 50 });
+  q = await S.applyBestCoupon(quote());
+  ok(q.coupon && q.coupon.code === 'NEW100' && st.cartAsks.map((c) => c.join()).join('|') === 'NYOTA15|NEW100', 'refused by the store: the next best is asked and applied (asks ' + st.cartAsks.map((c) => c.join()).join('|') + ')');
+  // 2c. A code the buyer picked earlier is asked first and kept, even if another saves more.
+  st = store(RULES);
+  q = await S.applyBestCoupon(quote(), { prefer: 'NEW50' });
+  ok(q.coupon && q.coupon.code === 'NEW50' && st.cartAsks.length === 1, 'the buyer\'s pick is kept when the bag is priced again (' + (q.coupon && q.coupon.code) + ', ' + st.cartAsks.length + ' ask)');
+  // (the bag for the next checks: best code applied)
+  st = store(RULES);
+  q = await S.applyBestCoupon(quote());
 
   // 3. The buyer picks another code: the store decides.
   let q2 = await S.useCoupon(q, 'NEW100');
@@ -103,7 +116,7 @@ const RULES = { NYOTA15: 251.85, NEW100: 100, NEW50: 50, PAWFECT5: false, FURRY1
   ok(q2.coupons.find((r) => r.code === 'PAWFECT5').tried === true && q2.coupons.find((r) => r.code === 'PAWFECT5').savingPaise === null, 'the list remembers it did not apply');
 
   // 4. Fresh every time: a new bag view asks the store again; a changed list is what shows.
-  st = store({ NEW100: 100 }, { list: [STORE_LIST[1]] });
+  st = store({ NEW100: 100 }, { list: [STORE_LIST[0]] });
   q = await S.applyBestCoupon(quote());
   ok(st.offerAsks.length === 1 && q.coupons.length === 1 && q.coupon.code === 'NEW100', 'a code the store dropped from its list is gone at once');
 

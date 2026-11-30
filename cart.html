@@ -214,6 +214,7 @@
       <div class="bd-coupon" id="bdCoupon" hidden>
         <div class="bd-row"><span class="label">Coupon <b id="bdCouponCode"></b></span><span class="amount" id="bdCouponAmt"></span></div>
         <p class="bd-coupon-note" id="bdCouponWords"><span id="bdCouponNote"></span> <button class="bd-coupon-btn" id="bdCouponBtn" type="button"></button></p>
+        <p class="bd-coupon-note" id="bdCouponWait" hidden><span class="calc"></span>Checking coupons with the seller</p>
         <details class="bd-coupons" id="bdCoupons" hidden>
           <summary id="bdCouponsSum"></summary>
           <ul class="bd-coupon-list" id="bdCouponList"></ul>
@@ -539,7 +540,8 @@
     var c = q.coupon, off = q.couponOff;
     var rows = q.coupons || [];
     paintCouponList(q, rows);
-    if (!c && !off && !rows.length) { box.hidden = true; return; }
+    $('bdCouponWait').hidden = !!q.couponTried || !S.hasLiveCoupons();
+    if (!c && !off && !rows.length) { box.hidden = !!q.couponTried || !S.hasLiveCoupons(); $('bdCouponWords').hidden = box.firstElementChild.hidden = true; return; }
     box.hidden = false;
     $('bdCouponWords').hidden = box.firstElementChild.hidden = !c && !off;
     if (!c && !off) return;
@@ -552,6 +554,7 @@
       ? words + 'Applied by ' + STORE + ' to this bag' + (x.firstOrder ? '; their checkout confirms it is your first order.' : '.')
       : words + 'Taken off this bag.';
     $('bdCouponBtn').textContent = c ? 'Remove' : 'Use it';
+    $('bdCouponBtn').disabled = couponBusy;
   }
   // Every coupon the store lists, fetched from the store for this bag (S.couponList): what each
   // saves here when the store has been asked, else the store's own words and a button that asks.
@@ -562,6 +565,17 @@
     $('bdCouponsSum').textContent = 'All ' + STORE + ' coupons (' + rows.length + ')';
     ul.textContent = '';
     var listed = q.coupon ? q.coupon.baseListedPaise : q.listedPaise;
+    // In the order that helps: the one applied, then what saves most, then the ones to try,
+    // then the ones this bag cannot use.
+    function rank(r) {
+      if (q.coupon && q.coupon.code === r.code) return 0;
+      if (r.savingPaise != null) return 1;
+      if (r.movPaise != null && listed != null && r.movPaise > listed) return 4;
+      return r.tried ? 3 : 2;
+    }
+    rows = rows.map(function (r, i) { return { r: r, i: i, k: rank(r) }; })
+      .sort(function (a, b) { return a.k - b.k || (a.k === 1 ? b.r.savingPaise - a.r.savingPaise : a.i - b.i); })
+      .map(function (x) { return x.r; });
     rows.forEach(function (r) {
       var on = !!q.coupon && q.coupon.code === r.code;
       var short = r.movPaise != null && listed != null && r.movPaise > listed;
@@ -580,6 +594,7 @@
       if (!on && !short && !no) {
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'c-use'; b.textContent = r.savingPaise != null ? 'Use' : 'Try';
+        b.disabled = couponBusy;
         b.setAttribute('aria-label', (r.savingPaise != null ? 'Use ' : 'Try ') + r.code);
         b.addEventListener('click', function () { pickCoupon(r.code, b); });
         li.appendChild(b);
@@ -590,22 +605,44 @@
       ul.appendChild(li);
     });
   }
+  // One change to the store's cart at a time (a coupon picked, taken off, the first check, a
+  // delivery option): each waits for the one before, so two taps can never leave the store's
+  // cart on one code while this page shows another. While one runs the coupon buttons wait.
+  var cartWork = Promise.resolve();
+  var couponBusy = false;
+  var couponPick = null;   // the code the buyer chose: kept when the bag is priced again
+  var cartOps = 0;
+  function cartOp(run) {
+    // Busy from the tap itself, so a second tap in the same moment is not queued behind it.
+    cartOps++; couponBusy = true; setCouponButtons();
+    var p = cartWork.then(run);
+    cartWork = p.catch(function () { /* told where it happened */ }).then(function () {
+      cartOps--; couponBusy = cartOps > 0; paintQuote();
+    });
+    return p;
+  }
+  function setCouponButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('#bdCouponList .c-use'), function (b) { b.disabled = couponBusy; });
+    $('bdCouponBtn').disabled = couponBusy;
+  }
   function pickCoupon(code, btn) {
-    var q = quote.current; if (!q) return;
-    btn.disabled = true; btn.textContent = 'Checking';
+    if (couponBusy || !quote.current) return;
+    btn.textContent = 'Checking';
     delete couponSkip[code];
-    S.useCoupon(q, code).then(function (nq) { quote.current = nq; U.toast(code + ' applied'); })
-      .catch(function (e) { U.toast(e && e.message ? e.message : 'Could not apply ' + code); })
-      .then(function () { paintQuote(); });
+    cartOp(function () {
+      var q = quote.current; if (!q) return null;
+      return S.useCoupon(q, code).then(function (nq) { quote.current = nq; couponPick = code; U.toast(code + ' applied'); });
+    }).catch(function (e) { U.toast(e && e.message ? e.message : 'Could not apply ' + code); });
   }
   $('bdCouponBtn').addEventListener('click', function () {
-    var q = quote.current; if (!q) return;
-    var b = $('bdCouponBtn'); b.disabled = true;
-    var code = (q.coupon || q.couponOff || {}).code;
-    if (q.coupon) couponSkip[code] = true; else delete couponSkip[code];
-    (q.coupon ? S.removeCoupon(q) : S.restoreCoupon(q)).then(function (nq) { quote.current = nq; })
-      .catch(function (e) { if (code) couponSkip[code] = true; U.toast(e && e.message ? e.message : 'Could not change the coupon'); })
-      .then(function () { b.disabled = false; paintQuote(); });
+    if (couponBusy || !quote.current) return;
+    var was = quote.current;
+    var code = (was.coupon || was.couponOff || {}).code;
+    if (was.coupon) { couponSkip[code] = true; couponPick = null; } else delete couponSkip[code];
+    cartOp(function () {
+      var q = quote.current; if (!q) return null;
+      return (q.coupon ? S.removeCoupon(q) : S.restoreCoupon(q)).then(function (nq) { quote.current = nq; if (nq.coupon) couponPick = nq.coupon.code; });
+    }).catch(function (e) { if (code) couponSkip[code] = true; U.toast(e && e.message ? e.message : 'Could not change the coupon'); });
   });
 
   function refreshQuote() {
@@ -615,11 +652,18 @@
     if (quote.current && S.quoteMatches(quote.current, lines, d)) { paintQuote(); return Promise.resolve(quote.current); }
     quote.error = null; quote.unserviceable = false;
     var p = S.quoteDelivery(lines, d).then(function (q) {
-      return S.applyBestCoupon(q, { skip: couponSkip });
-    }).then(function (q) {
+      // The price shows as soon as the store has priced delivery; the coupon check follows
+      // on the same cart (usually one ask of the store) and updates the lines when it lands.
       if (quote.pending === p) { quote.current = q; quote.pending = null; }
       paintQuote();
-      return q;
+      if (q.couponTried) return q;
+      return cartOp(function () {
+        if (quote.current !== q) return q;   // priced again meanwhile: that bag has its own check
+        return S.applyBestCoupon(q, { skip: couponSkip, prefer: couponPick }).then(function (nq) {
+          if (quote.current === q) quote.current = nq;
+          return nq;
+        });
+      });
     }).catch(function (e) {
       if (quote.pending === p) {
         quote.pending = null; quote.current = null;
@@ -639,8 +683,11 @@
     if (!input || input.name !== 'dopt' || !quote.current) return;
     var q = quote.current;
     $('bdNote').textContent = 'Updating\u2026';
-    S.selectDeliveryOption(q, input.value).then(function (nq) { quote.current = nq; paintQuote(); })
-      .catch(function (err) { U.toast(err && err.message ? err.message : 'Could not change delivery option'); paintQuote(); });
+    var handle = input.value;
+    cartOp(function () {
+      var cur = quote.current; if (!cur) return null;
+      return S.selectDeliveryOption(cur, handle).then(function (nq) { quote.current = nq; });
+    }).catch(function (err) { U.toast(err && err.message ? err.message : 'Could not change delivery option'); });
   });
 
   window.addEventListener('rrt:cart', function () { refreshQuote(); });
@@ -706,7 +753,9 @@
       // quoted cart. If a quote is still coming, wait for it briefly.
       var lines = r.lines.filter(function (l) { return l.available; });
       var d = S.delivery();
-      var ready = quote.current && S.quoteMatches(quote.current, lines, d) ? Promise.resolve(quote.current) : (refreshQuote() || Promise.resolve(null));
+      // Any change to the store's cart still running (a coupon being checked) finishes first.
+      var ready = (quote.current && S.quoteMatches(quote.current, lines, d) ? Promise.resolve(quote.current) : (refreshQuote() || Promise.resolve(null)))
+        .then(function () { return cartWork; }).then(function () { return quote.current && S.quoteMatches(quote.current, lines, d) ? quote.current : null; });
       var deadline = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 10000); });
       btn.textContent = 'Confirming delivery charge\u2026';
       return Promise.race([ready, deadline]).then(function (q) {

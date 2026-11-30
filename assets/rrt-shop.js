@@ -3643,7 +3643,7 @@
         var q = quoteFromCart(res && res.cart, quote.rrtRef, quote.key);
         if (!q) throw StorefrontError('The store could not price delivery right now.');
         // The cart keeps its coupon code through a delivery change; so does the quote.
-        if (quote.couponTried) { q.coupon = quote.coupon; q.couponTried = true; q.couponOff = quote.couponOff; }
+        if (quote.couponTried) { q.coupon = quote.coupon; q.couponTried = true; q.couponOff = quote.couponOff; q.coupons = quote.coupons || []; }
         quoteCache[quote.key] = q;
         return q;
       });
@@ -3709,11 +3709,19 @@
       terms = (Array.isArray(terms) ? terms : []).filter(function (t) { return typeof t === 'string' && t; }).slice(0, 4);
       var mov = Number(c.mov);
       seen[code] = true;
+      // What it is for: any product ("All", or nothing named), or named brands or kinds of
+      // product. The store's own "disabled" and "save" fields are not used: they depend on
+      // bag contents we do not send, and mislabel codes that do apply.
+      var scope = (String(c.applicableCollections || '') + ',' + String(c.applicableBrands || '')).split(',')
+        .map(function (x) { return x.trim().toLowerCase(); }).filter(function (x) { return x && x !== 'all' && x !== 'null'; });
+      var kind = String(c.discountType || '').toLowerCase();
+      var max = Number(c.maxDiscount), pct = Number(c.discountPercentage);
       out.push({ code: code, title: title || null, terms: terms,
         movPaise: mov > 0 ? Math.round(mov * 100) : null,
-        // For any product ("All"), or only for a brand or kind of product.
-        sitewide: /^all$/i.test(String(c.applicableCollections || '').trim()) && !String(c.applicableBrands || '').trim(),
-        disabled: c.disabled === true || c.disabled === 1,
+        scope: scope, sitewide: scope.length === 0,
+        kind: kind === 'flat' || kind === 'percent' ? kind : 'other',
+        pct: pct > 0 && pct <= 100 ? pct : 0,
+        maxPaise: max > 0 && max < 50000 ? Math.round(max * 100) : null,
         firstOrder: /first\s+order|new\s+user/i.test(title), confirmed: false });
     });
     return out.slice(0, 30);
@@ -3741,8 +3749,28 @@
     if (IS_WOO) return Promise.resolve([]);
     if (hasLiveCoupons()) return liveCoupons(listedPaise).catch(function () { return []; });
     return Promise.resolve(storeCoupons(false).map(function (c) {
-      return { code: c.code, title: c.title, terms: [], movPaise: null, sitewide: true, disabled: false, firstOrder: c.firstOrder, confirmed: c.confirmed };
+      return { code: c.code, title: c.title, terms: [], movPaise: null, scope: [], sitewide: true, kind: 'other', pct: 0, maxPaise: null, firstOrder: c.firstOrder, confirmed: c.confirmed };
     }));
+  }
+  /** The most a code could take off a bag worth [listedPaise], from the store's own terms
+   *  (flat amount, or a percentage up to its cap); null when the terms do not say; 0 when the
+   *  bag is below the code's minimum. Only used to decide which code to ask the store about
+   *  first: what is shown is always the store's answer. */
+  function couponEstimate(c, listedPaise) {
+    if (c.movPaise != null && c.movPaise > listedPaise) return 0;
+    if (c.kind === 'flat') return c.maxPaise != null ? c.maxPaise : null;
+    if (c.kind === 'percent' && c.pct > 0) {
+      var v = Math.round(listedPaise * c.pct / 100);
+      return c.maxPaise != null ? Math.min(v, c.maxPaise) : v;
+    }
+    return null;
+  }
+  /** Whether a code is for something in this bag: for any product, or one of its named
+   *  brands is in a line's title ("Pedigree"). */
+  function couponFitsBag(c) {
+    if (c.sitewide !== false) return true;
+    var titles = cartLines().filter(function (l) { return l.available; }).map(function (l) { return String(l.title || '').toLowerCase(); });
+    return (c.scope || []).some(function (name) { return titles.some(function (t) { return t.indexOf(name) !== -1; }); });
   }
 
   function setCartCodes(cartId, codes) {
@@ -3784,26 +3812,42 @@
   function applyBestFrom(q, opts, all) {
     var skip = (opts && opts.skip) || {};
     var tried = {};
-    // Tried on the bag straight away: codes for any product whose minimum this bag meets (a
-    // handful). A code for one brand or kind of product is tried when the buyer picks it.
-    var cands = all.filter(function (c) {
-      return !skip[c.code] && c.sitewide !== false && !c.disabled && (c.movPaise == null || c.movPaise <= (q.listedPaise || 0));
-    }).slice(0, 6);
+    var listed = q.listedPaise || 0;
+    var prefer = opts && opts.prefer;
+    // Asked of the store straight away, most promising first: codes that fit this bag (for
+    // any product, or for a brand in it) and whose minimum it meets, ordered by the most each
+    // could save. Asking stops as soon as one applies and no code left could save more, so
+    // the usual bag takes one ask, at most three. A code the buyer picked earlier goes first
+    // and is kept if the store still applies it. Any other code is asked when picked.
+    var cands = all.filter(function (c) { return !skip[c.code] && couponFitsBag(c) && couponEstimate(c, listed) !== 0; })
+      .map(function (c) { var e = couponEstimate(c, listed); return { c: c, est: e == null ? -1 : e }; });
+    cands.sort(function (a, b) {
+      if (prefer && (a.c.code === prefer) !== (b.c.code === prefer)) return a.c.code === prefer ? -1 : 1;
+      return b.est - a.est;
+    });
+    var estOf = {};
+    cands.forEach(function (x) { estOf[x.c.code] = x.est; });
+    cands = cands.map(function (x) { return x.c; }).slice(0, 3);
     // A code the buyer took off stays off; it is offered back ("Use it"), checked again if chosen.
     var off = all.filter(function (c) { return skip[c.code]; })[0] || null;
     if (!cands.length) { q.coupon = null; q.couponOff = off; q.couponTried = true; q.coupons = couponRows(all, tried); return Promise.resolve(q); }
     var base = q.totalPaise;
     var best = null;
     var chain = Promise.resolve();
-    cands.forEach(function (c) {
+    var done = false;
+    cands.forEach(function (c, i) {
       chain = chain.then(function () {
+        if (done) return;
         return setCartCodes(q.cartId, [c.code]).then(function (cart) {
           var nq = quoteFromCart(cart, q.rrtRef, q.key);
-          tried[c.code] = 0;
+          tried[c.code] = 0; lastCart = cart; lastCode = c.code;
           if (!codeApplies(cart, c.code) || !nq || nq.totalPaise == null || nq.groupsPendingSelection) return;
           var saving = base - nq.totalPaise;
           tried[c.code] = saving;
           if (saving >= 100 && (!best || saving > best.savingPaise)) best = { code: c.code, title: c.title, firstOrder: c.firstOrder, savingPaise: saving, baseListedPaise: q.listedPaise };
+          // The buyer's own pick applies: keep it. Else stop once nothing left could beat it.
+          var next = cands[i + 1];
+          if (saving >= 100 && (c.code === prefer || !next || (estOf[next.code] >= 0 && estOf[next.code] <= saving))) done = true;
         });
       });
     });
@@ -3815,7 +3859,10 @@
       quoteCache[q.key] = nq;
       return nq;
     }
+    var lastCart = null, lastCode = null;
     return chain.then(function () {
+      // The cart already carries the last code asked: one ask fewer when that is the best.
+      if (best && lastCode === best.code && lastCart) return lastCart;
       return setCartCodes(q.cartId, best ? [best.code] : []);
     }).then(function (cart) {
       if (best && codeApplies(cart, best.code)) {
