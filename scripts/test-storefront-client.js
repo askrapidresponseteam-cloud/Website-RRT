@@ -1162,18 +1162,23 @@ S.revalidateCart().then((r) => {
       return jsonRes({ products: landingFeed });
     }
     captured.push(JSON.parse(init.body));
+    // This store keeps no "all" collection on the API (most do not): its landing is the feed.
+    var asked = JSON.parse(init.body);
     return gqlResponse({
       products: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [tileNode] },
-      collection: { products: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [tileNode] } }
+      collection: asked.variables && asked.variables.handle === 'all' ? null
+        : { products: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [tileNode] } }
     });
   });
   S.clearResponseCache();
+  S.__internal.resetTransport();
   return S.collectionPage('all', { sort: 'featured' }).then(function (page) {
     ok(feedReads.some(function (u) {
       return u.indexOf('/pl-api/collections/all/products.json') === 0 &&
         u.indexOf('limit=24') !== -1 && u.indexOf('page=1') !== -1;
     }), 'the landing in the store\u2019s own order reads its "all" feed, as the app (24 a page)');
-    eq(captured.length, 0, 'and not the API');
+    ok(captured.length === 1 && captured[0].query.indexOf('collection(handle') !== -1,
+      'after asking the API once whether the store keeps an "all" collection (it does not)');
     eq(page.products.map(function (p) { return p.cheapestVariant.pricePaise; }), [1, 100, 1000],
       'Rs 0.01, Rs 1 and Rs 10 listings are on it');
     eq(S.money(page.products[0].cheapestVariant.pricePaise), '\u20b90.01', 'Rs 0.01 is shown as such');

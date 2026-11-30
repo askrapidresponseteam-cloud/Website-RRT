@@ -291,10 +291,15 @@
     stockOnly = $('stockOnly').checked;
     try { localStorage.setItem('rrt_shop_in_stock', stockOnly ? '1' : '0'); } catch (e) { /* private window */ }
     state.autoFills = 0;
-    if (started) { render(); requestAnimationFrame(maybeMore); }
+    // The store is asked for in-stock items itself, so the listing is read
+    // afresh either way: on, so no page arrives mostly sold out; off, so the
+    // sold-out items it left out come back.
+    if (started) resetAndLoad();
   });
   function thinned() {
-    if (cfgVegOnly || simple || stockOnly || live) return true;
+    if (cfgVegOnly || live) return true;
+    // In stock asked of the store: nothing sold out arrives, so nothing to fill past.
+    if ((simple || stockOnly) && !state.serverInStock) return true;
     // The basic filters, and "in stock only" on a Shopify store, are applied on the page.
     return filtering && (state.mode === 'basic' ? S.filters.count(fstate) > 0 : fstate.inStock);
   }
@@ -373,9 +378,12 @@
     if (searching) return S.searchAll(q, { after: after });
     var order = S.storeOrder(state.sort);
     if (brandParam) return S.brandPage(brandParam, { sort: order, after: after });
-    if (handles) return S.listingPage(handles, { sort: order, after: after });
+    // Sold out hidden (the switch, or the simplified display): asked of the store, so a
+    // listing never walks pages of sold-out items on the phone to find a few in stock.
+    var inStock = simple || stockOnly;
+    if (handles) return S.listingPage(handles, { sort: order, after: after, inStock: inStock });
     if (filtering) return S.filteredPage(handle, { sort: order, after: after, state: fstate });
-    return S.collectionPage(handle, { sort: order, after: after });
+    return S.collectionPage(handle, { sort: order, after: after, inStock: inStock });
   }
 
   /* Seamless paging (as in the app):
@@ -417,9 +425,11 @@
   // Bounded like the veg-only fill: a listing that hides almost everything
   // never walks the whole store by itself; past that, a button asks.
   function capped() { return thinned() && state.products.length >= VEG_FILL_MAX_PAGES * 24; }
-  function maybeMore() {
+  function maybeMore(fromScroll) {
     if (!state.hasMore || state.loading || state.paused || !nearEnd()) return;
-    if (capped()) return;
+    // Past the fill limit the listing never reads on by itself; a real scroll
+    // still brings the next page in, with no button to press.
+    if (capped() && fromScroll !== true) return;
     loadNext();
   }
 
@@ -427,7 +437,7 @@
     gen++; ahead = null;
     state.products = []; state.cursor = null; state.hasMore = false; state.total = null;
     state.clientSort = false; state.autoFills = 0; state.loading = false; state.drawn = []; state.paused = false;
-    state.facetsRead = false; state.pagesRead = 0;
+    state.facetsRead = false; state.pagesRead = 0; state.serverInStock = false;
     $('more').textContent = 'Load more'; $('more').hidden = true;
     $('grid').innerHTML = skeletons(8);
     $('state').hidden = true; $('foot').hidden = true;
@@ -466,6 +476,8 @@
       state.hasMore = page.hasMore;
       state.pagesRead = (state.pagesRead || 0) + 1;
       if (page.clientSort) state.clientSort = true;
+      // The first page says whether the store filtered out sold-out items itself.
+      if (!state.pagesRead || state.pagesRead === 1) state.serverInStock = !!page.serverInStock;
       if (typeof page.total === 'number') state.total = page.total;
       if (page.missing) {
         showState('This shelf is empty right now.',
@@ -575,7 +587,9 @@
     $('foot').hidden = false;
     // More comes as you scroll (no button); a button only when a page failed
     // (it says so) or a thinned listing has read as far as it reads by itself.
-    var stuck = state.hasMore && !sorting && (state.paused || capped());
+    // A button only when a page failed, or when the fill limit was reached with
+    // too little to scroll through; otherwise scrolling loads more.
+    var stuck = state.hasMore && !sorting && (state.paused || (capped() && visible.length < VEG_FILL_TARGET));
     $('more').disabled = false;
     if (stuck && !state.paused) $('more').textContent = 'Show more';
     $('more').hidden = !stuck;
@@ -840,7 +854,7 @@
   function onScroll() {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(function () { queued = false; maybeMore(); });
+    requestAnimationFrame(function () { queued = false; maybeMore(true); });
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });

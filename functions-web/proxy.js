@@ -52,10 +52,29 @@ function responseHeaders(up, method) {
     'Referrer-Policy': 'no-referrer',
   };
   const ok = up.status >= 200 && up.status < 300;
-  out['Cache-Control'] = (method === 'GET' || method === 'HEAD') && ok ? 'public, max-age=60, s-maxage=300' : 'no-store';
+  // Reads: kept by Firebase's CDN for 10 minutes (and served stale for up to 30 more while it
+  // fetches a fresh copy), so most shoppers never wait on the store or this function. Prices
+  // are checked again with the store before checkout.
+  out['Cache-Control'] = (method === 'GET' || method === 'HEAD') && ok
+    ? 'public, max-age=60, s-maxage=600, stale-while-revalidate=1800' : 'no-store';
+  out['Vary'] = 'Accept-Encoding';
   const ra = up.headers.get('retry-after');
   if (ra && /^\d{1,4}$/.test(ra)) out['Retry-After'] = ra;
   return out;
 }
 
-module.exports = { route, upstreamHeaders, responseHeaders, MAX_BODY };
+/* Compressed for the browser: a store's product feed is JSON with product descriptions,
+ * about 300 KB a page of 24 uncompressed and a tenth of that compressed. Brotli when the
+ * browser takes it, else gzip; small bodies go as they are. */
+const zlib = require('zlib');
+function compress(buf, acceptEncoding) {
+  const ae = String(acceptEncoding || '').toLowerCase();
+  if (!buf || buf.length < 1024) return { body: buf, encoding: null };
+  if (/\bbr\b/.test(ae)) {
+    return { body: zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } }), encoding: 'br' };
+  }
+  if (/\bgzip\b/.test(ae)) return { body: zlib.gzipSync(buf, { level: 6 }), encoding: 'gzip' };
+  return { body: buf, encoding: null };
+}
+
+module.exports = { route, upstreamHeaders, responseHeaders, compress, MAX_BODY };

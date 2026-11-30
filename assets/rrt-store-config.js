@@ -227,6 +227,10 @@
     // Live subscription: an admin flip reaches open web pages within seconds,
     // exactly as it reaches the app.
     ref.onSnapshot(function (snap) {
+      // Offline or slow, the SDK first answers "no such document" from its empty
+      // cache: that is not the admin's settings. Keep the last good state (veg-only,
+      // the display) instead of resetting it to defaults.
+      if (snap && !snap.exists && snap.metadata && snap.metadata.fromCache) { state.ready = true; emit(); return; }
       applyDoc(snap && snap.exists ? snap.data() : {});
     }, function () {
       // Permission or network error: hold the last good state, or defaults.

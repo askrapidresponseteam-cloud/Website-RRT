@@ -66,7 +66,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   }
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const calls = []; let failPage = 0;
-  const apiCalls = [];
+  const apiCalls = []; let allAsks = 0;
   await page.route('**/*', async (route) => {
     const url = route.request().url();
     if (url.startsWith(BASE + '/st-api/collections/all/products.json')) {
@@ -81,6 +81,11 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
     if (url.includes('/graphql.json')) {
       apiCalls.push(url);
       const body = JSON.parse(route.request().postData() || '{}');
+      // This store keeps no "all" collection on the API: its landing is the feed.
+      if (/collection\(handle/.test(body.query || '')) {
+        allAsks++;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { collection: null } }) });
+      }
       const after = body.variables && body.variables.after;
       const p = after ? Number(String(after).slice(1)) : 1;
       calls.push({ q: (body.query || '').slice(0, 20), p, t: Date.now() });
@@ -108,7 +113,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   const prices = await page.evaluate(() => document.getElementById('grid').textContent);
   (/₹0\.01/.test(prices) && /₹1(?![0-9.])/.test(prices) && /₹10(?![0-9])/.test(prices))
     ? pass('the Rs 0.01, Rs 1 and Rs 10 listings are on the landing') : fail('Rs 0.01 / Rs 1 / Rs 10 listings missing');
-  apiCalls.length === 0 ? pass('the landing read the store\'s "all" feed, not the API') : fail('API used: ' + apiCalls.length);
+  (apiCalls.length === 1 && allAsks === 1) ? pass('the landing read the store\'s "all" feed (after one ask for an "all" collection)') : fail('API used: ' + apiCalls.length);
   const hidden = await page.evaluate(() => !!document.querySelector('a[href*="p107"]'));
   hidden ? pass('a product the store tags st-hide is listed') : fail('st-hide product missing');
   const soldOut = await page.evaluate(() => {

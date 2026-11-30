@@ -15,7 +15,7 @@
  * instance cap so a traffic spike can never run up a bill.
  */
 const { onRequest } = require('firebase-functions/v2/https');
-const { route, upstreamHeaders, responseHeaders, MAX_BODY } = require('./proxy');
+const { route, upstreamHeaders, responseHeaders, compress, MAX_BODY } = require('./proxy');
 const ROUTES = require('./routes.json');
 
 exports[ROUTES.functionId] = onRequest(
@@ -62,6 +62,9 @@ exports[ROUTES.functionId] = onRequest(
 
     const buf = Buffer.from(await up.arrayBuffer());
     res.set(responseHeaders(up, req.method));
-    res.status(up.status).send(req.method === 'HEAD' ? '' : buf);
+    if (req.method === 'HEAD') { res.status(up.status).send(''); return; }
+    const packed = compress(buf, req.headers['accept-encoding']);
+    if (packed.encoding) res.set('Content-Encoding', packed.encoding);
+    res.status(up.status).send(packed.body);
   }
 );

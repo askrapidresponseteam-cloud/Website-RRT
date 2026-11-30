@@ -22,6 +22,9 @@ require(path.join(__dirname, '..', 'assets', 'rrt-store-vendors.js'));
 require(path.join(__dirname, '..', 'assets', 'rrt-shop.js'));
 const S = globalThis.RRTShop;
 S.__internal.setSleep(() => Promise.resolve());
+// These checks cover a store without a live coupon list (the codes our backend confirms);
+// the live list has its own: test-shop-coupons-live.js.
+S.__internal.setLiveOffers({});
 
 let failed = 0;
 let passed = 0;

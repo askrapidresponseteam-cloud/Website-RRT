@@ -1682,6 +1682,12 @@
    * every other read. Found necessary in production on 19 Sep 2026, when
    * the API answered the catalogue with an empty collection. */
   var TRANSPORT_KEY = 'rrt_sf_transport';
+  /* Whether this store keeps its own "all" collection on the API ('yes', 'no',
+   * or not asked yet), for this visit. */
+  var ALL_COL_KEY = 'rrt_all_collection_' + (Vendor.key || '');
+  function allCollection() { try { return session.getItem(ALL_COL_KEY); } catch (e) { return null; } }
+  function setAllCollection(v) { try { session.setItem(ALL_COL_KEY, v); } catch (e) { /* ignore */ } }
+
   function transport() {
     try { return session.getItem(TRANSPORT_KEY) === 'feeds' ? 'feeds' : 'sf'; }
     catch (e) { return 'sf'; }
@@ -1932,16 +1938,19 @@
   function catalogPage(opts) {
     opts = opts || {};
     var sort = CATALOG_SORT_KEYS[opts.sort || 'featured'] || CATALOG_SORT_KEYS.featured;
+    // In stock only: asked of the store (its search syntax), so a sorted listing never
+    // walks hundreds of sold-out items (price low starts with 1 paisa samples) on the phone.
+    var stockQ = opts.inStock ? 'available_for_sale:true' : null;
     var query = function (F) { return (
-      'query RrtCatalog($after: String, $sortKey: ProductSortKeys, $reverse: Boolean) {' +
-      ' products(first: ' + PAGE_SIZE + ', after: $after, sortKey: $sortKey, reverse: $reverse) {' +
+      'query RrtCatalog($after: String, $sortKey: ProductSortKeys, $reverse: Boolean, $query: String) {' +
+      ' products(first: ' + PAGE_SIZE + ', after: $after, sortKey: $sortKey, reverse: $reverse, query: $query) {' +
       '  pageInfo { hasNextPage endCursor }' +
       '  nodes { ' + F + ' }' +
       ' }' +
       '}'); };
-    var cacheKey = 'cat|' + (opts.sort || 'featured') + '|' + (opts.after || '');
+    var cacheKey = 'cat|' + (opts.sort || 'featured') + (stockQ ? '|s' : '') + '|' + (opts.after || '');
     return gqlTiles(query, {
-      after: opts.after || null, sortKey: sort.key, reverse: sort.reverse
+      after: opts.after || null, sortKey: sort.key, reverse: sort.reverse, query: stockQ
     }, { cacheKey: cacheKey, fresh: opts.fresh }).then(function (data) {
       var conn = (data && data.products) || {};
       var info = conn.pageInfo || {};
@@ -1950,7 +1959,8 @@
         hasMore: info.hasNextPage === true,
         endCursor: info.endCursor || null,
         missing: false,
-        clientSort: false
+        clientSort: false,
+        serverInStock: !!stockQ
       };
     });
   }
@@ -2020,13 +2030,34 @@
     // A listing that started on the API carries the API's cursor: it goes
     // on there, so its order never changes and nothing repeats mid-scroll.
     var apiCursor = !!opts.after && !/^fp:/.test(String(opts.after));
+    // The landing, in the store's own order: its own "all" collection through
+    // the API when the store keeps one (Supertails: its best sellers first, a
+    // page in about 0.2 s and 40 KB, where the "all" feed is an alphabetical
+    // list at 240 KB a page through our proxy, over a second). In stock only is
+    // the store's own filter there. A store without that collection, or an API
+    // that fails on the first page, reads the feed as before.
+    if (handle === Vendor.catalogHandle && (opts.sort || 'featured') === 'featured' &&
+        transport() !== 'feeds' && allCollection() !== 'no' && !/^fp:/.test(String(opts.after || ''))) {
+      return sfCollectionPage(handle, opts).then(function (page) {
+        if (page.missing || (!opts.after && !page.products.length)) {
+          setAllCollection('no');
+          return collectionPage(handle, opts);
+        }
+        setAllCollection('yes');
+        return page;
+      }, function (e) {
+        if (opts.after) throw e;
+        return feedCollectionPage(handle, opts).then(function (page) { page.clientSort = true; return page; });
+      });
+    }
     // The landing, in the store's own order: its "all" feed, everything the
     // store lists, as the app reads it (the API's whole-catalogue read only
     // has what is published to its channel, and left out listings such as
     // Vivaldis' Rs 1 and Rs 10 ones). Other orders are sorted by the API
     // over the whole catalogue, as before. If the feed fails on the first
     // page, the API stands in for that listing.
-    if (handle === Vendor.catalogHandle && !apiCursor && (opts.sort || 'featured') === 'featured') {
+    if (handle === Vendor.catalogHandle && !apiCursor && (opts.sort || 'featured') === 'featured' &&
+        !(opts.inStock && transport() !== 'feeds')) {
       return feedCollectionPage(handle, opts).then(function (page) {
         if (page.missing && !opts.after) return catalogPage(opts);
         // With the API healthy a new order reloads through it (sorted over
@@ -2079,7 +2110,7 @@
     function step(i, cursor) {
       if (i >= list.length) return Promise.resolve({ products: [], hasMore: false, endCursor: null, missing: false, clientSort: true });
       var next = function () { return step(i + 1, null); };
-      return collectionPage(list[i], { sort: opts.sort, after: cursor, fresh: opts.fresh }).then(function (page) {
+      return collectionPage(list[i], { sort: opts.sort, after: cursor, fresh: opts.fresh, inStock: opts.inStock }).then(function (page) {
         if (page.missing || (!page.products.length && !page.hasMore)) return next();
         // No cursor to go on from: this collection is done (never read its
         // first page again).
@@ -2091,7 +2122,8 @@
           missing: false,
           // Several collections in a row are in no one order: a sort other
           // than the stores' own is done on the page.
-          clientSort: true
+          clientSort: true,
+          serverInStock: !!page.serverInStock
         };
       }, function (e) {
         if (e && e.status === 404 && !cursor) return next();
@@ -2104,19 +2136,21 @@
   function sfCollectionPage(handle, opts) {
     opts = opts || {};
     var sort = SORT_KEYS[opts.sort || 'featured'] || SORT_KEYS.featured;
+    // In stock only: the store's own availability filter (see catalogPage).
+    var stockF = opts.inStock ? [{ available: true }] : null;
     var query = function (F) { return (
-      'query RrtCollection($handle: String!, $after: String, $sortKey: ProductCollectionSortKeys, $reverse: Boolean) {' +
+      'query RrtCollection($handle: String!, $after: String, $sortKey: ProductCollectionSortKeys, $reverse: Boolean, $filters: [ProductFilter!]) {' +
       ' collection(handle: $handle) {' +
-      '  products(first: ' + PAGE_SIZE + ', after: $after, sortKey: $sortKey, reverse: $reverse) {' +
+      '  products(first: ' + PAGE_SIZE + ', after: $after, sortKey: $sortKey, reverse: $reverse, filters: $filters) {' +
       '   pageInfo { hasNextPage endCursor }' +
       '   nodes { ' + F + ' }' +
       '  }' +
       ' }' +
       '}'); };
-    var cacheKey = 'col|' + handle + '|' + (opts.sort || 'featured') + '|' + (opts.after || '');
+    var cacheKey = 'col|' + handle + '|' + (opts.sort || 'featured') + (stockF ? '|s' : '') + '|' + (opts.after || '');
     return gqlTiles(query, {
       handle: handle, after: opts.after || null,
-      sortKey: sort.key, reverse: sort.reverse
+      sortKey: sort.key, reverse: sort.reverse, filters: stockF
     }, { cacheKey: cacheKey, fresh: opts.fresh }).then(function (data) {
       var col = data && data.collection;
       if (!col) return { products: [], hasMore: false, endCursor: null, missing: true };
@@ -2129,7 +2163,8 @@
         hasMore: info.hasNextPage === true,
         endCursor: info.endCursor || null,
         missing: false,
-        clientSort: false
+        clientSort: false,
+        serverInStock: !!stockF
       };
     });
   }
@@ -2797,6 +2832,8 @@
         if (st.price.max != null) price.max = st.price.max;
         out.push({ price: price });
       }
+      // In stock only: asked of the store too, so a page is never mostly sold out.
+      if (st.inStock) out.push({ available: true });
       return out;
     }
 
@@ -3649,6 +3686,65 @@
     return out.slice(0, 5);
   }
 
+  /* The store's own coupon list, fetched from the store each time the bag (or a shop page)
+   * asks: the same list its own cart shows under "View all coupons". Nothing is saved on
+   * this device or on our servers; a list is reused only within one open page for a minute,
+   * so changing a quantity does not ask again. A store without such a list uses the codes
+   * our backend confirms hourly (storeCoupons). */
+  var LIVE_OFFERS = { supertails: 'https://supertails-backend.el.r.appspot.com/offers/v3/personalize' };
+  var offersMemo = null;
+  function hasLiveCoupons() { return !IS_WOO && !!LIVE_OFFERS[Vendor.key]; }
+  function parseOffers(j) {
+    var now = Date.now(), seen = {}, out = [];
+    ((j && j.coupons) || []).forEach(function (c) {
+      if (!c || typeof c !== 'object') return;
+      var code = String(c.couponCode || c.name || '').trim().toUpperCase();
+      if (!COUPON_RE.test(code) || seen[code]) return;
+      if (c.displayOnCart === 0 || c.appOnly === 1 || /^app$/i.test(String(c.deviceType || ''))) return;
+      var end = c.endDateTime ? Date.parse(c.endDateTime) : NaN, start = c.startDateTime ? Date.parse(c.startDateTime) : NaN;
+      if ((!isNaN(end) && end < now) || (!isNaN(start) && start > now)) return;
+      var title = typeof c.descriptionHeading === 'string' ? c.descriptionHeading.trim().slice(0, 140) : '';
+      var terms = [];
+      try { terms = JSON.parse(c.termsAndConditions || '[]'); } catch (e) { terms = []; }
+      terms = (Array.isArray(terms) ? terms : []).filter(function (t) { return typeof t === 'string' && t; }).slice(0, 4);
+      var mov = Number(c.mov);
+      seen[code] = true;
+      out.push({ code: code, title: title || null, terms: terms,
+        movPaise: mov > 0 ? Math.round(mov * 100) : null,
+        // For any product ("All"), or only for a brand or kind of product.
+        sitewide: /^all$/i.test(String(c.applicableCollections || '').trim()) && !String(c.applicableBrands || '').trim(),
+        disabled: c.disabled === true || c.disabled === 1,
+        firstOrder: /first\s+order|new\s+user/i.test(title), confirmed: false });
+    });
+    return out.slice(0, 30);
+  }
+  function liveCoupons(listedPaise) {
+    var aov = Math.max(0, Math.round((listedPaise || 0) / 100));
+    if (offersMemo && offersMemo.aov === aov && Date.now() - offersMemo.at < 60000) return offersMemo.p;
+    // What the store's own cart sends, with nothing about the buyer: only the bag's value.
+    var body = { sku: [], page_name: 'cart', quantity: [], pincode: '', platform: 'web', deviceType: 'Mobile',
+      petName: null, petBreed: null, petType: null,
+      customerDetails: { order_count: null, minLTV: '', lastOrderDate: '', daysSinceLastOrder: null, tags: null },
+      collections: [], brands: [], AOV: aov, line_items: [], tags: [], couponCode: null, version: 4 };
+    var p = fetchImpl(LIVE_OFFERS[Vendor.key], { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (res) {
+        if (!res || res.status !== 200) throw StorefrontError('no coupon list');
+        return res.json();
+      }).then(parseOffers);
+    offersMemo = { aov: aov, at: Date.now(), p: p };
+    p.catch(function () { if (offersMemo && offersMemo.p === p) offersMemo = null; });
+    return p;
+  }
+  /** Every coupon to consider for a bag worth [listedPaise]: the store's live list, or (a
+   *  store without one) the codes our backend confirms. Never throws: no list, no coupons. */
+  function couponList(listedPaise) {
+    if (IS_WOO) return Promise.resolve([]);
+    if (hasLiveCoupons()) return liveCoupons(listedPaise).catch(function () { return []; });
+    return Promise.resolve(storeCoupons(false).map(function (c) {
+      return { code: c.code, title: c.title, terms: [], movPaise: null, sitewide: true, disabled: false, firstOrder: c.firstOrder, confirmed: c.confirmed };
+    }));
+  }
+
   function setCartCodes(cartId, codes) {
     var m = 'mutation RrtCartCodes($cartId: ID!, $codes: [String!]!) {' +
       ' cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $codes) {' +
@@ -3673,12 +3769,29 @@
    *  link), so the store's page never shows a total this page did not. */
   function applyBestCoupon(q, opts) {
     if (!q || q.couponTried || q.totalPaise == null || q.groupsPendingSelection) return Promise.resolve(q);
+    return couponList(q.listedPaise).then(function (all) { return applyBestFrom(q, opts, all); });
+  }
+  /** What the bag lists under "All coupons": each code, the store's words, and what the store
+   *  said when it was tried on this bag (savingPaise; null: it did not apply; untried: tried
+   *  when the buyer picks it). */
+  function couponRows(all, tried) {
+    return all.map(function (c) {
+      var t = Object.prototype.hasOwnProperty.call(tried, c.code);
+      return { code: c.code, title: c.title, terms: c.terms || [], movPaise: c.movPaise, firstOrder: c.firstOrder,
+        tried: t, savingPaise: t && tried[c.code] >= 100 ? tried[c.code] : null };
+    });
+  }
+  function applyBestFrom(q, opts, all) {
     var skip = (opts && opts.skip) || {};
-    var all = storeCoupons(false);
-    var cands = all.filter(function (c) { return !skip[c.code]; });
+    var tried = {};
+    // Tried on the bag straight away: codes for any product whose minimum this bag meets (a
+    // handful). A code for one brand or kind of product is tried when the buyer picks it.
+    var cands = all.filter(function (c) {
+      return !skip[c.code] && c.sitewide !== false && !c.disabled && (c.movPaise == null || c.movPaise <= (q.listedPaise || 0));
+    }).slice(0, 6);
     // A code the buyer took off stays off; it is offered back ("Use it"), checked again if chosen.
     var off = all.filter(function (c) { return skip[c.code]; })[0] || null;
-    if (!cands.length) { q.coupon = null; q.couponOff = off; q.couponTried = true; return Promise.resolve(q); }
+    if (!cands.length) { q.coupon = null; q.couponOff = off; q.couponTried = true; q.coupons = couponRows(all, tried); return Promise.resolve(q); }
     var base = q.totalPaise;
     var best = null;
     var chain = Promise.resolve();
@@ -3686,8 +3799,10 @@
       chain = chain.then(function () {
         return setCartCodes(q.cartId, [c.code]).then(function (cart) {
           var nq = quoteFromCart(cart, q.rrtRef, q.key);
+          tried[c.code] = 0;
           if (!codeApplies(cart, c.code) || !nq || nq.totalPaise == null || nq.groupsPendingSelection) return;
           var saving = base - nq.totalPaise;
+          tried[c.code] = saving;
           if (saving >= 100 && (!best || saving > best.savingPaise)) best = { code: c.code, title: c.title, firstOrder: c.firstOrder, savingPaise: saving, baseListedPaise: q.listedPaise };
         });
       });
@@ -3696,6 +3811,7 @@
       var nq = quoteFromCart(cart, q.rrtRef, q.key);
       if (!nq || nq.totalPaise == null || nq.groupsPendingSelection) throw StorefrontError('no quote');
       nq.coupon = coupon; nq.couponTried = true; nq.couponOff = coupon ? null : off;
+      nq.coupons = couponRows(all, tried);
       quoteCache[q.key] = nq;
       return nq;
     }
@@ -3712,7 +3828,7 @@
     }).catch(function () {
       return setCartCodes(q.cartId, []).then(function (c3) { return finish(c3, null); }).catch(function () {
         q.checkoutUrl = null;   // the cart's state is unknown: hand off by cart link instead
-        q.coupon = null; q.couponTried = true;
+        q.coupon = null; q.couponTried = true; q.coupons = [];
         return q;
       });
     });
@@ -3725,7 +3841,7 @@
     return setCartCodes(q.cartId, []).then(function (cart) {
       var nq = quoteFromCart(cart, q.rrtRef, q.key);
       if (!nq || nq.totalPaise == null) throw StorefrontError('The store could not update the bag.');
-      nq.coupon = null; nq.couponTried = true; nq.couponOff = was;
+      nq.coupon = null; nq.couponTried = true; nq.couponOff = was; nq.coupons = q.coupons || [];
       quoteCache[q.key] = nq;
       return nq;
     });
@@ -3741,7 +3857,33 @@
         return setCartCodes(q.cartId, []).then(function () { throw StorefrontError(c.code + ' no longer applies to this bag.'); });
       }
       nq.coupon = { code: c.code, title: c.title, firstOrder: c.firstOrder, savingPaise: base - nq.totalPaise, baseListedPaise: q.listedPaise };
-      nq.couponTried = true;
+      nq.couponTried = true; nq.coupons = q.coupons || [];
+      quoteCache[q.key] = nq;
+      return nq;
+    });
+  }
+  /** The buyer picks a code from the list: the store is asked to apply it to this bag. If the
+   *  store does not, the bag keeps what it had and the reason is the store's (rejects). */
+  function useCoupon(q, code) {
+    var row = ((q && q.coupons) || []).filter(function (x) { return x.code === code; })[0];
+    if (!q || !row) return Promise.resolve(q);
+    if (q.coupon && q.coupon.code === code) return Promise.resolve(q);
+    var prev = q.coupon;
+    var base = q.totalPaise + (prev ? prev.savingPaise : 0);
+    var listed = prev ? prev.baseListedPaise : q.listedPaise;
+    return setCartCodes(q.cartId, [code]).then(function (cart) {
+      var nq = quoteFromCart(cart, q.rrtRef, q.key);
+      var saving = nq && nq.totalPaise != null ? base - nq.totalPaise : 0;
+      row.tried = true;
+      if (!codeApplies(cart, code) || saving < 100 || nq.groupsPendingSelection) {
+        row.savingPaise = null;
+        return setCartCodes(q.cartId, prev ? [prev.code] : []).then(function () {
+          throw StorefrontError(Vendor.displayName + ' does not apply ' + code + ' to this bag.');
+        });
+      }
+      row.savingPaise = saving;
+      nq.coupon = { code: code, title: row.title, firstOrder: row.firstOrder, savingPaise: saving, baseListedPaise: listed };
+      nq.couponTried = true; nq.couponOff = null; nq.coupons = q.coupons;
       quoteCache[q.key] = nq;
       return nq;
     });
@@ -3753,7 +3895,17 @@
     var el = global.document && global.document.getElementById('couponStrip');
     if (!el) return;
     var onBag = /\/(?:shop\/)?cart\/?$/.test(global.location.pathname || '');
-    var c = onBag ? null : storeCoupons(true)[0];
+    if (!onBag && hasLiveCoupons()) {
+      // The store's live list: its first coupon for any product, and how many more there are.
+      liveCoupons(0).then(function (list) {
+        var first = list.filter(function (x) { return x.sitewide; })[0] || list[0];
+        paintStrip(el, first || null, first ? list.length - 1 : 0);
+      }, function () { paintStrip(el, null, 0); });
+      return;
+    }
+    paintStrip(el, onBag ? null : storeCoupons(true)[0], 0);
+  }
+  function paintStrip(el, c, more) {
     if (!c) { el.hidden = true; el.textContent = ''; return; }
     el.textContent = '';
     var b = global.document.createElement('b'); b.textContent = c.code;
@@ -3762,9 +3914,26 @@
     el.appendChild(b);
     el.appendChild(global.document.createTextNode((c.title ? ' \u00b7 ' + c.title : '') +
       (c.firstOrder && !saysFirst ? ' \u00b7 first order on ' + Vendor.displayName + ' only' : '') +
-      ' \u00b7 applied in your bag when it qualifies'));
+      ' \u00b7 applied in your bag when it qualifies' + (more > 0 ? ' \u00b7 ' + more + ' more coupons in your bag' : '')));
     el.hidden = false;
   }
+  /* Open the connections the shop needs while the page is still starting (the
+   * store's API, where prices, stock and pages come from, and Shopify's image
+   * host), so the first products and photos do not wait for a handshake. */
+  (function warmConnections() {
+    var d = global.document;
+    if (!d || !d.head || IS_WOO) return;
+    var hosts = [];
+    if (Vendor.myshopifyDomain) hosts.push('https://' + Vendor.myshopifyDomain);
+    hosts.push('https://cdn.shopify.com');
+    hosts.forEach(function (h) {
+      if (d.head.querySelector('link[rel="preconnect"][href="' + h + '"]')) return;
+      var l = d.createElement('link');
+      l.rel = 'preconnect'; l.href = h; l.crossOrigin = 'anonymous';
+      d.head.appendChild(l);
+    });
+  })();
+
   if (global.document) {
     if (global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', paintCouponStrip);
     else setTimeout(paintCouponStrip, 0);
@@ -4276,6 +4445,9 @@
     applyBestCoupon: applyBestCoupon,
     removeCoupon: removeCoupon,
     restoreCoupon: restoreCoupon,
+    useCoupon: useCoupon,
+    couponList: couponList,
+    hasLiveCoupons: hasLiveCoupons,
     selectDeliveryOption: selectDeliveryOption,
     quoteMatches: quoteMatches,
     stateCodes: STATE_CODES,
@@ -4303,8 +4475,9 @@
     productFromSuggest: productFromSuggest,
     wrapProduct: wrapProduct,
     transport: transport,
-    resetTransport: function () { try { session.removeItem(TRANSPORT_KEY); } catch (e) { /* ignore */ } },
+    resetTransport: function () { try { session.removeItem(TRANSPORT_KEY); session.removeItem(ALL_COL_KEY); } catch (e) { /* ignore */ } },
     setFetch: function (fn) { fetchImpl = fn; },
+    setLiveOffers: function (map) { LIVE_OFFERS = map || {}; offersMemo = null; },
     setSleep: function (fn) { sleepImpl = fn; },
     setWooStepMs: function (ms) { WOO_STEP_MS = ms; },
     productFromWoo: productFromWoo,

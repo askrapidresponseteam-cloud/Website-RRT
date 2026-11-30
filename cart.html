@@ -91,6 +91,21 @@
 .bd-coupon-note { font-size: 13px; color: var(--text-low); margin: 0 0 6px; line-height: 1.45; overflow-wrap: anywhere; }
 .bd-coupon-btn { background: none; border: 0; padding: 6px 4px; margin: -6px 0; font: inherit; font-weight: 700; color: var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .bd-coupon-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.bd-coupons { margin: 2px 0 8px; }
+.bd-coupons summary { list-style: none; cursor: pointer; font-size: 14px; font-weight: 700; padding: 10px 0; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.bd-coupons summary::-webkit-details-marker { display: none; }
+.bd-coupons summary::before { content: '+'; display: inline-block; width: 14px; text-align: center; font-weight: 700; }
+.bd-coupons[open] summary::before { content: '-'; }
+.bd-coupons summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.bd-coupon-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bd-coupon-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; row-gap: 4px; align-items: center; padding: 12px 14px; background: var(--mist); }
+.bd-coupon-item .c-code { font-weight: 800; font-size: 14px; letter-spacing: .02em; overflow-wrap: anywhere; }
+.bd-coupon-item .c-state { font-size: 13px; font-weight: 700; margin-left: 8px; }
+.bd-coupon-item .c-words { grid-column: 1 / -1; font-size: 13px; line-height: 1.45; color: var(--text-low); margin: 0; overflow-wrap: anywhere; }
+.bd-coupon-item .c-use { min-height: 40px; min-width: 64px; padding: 8px 14px; border: 1px solid currentColor; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer; }
+.bd-coupon-item .c-use:disabled { opacity: .5; cursor: default; }
+.bd-coupon-item .c-use:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.bd-coupon-item.is-off .c-code, .bd-coupon-item.is-off .c-state { color: var(--text-low); }
 .bd-hint { font-size: 14px; color: var(--text-low); margin: 12px 0 0; text-align: center; line-height: 1.5; }
 .bd-note.bad { color: var(--stop-text); }
 .bd-options { display: grid; gap: 8px; padding: 10px 0 4px; }
@@ -198,7 +213,11 @@
       <div class="bd-row" id="bdOffers" hidden><span class="label">Offers applied</span><span class="amount" id="bdOffersAmt">-</span></div>
       <div class="bd-coupon" id="bdCoupon" hidden>
         <div class="bd-row"><span class="label">Coupon <b id="bdCouponCode"></b></span><span class="amount" id="bdCouponAmt"></span></div>
-        <p class="bd-coupon-note"><span id="bdCouponNote"></span> <button class="bd-coupon-btn" id="bdCouponBtn" type="button"></button></p>
+        <p class="bd-coupon-note" id="bdCouponWords"><span id="bdCouponNote"></span> <button class="bd-coupon-btn" id="bdCouponBtn" type="button"></button></p>
+        <details class="bd-coupons" id="bdCoupons" hidden>
+          <summary id="bdCouponsSum"></summary>
+          <ul class="bd-coupon-list" id="bdCouponList"></ul>
+        </details>
       </div>
       <div class="bd-row"><span class="label">Delivery</span><span class="amount" id="bdDelivery">-</span></div>
       <div class="bd-options" id="bdOptions" hidden></div>
@@ -518,8 +537,12 @@
   function paintCoupon(q) {
     var box = $('bdCoupon');
     var c = q.coupon, off = q.couponOff;
-    if (!c && !off) { box.hidden = true; return; }
+    var rows = q.coupons || [];
+    paintCouponList(q, rows);
+    if (!c && !off && !rows.length) { box.hidden = true; return; }
     box.hidden = false;
+    $('bdCouponWords').hidden = box.firstElementChild.hidden = !c && !off;
+    if (!c && !off) return;
     var x = c || off;
     $('bdCouponCode').textContent = x.code;
     $('bdCouponAmt').textContent = c ? '- ' + S.money(c.savingPaise) : 'Not used';
@@ -529,6 +552,51 @@
       ? words + 'Applied by ' + STORE + ' to this bag' + (x.firstOrder ? '; their checkout confirms it is your first order.' : '.')
       : words + 'Taken off this bag.';
     $('bdCouponBtn').textContent = c ? 'Remove' : 'Use it';
+  }
+  // Every coupon the store lists, fetched from the store for this bag (S.couponList): what each
+  // saves here when the store has been asked, else the store's own words and a button that asks.
+  function paintCouponList(q, rows) {
+    var det = $('bdCoupons'), ul = $('bdCouponList');
+    det.hidden = !rows.length;
+    if (!rows.length) { ul.textContent = ''; return; }
+    $('bdCouponsSum').textContent = 'All ' + STORE + ' coupons (' + rows.length + ')';
+    ul.textContent = '';
+    var listed = q.coupon ? q.coupon.baseListedPaise : q.listedPaise;
+    rows.forEach(function (r) {
+      var on = !!q.coupon && q.coupon.code === r.code;
+      var short = r.movPaise != null && listed != null && r.movPaise > listed;
+      var no = r.tried && r.savingPaise == null && !on;
+      var li = document.createElement('li');
+      li.className = 'bd-coupon-item' + (no || short ? ' is-off' : '');
+      var head = document.createElement('div');
+      var code = document.createElement('span'); code.className = 'c-code'; code.textContent = r.code;
+      var state = document.createElement('span'); state.className = 'c-state';
+      state.textContent = on ? 'Applied, saves ' + S.money(q.coupon.savingPaise)
+        : (r.savingPaise != null ? 'Saves ' + S.money(r.savingPaise)
+        : (short ? 'Add ' + S.money(r.movPaise - listed) + ' more'
+        : (no ? 'Not for this bag' : '')));
+      head.appendChild(code); head.appendChild(state);
+      li.appendChild(head);
+      if (!on && !short && !no) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'c-use'; b.textContent = r.savingPaise != null ? 'Use' : 'Try';
+        b.setAttribute('aria-label', (r.savingPaise != null ? 'Use ' : 'Try ') + r.code);
+        b.addEventListener('click', function () { pickCoupon(r.code, b); });
+        li.appendChild(b);
+      } else {
+        li.appendChild(document.createElement('span'));
+      }
+      if (r.title) { var w = document.createElement('p'); w.className = 'c-words'; w.textContent = r.title; li.appendChild(w); }
+      ul.appendChild(li);
+    });
+  }
+  function pickCoupon(code, btn) {
+    var q = quote.current; if (!q) return;
+    btn.disabled = true; btn.textContent = 'Checking';
+    delete couponSkip[code];
+    S.useCoupon(q, code).then(function (nq) { quote.current = nq; U.toast(code + ' applied'); })
+      .catch(function (e) { U.toast(e && e.message ? e.message : 'Could not apply ' + code); })
+      .then(function () { paintQuote(); });
   }
   $('bdCouponBtn').addEventListener('click', function () {
     var q = quote.current; if (!q) return;

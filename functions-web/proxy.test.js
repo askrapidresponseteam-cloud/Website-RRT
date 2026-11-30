@@ -59,10 +59,25 @@ ok('store cookies never come back, reads are cached briefly', () => {
   const up = { status: 200, headers: new Map([['content-type', 'application/json'], ['set-cookie', 'x=y']]) };
   const h = responseHeaders(up, 'GET');
   assert.strictEqual(h['Set-Cookie'], undefined);
-  assert.strictEqual(h['Cache-Control'], 'public, max-age=60, s-maxage=300');
+  assert.strictEqual(h['Cache-Control'], 'public, max-age=60, s-maxage=600, stale-while-revalidate=1800');
+  assert.strictEqual(h['Vary'], 'Accept-Encoding');
   assert.strictEqual(h['X-Frame-Options'], 'DENY');
   assert.strictEqual(responseHeaders({ status: 429, headers: new Map() }, 'GET')['Cache-Control'], 'no-store');
   assert.strictEqual(responseHeaders(up, 'POST')['Cache-Control'], 'no-store');
+});
+ok('feeds are compressed for the browser (brotli, else gzip); small or unasked bodies are not', () => {
+  const zlib = require('zlib');
+  const { compress } = require('./proxy');
+  const feed = Buffer.from(JSON.stringify({ products: Array.from({ length: 24 }, (_, i) => ({ id: i, body_html: '<p>Chicken, rice and vegetables for adult dogs. </p>'.repeat(40) })) }));
+  const br = compress(feed, 'gzip, deflate, br');
+  assert.strictEqual(br.encoding, 'br');
+  assert.ok(br.body.length < feed.length / 5, 'at least 5 times smaller (' + br.body.length + ' of ' + feed.length + ')');
+  assert.ok(zlib.brotliDecompressSync(br.body).equals(feed), 'decompresses to exactly the feed');
+  const gz = compress(feed, 'gzip');
+  assert.strictEqual(gz.encoding, 'gzip');
+  assert.ok(zlib.gunzipSync(gz.body).equals(feed));
+  assert.strictEqual(compress(feed, '').encoding, null);
+  assert.strictEqual(compress(Buffer.from('{}'), 'br').encoding, null);
 });
 ok('every vercel.json store route is covered', () => {
   const v = require('../vercel.json');
