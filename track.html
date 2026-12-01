@@ -52,8 +52,6 @@
 /* the uppercase label runs wider: a little smaller, so it still sits beside
    the reference on a phone */
 .o-meta .btn-line { padding: 0 22px; font-size: 13px; }
-.o-acts { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
-.o-meta .btn-solid { padding: 0 22px; font-size: 13px; }
 .o-ids { display: grid; gap: 6px; min-width: 0; }
 .o-ids .ref { overflow-wrap: anywhere; }
 .o-ids .vend { color: var(--ink); }
@@ -234,10 +232,8 @@
         '<div class="o-ids"><span class="ref">' + esc(o.rrtRef) + '</span>' +
           (o.vendorOrderNumber ? '<span class="ref vend">' + esc(S.receiptVendorName(o).toUpperCase()) + ' #' + esc(o.vendorOrderNumber) + '</span>' : '') +
         '</div>' +
-        '<div class="o-acts">' +
-          (S.canReorder(o) ? '<button class="btn-solid o-again" type="button" data-again="' + esc(o.id) + '">Order again</button>' : '') +
-          '<a class="btn-line" href="' + esc(S.orderStatusUrl(o)) + '" target="_blank" rel="noopener">' +
-          (o.statusUrl ? 'Track order' : 'View order status') + '</a></div>' +
+        '<a class="btn-line" href="' + esc(S.orderStatusUrl(o)) + '" target="_blank" rel="noopener">' +
+          (o.statusUrl ? 'Track order' : 'View order status') + '</a>' +
         '</div>' + linkForm(o) + '</div></details>';
     }).join('');
   }
@@ -267,16 +263,6 @@
     if (!form) return;
     e.preventDefault();
     saveLink(form, form.elements.num.value, form.elements.url.value);
-  });
-  // Order again: the order's items go into the bag, and the bag opens (it checks today's
-  // prices and stock with the store before anything is paid).
-  $('list').addEventListener('click', function (e) {
-    var again = e.target.closest('[data-again]');
-    if (!again) return;
-    again.disabled = true;
-    var n = S.reorder(again.getAttribute('data-again'));
-    if (!n) { again.disabled = false; U.toast('These items cannot be added from this order'); return; }
-    location.href = '/shop/cart';
   });
   $('list').addEventListener('click', function (e) {
     var rm = e.target.closest('[data-rm]');

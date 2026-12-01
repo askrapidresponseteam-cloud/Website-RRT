@@ -68,7 +68,6 @@
   <div class="controls">
     <span class="count" id="count" aria-live="polite"></span>
     <button class="filters-btn" id="filtersBtn" type="button" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Filters</span><b id="filtersN" hidden></b></button>
-    <label class="stock-btn" id="dealsBtn" hidden><input type="checkbox" id="dealsOnly"><span id="dealsLabel">Free and low price items</span></label>
     <label class="stock-btn" id="stockBtn" hidden><input type="checkbox" id="stockOnly"><span>In stock only</span></label>
     <select class="sort" id="sort" aria-label="Sort products"></select>
   </div>
@@ -297,30 +296,8 @@
     // sold-out items it left out come back.
     if (started) resetAndLoad();
   });
-  // "Free and Rs 1 items": everything the store lists at Rs 1 or less that is in stock (free
-  // gifts, Rs 0.01 samples, Rs 1 deals), cheapest first, all of it: the store's own price
-  // order is read on until prices pass Rs 1. Kept for this visit.
-  var DEAL_MAX_PAISE = 100;
-  var dealsShown = stockShown && !searching && !brandParam;
-  var deals = false;
-  try { deals = dealsShown && sessionStorage.getItem('rrt_shop_deals') === '1'; } catch (e) { deals = false; }
-  var DEALS_NAME = 'free and ' + S.money(DEAL_MAX_PAISE);   // "free and Rs 1", the limit written once
-  $('dealsLabel').textContent = 'Free and ' + S.money(DEAL_MAX_PAISE) + ' items';
-  $('dealsBtn').hidden = !dealsShown;
-  $('dealsOnly').checked = deals;
-  function paintDeals() { $('sort').disabled = deals; $('stockOnly').disabled = deals; }
-  paintDeals();
-  $('dealsOnly').addEventListener('change', function () {
-    deals = $('dealsOnly').checked;
-    try { sessionStorage.setItem('rrt_shop_deals', deals ? '1' : '0'); } catch (e) { /* private window */ }
-    state.autoFills = 0;
-    paintDeals();
-    if (started) resetAndLoad();
-  });
-  function priceOf(p) { return p && p.cheapestVariant ? p.cheapestVariant.pricePaise : Infinity; }
   function thinned() {
     if (cfgVegOnly || live) return true;
-    if (deals) return !!state.clientSort || !state.serverInStock;
     // In stock asked of the store: nothing sold out arrives, so nothing to fill past.
     if ((simple || stockOnly) && !state.serverInStock) return true;
     // The basic filters, and "in stock only" on a Shopify store, are applied on the page.
@@ -338,10 +315,7 @@
   /** "Highest discount" is sorted here, so it reads the listing whole first
    *  (up to S.sortWholePages pages), as the app does for its sorts. */
   function gathering() {
-    // Also any order sorted on this page (the store's API not answering: its feed pages are
-    // in the store's own order), so "price low" is never the cheapest of one page only.
-    var here = state.sort === 'discount' || (state.clientSort && (deals || state.sort !== 'featured'));
-    return here && state.hasMore && !state.paused && state.pagesRead < S.sortWholePages;
+    return state.sort === 'discount' && state.hasMore && !state.paused && state.pagesRead < S.sortWholePages;
   }
 
   // Brand chips follow the active partner store's own brand list.
@@ -404,7 +378,6 @@
     if (searching) return S.searchAll(q, { after: after });
     var order = S.storeOrder(state.sort);
     if (brandParam) return S.brandPage(brandParam, { sort: order, after: after });
-    if (deals) return S.collectionPage(handle, { sort: 'priceLow', after: after, inStock: true });
     // Sold out hidden (the switch, or the simplified display): asked of the store, so a
     // listing never walks pages of sold-out items on the phone to find a few in stock.
     var inStock = simple || stockOnly;
@@ -503,8 +476,6 @@
       state.hasMore = page.hasMore;
       state.pagesRead = (state.pagesRead || 0) + 1;
       if (page.clientSort) state.clientSort = true;
-      // Free and Rs 1 items: the store's price order has passed Rs 1, so that is all of them.
-      if (deals && !page.clientSort && page.products.length && priceOf(page.products[page.products.length - 1]) > DEAL_MAX_PAISE) state.hasMore = false;
       // The first page says whether the store filtered out sold-out items itself.
       if (!state.pagesRead || state.pagesRead === 1) state.serverInStock = !!page.serverInStock;
       if (typeof page.total === 'number') state.total = page.total;
@@ -553,16 +524,15 @@
   function render() {
     var visible = S.visibleProducts(state.products, {
       vegOnly: cfgVegOnly,
-      hideSoldOut: simple || stockOnly || deals,
+      hideSoldOut: simple || stockOnly,
       animal: pet,
       // the Supertails display: no near-Rs 0 items, no clinic or service items
       live: live,
       // Server-sorted pages arrive in order; feed pages sort here, the
       // way the app sorts a shelf it loaded whole ("highest discount" too:
       // no store sorts by it).
-      sort: deals ? (state.clientSort ? 'priceLow' : 'featured') : ((state.clientSort || state.sort === 'discount') ? state.sort : 'featured')
+      sort: (state.clientSort || state.sort === 'discount') ? state.sort : 'featured'
     });
-    if (deals) visible = visible.filter(function (p) { return priceOf(p) <= DEAL_MAX_PAISE; });
     if (filtering) {
       visible = visible.filter(function (p) { return S.filters.basicMatch(p, fstate, state.mode === 'store'); });
       if (state.mode === 'basic') paintFilters();
@@ -609,10 +579,9 @@
     var sorting = !filling && gathering();
     draw(visible, filling || sorting);
     $('count').textContent = sorting
-      ? (state.sort === 'discount' && !deals ? 'Sorting by highest discount\u2026 ' : 'Putting the whole list in order\u2026 ') + state.products.length + ' read so far'
+      ? 'Sorting by highest discount\u2026 ' + state.products.length + ' read so far'
       : filling
       ? (cfgVegOnly ? 'Finding vegetarian products\u2026 ' : 'Finding more products\u2026 ') + visible.length + ' so far'
-      : deals ? visible.length + (state.hasMore ? '+' : '') + ' ' + DEALS_NAME + ' ' + (visible.length === 1 ? 'item' : 'items')
       : visible.length + (state.hasMore ? '+' : '') + (cfgVegOnly ? ' vegetarian' : '') +
         (visible.length === 1 ? ' product' : ' products');
     $('foot').hidden = false;
@@ -826,7 +795,7 @@
   function saveBack() {
     if (!started || !state.products.length || !$('state').hidden) return;
     var snap = { v: 1, at: Date.now(), vendor: S.vendor.id, simple: simple, filters: filtersStyle, veg: cfgVegOnly,
-      sort: state.sort, deals: deals, cursor: state.cursor, hasMore: state.hasMore, clientSort: state.clientSort,
+      sort: state.sort, cursor: state.cursor, hasMore: state.hasMore, clientSort: state.clientSort,
       pagesRead: state.pagesRead || 0, total: state.total, facets: state.facets || [], mode: state.mode, facetsRead: !!state.facetsRead,
       y: Math.round(window.scrollY || window.pageYOffset || 0), products: state.products };
     var all = readBack();
@@ -852,7 +821,7 @@
     if (!cameBack()) return false;
     var snap = readBack()[backUrl()];
     if (!snap || snap.v !== 1 || !(Date.now() - snap.at < BACK_MS)) return false;
-    if (snap.vendor !== S.vendor.id || snap.simple !== simple || snap.filters !== filtersStyle || snap.veg !== cfgVegOnly || !!snap.deals !== deals) return false;
+    if (snap.vendor !== S.vendor.id || snap.simple !== simple || snap.filters !== filtersStyle || snap.veg !== cfgVegOnly) return false;
     var products = S.restoreProducts(snap.products);
     if (!products.length) return false;
     var sorts = simple ? S.simpleSorts : S.sorts;
