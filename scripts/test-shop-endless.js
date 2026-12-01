@@ -168,6 +168,58 @@ function feedItem(p, i) {
     await ctx.close();
   }
 
+  // ------------------------------------------- 3. "Free and Rs 1 items": all of them
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => fail('page error: ' + e.message));
+    const asks = [];
+    await page.route('**/*', async (route) => {
+      const url = route.request().url();
+      if (url.includes('/graphql.json')) {
+        const body = JSON.parse(route.request().postData() || '{}');
+        const v = body.variables || {};
+        if (/collection\(handle/.test(body.query || '')) {
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { collection: { products: {
+            pageInfo: { hasNextPage: false, endCursor: null }, nodes: Array.from({ length: SIZE }, (_, i) => node(500 + i, true, '300')) } } } }) });
+        }
+        asks.push({ query: v.query || null, sortKey: v.sortKey || null, after: v.after || null });
+        const p = v.after ? Number(String(v.after).slice(1)) : 1;
+        // The store's price order, in stock: 7 free, then Rs 0.01 samples, Rs 1 deals from item 50,
+        // Rs 5 and up from item 60; hundreds more after that.
+        const priceAt = (n) => (n < 7 ? '0.0' : n < 50 ? '0.01' : n < 60 ? '1.0' : String(5 + n));
+        const nodes = Array.from({ length: SIZE }, (_, i) => node(7000 + (p - 1) * SIZE + i, true, priceAt((p - 1) * SIZE + i)));
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { products: {
+          pageInfo: { hasNextPage: p < 30, endCursor: 'c' + (p + 1) }, nodes } } }) });
+      }
+      if (url.startsWith(BASE + '/st-api/')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ products: [] }) });
+      if (url.startsWith(BASE)) return route.continue();
+      return route.abort();
+    });
+    await page.goto(BASE + '/shop', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.querySelectorAll('#grid > :not(.skel-tile)').length > 0, null, { timeout: 15000 });
+    (await page.evaluate(() => !document.getElementById('dealsBtn').hidden)) ? pass('"Free and ₹1 items" is offered beside the sort') : fail('no deals switch');
+    await page.click('#dealsBtn');
+    for (let i = 0; i < 60; i++) {
+      await page.mouse.wheel(0, 700); await page.waitForTimeout(80);
+      if (await page.evaluate(() => !document.getElementById('done').hidden)) break;
+    }
+    await page.waitForTimeout(400);
+    const got = await page.evaluate(() => ({ n: document.querySelectorAll('#grid > :not(.skel-tile)').length, count: document.getElementById('count').textContent,
+      text: document.getElementById('grid').textContent, sortOff: document.getElementById('sort').disabled, done: !document.getElementById('done').hidden }));
+    got.n === 60 ? pass('every item at ₹1 or less is listed: ' + got.n + ' (free, ₹0.01 and ₹1)') : fail('listed ' + got.n + ' of 60');
+    /₹0\.01/.test(got.text) && /₹0(?![0-9.])/.test(got.text) && /₹1(?![0-9.])/.test(got.text) ? pass('free, ₹0.01 and ₹1 prices are all shown') : fail('prices missing');
+    !/₹6[5-9]/.test(got.text) ? pass('nothing dearer than ₹1') : fail('a dearer item is listed');
+    /^60 free and ₹1 items$/.test(got.count) && got.done ? pass('count: "' + got.count + '", and the list ends there') : fail('count "' + got.count + '" done ' + got.done);
+    asks.length === 3 && asks.every((a) => a.sortKey === 'PRICE' && a.query === 'available_for_sale:true') ? pass('read from the store in price order, in stock, and no further than needed (3 pages)') : fail('asks ' + JSON.stringify(asks.map((a) => a.after)));
+    got.sortOff ? pass('the sort waits while it is on') : fail('sort still active');
+    await page.click('#dealsBtn');
+    await page.waitForTimeout(900);
+    const back = await page.evaluate(() => ({ t: document.getElementById('grid').textContent, c: document.getElementById('count').textContent }));
+    /₹300/.test(back.t) && /products/.test(back.c) ? pass('off again: the shop as before') : fail('after switching off: ' + back.c);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(process.exitCode ? 'shop endless: FAILED' : 'shop endless: all passed');
   process.exit(process.exitCode || 0);

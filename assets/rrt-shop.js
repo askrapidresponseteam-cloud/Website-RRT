@@ -1688,12 +1688,21 @@
   function allCollection() { try { return session.getItem(ALL_COL_KEY); } catch (e) { return null; } }
   function setAllCollection(v) { try { session.setItem(ALL_COL_KEY, v); } catch (e) { /* ignore */ } }
 
+  /* 'feeds' after the API failed, for two minutes: then the API is asked again, so one bad
+   * moment does not leave the rest of the visit on feed pages (whose sorts happen on the
+   * page, over what has been read, and whose "all" list is alphabetical). */
+  var FEEDS_FOR_MS = 2 * 60 * 1000;
   function transport() {
-    try { return session.getItem(TRANSPORT_KEY) === 'feeds' ? 'feeds' : 'sf'; }
-    catch (e) { return 'sf'; }
+    try {
+      var v = session.getItem(TRANSPORT_KEY) || '';
+      if (v.indexOf('feeds') !== 0) return 'sf';
+      var at = Number(v.split(':')[1]);
+      // The bare value ("feeds") is how a test or an older page set it: honoured as it was.
+      return !at || Date.now() - at < FEEDS_FOR_MS ? 'feeds' : 'sf';
+    } catch (e) { return 'sf'; }
   }
   function useFeeds() {
-    try { session.setItem(TRANSPORT_KEY, 'feeds'); } catch (e) { /* ignore */ }
+    try { session.setItem(TRANSPORT_KEY, 'feeds:' + Date.now()); } catch (e) { /* ignore */ }
   }
 
   /* Whether GraphQL errors say a field is refused without a token (tags,
@@ -2047,7 +2056,9 @@
         return page;
       }, function (e) {
         if (opts.after) throw e;
-        return feedCollectionPage(handle, opts).then(function (page) { page.clientSort = true; return page; });
+        // One failed ask: the feed stands in for this listing. With the API otherwise healthy a
+        // new order is asked of the store again (not sorted over the pages read so far).
+        return feedCollectionPage(handle, opts).then(function (page) { page.clientSort = transport() === 'feeds'; return page; });
       });
     }
     // The landing, in the store's own order: its "all" feed, everything the
@@ -3324,6 +3335,32 @@
   function receipt(id) {
     return receipts().filter(function (r) { return r.id === id; })[0] || null;
   }
+  /** Whether a past order can be put back in the bag: it was bought from the store the shop
+   *  sells from now (another store's product ids mean nothing here). */
+  function canReorder(order) {
+    return !!order && Array.isArray(order.lines) && order.lines.length > 0 && (!order.vendor || order.vendor === Vendor.key);
+  }
+  /** Order again: a past order's items go back in the bag, added to what is there (as the
+   *  app does). Prices and stock are checked with the store when the bag opens, so an old
+   *  receipt never sets today's price. Returns how many items were added. */
+  function reorder(orderId) {
+    var order = receipt(orderId);
+    if (!canReorder(order)) return 0;
+    var lines = cartLines();
+    var added = 0;
+    order.lines.forEach(function (o) {
+      var vid = Number(o.variant_id), qty = Math.max(1, Math.floor(Number(o.qty) || 1));
+      if (!(vid > 0) || !o.handle) return;
+      var have = lines.filter(function (l) { return l.variantId === vid; })[0];
+      if (have) { have.qty = Math.min(have.qty + qty, qtyCap(have)); added += qty; return; }
+      lines.push({ variantId: vid, productId: 0, handle: String(o.handle), title: String(o.title || ''),
+        variantTitle: String(o.variant_title || ''), pricePaise: Number(o.unit_price) || 0, compareAtPaise: null,
+        imageUrl: o.image || null, qty: Math.min(qty, 99), available: true, maxQty: null, previousPricePaise: null });
+      added += qty;
+    });
+    if (added) writeCart(lines);
+    return added;
+  }
   function saveReceipt(order) {
     var all = receipts().filter(function (r) { return r.id !== order.id; });
     all.unshift(order);
@@ -4491,6 +4528,8 @@
     storeCoupons: storeCoupons,
     applyBestCoupon: applyBestCoupon,
     removeCoupon: removeCoupon,
+    reorder: reorder,
+    canReorder: canReorder,
     restoreCoupon: restoreCoupon,
     useCoupon: useCoupon,
     couponList: couponList,
