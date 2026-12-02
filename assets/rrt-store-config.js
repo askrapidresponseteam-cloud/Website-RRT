@@ -266,5 +266,30 @@
   };
 
   global.RRTStoreConfig = api;
-  begin();
+  // The Firebase SDK (about 370 KB of script) is fetched after the page has been drawn,
+  // not in the page's <head>, where it kept the whole page blank until it had arrived and
+  // run (4 to 5 seconds on a slow phone connection). Until it answers, the page runs on the
+  // settings last read (kept on this device), exactly as it does offline; an admin's
+  // change still reaches an open page, a moment after it has drawn.
+  var SDK = '/assets/vendor/firebase-10.14.1/';
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var el = global.document.createElement('script');
+      el.src = src; el.async = false;
+      el.onload = resolve; el.onerror = reject;
+      global.document.head.appendChild(el);
+    });
+  }
+  function start() {
+    if (global.firebase && global.firebase.firestore) return begin();   // already on the page
+    if (!global.document || !global.document.head) return begin();
+    var go = function () {
+      loadScript(SDK + 'firebase-app-compat.js')
+        .then(function () { return loadScript(SDK + 'firebase-firestore-compat.js'); })
+        .then(begin, function () { state.ready = true; emit(); });
+    };
+    if (global.document.readyState === 'complete') global.setTimeout(go, 0);
+    else global.addEventListener('load', function () { global.setTimeout(go, 0); });
+  }
+  start();
 })(typeof window !== 'undefined' ? window : this);

@@ -195,6 +195,15 @@
       ]
     },
     {
+      "source": "/assets/:file",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=60, stale-if-error=86400"
+        }
+      ]
+    },
+    {
       "source": "/assets/fonts/:file*",
       "headers": [
         {
