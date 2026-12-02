@@ -55,7 +55,7 @@ try { mapshaper = require(process.argv[2] || 'mapshaper'); } catch (e) {
   const run = (cmd) => new Promise((resolve, reject) => mapshaper.runCommands(cmd, (e) => (e ? reject(e) : resolve())));
   const dOut = path.join(tmp, 'd.json');
   const sOut = path.join(tmp, 's.json');
-  await run(`-i "${input}" -simplify 16% keep-shapes -clean -o "${dOut}" format=geojson precision=0.001`);
+  await run(`-i "${input}" -simplify 2% keep-shapes -clean -o "${dOut}" format=geojson precision=0.001`);
   await run(`-i "${dOut}" -dissolve s -o "${sOut}" format=geojson precision=0.001`);
   const districts = JSON.parse(fs.readFileSync(dOut, 'utf8'));
   const states = JSON.parse(fs.readFileSync(sOut, 'utf8'));
