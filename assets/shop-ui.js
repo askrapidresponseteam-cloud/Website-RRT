@@ -57,15 +57,40 @@
       '<div class="product-meta">' + meta + '</div>' +
       '</div></a>' +
       '<button type="button" class="p-heart" data-heart="' + p.id + '" ' +
-      'aria-pressed="' + (S.isSaved(p.id) ? 'true' : 'false') + '" aria-label="Save for later">&#9825;</button>' +
-      (opts.noAdd ? '' : '<div class="p-act" data-act="' + p.id + '">' + actionHtml(p) + '</div>') +
+      'aria-pressed="' + (savedNow(p.id) ? 'true' : 'false') + '" aria-label="Save for later">&#9825;</button>' +
+      (opts.noAdd ? '' : '<div class="p-act" data-act="' + p.id + '" data-sig="' + bagSig(p) + '">' + actionHtml(p) + '</div>') +
       '</article>';
   }
 
   /** The buy row: ADD, a stepper once the one variant is in the bag, or
    *  "In bag" when several of its variants are. */
+  /* The bag and the saved list as they are right now, read from storage ONCE for everything
+   * drawn in the same moment (a page of tiles, a repaint of every tile on a long listing)
+   * instead of once per tile. Forgotten straight after, and whenever either changes. */
+  var nowMemo = null;
+  function bagNow() {
+    if (nowMemo) return nowMemo;
+    var by = {};
+    S.cart().lines.forEach(function (l) { (by[l.productId] = by[l.productId] || []).push(l); });
+    var memo = nowMemo = { by: by, saved: null };
+    Promise.resolve().then(function () { if (nowMemo === memo) nowMemo = null; });
+    return memo;
+  }
+  function forgetNow() { nowMemo = null; }
+  function savedNow(id) {
+    var n = bagNow();
+    if (!n.saved) n.saved = S.savedIds ? S.savedIds() : null;
+    return n.saved ? n.saved[id] === true : S.isSaved(id);
+  }
+  /** What the bag holds of [p], as one short string: a tile's buy row is redrawn only when
+   *  this changes, so one ADD never rewrites every tile on a long page. */
+  function bagSig(p) {
+    var lines = bagNow().by[p.id] || [];
+    return lines.map(function (l) { return l.variantId + ':' + l.qty; }).join(',');
+  }
+
   function actionHtml(p) {
-    var lines = S.cart().lines.filter(function (l) { return l.productId === p.id; });
+    var lines = bagNow().by[p.id] || [];
     if (lines.length === 1) {
       return '<div class="step" data-vid="' + lines[0].variantId + '">' +
         '<button type="button" data-step="-1" aria-label="One less">\u2212</button>' +
@@ -81,9 +106,14 @@
   }
 
   function repaintActions(root) {
+    forgetNow();
     (root || document).querySelectorAll('[data-act]').forEach(function (el) {
       var p = registry[parseInt(el.getAttribute('data-act'), 10)];
-      if (p) el.innerHTML = actionHtml(p);
+      if (!p) return;
+      var sig = bagSig(p);
+      if (el.getAttribute('data-sig') === sig) return;   // this product's part of the bag is as drawn
+      el.setAttribute('data-sig', sig);
+      el.innerHTML = actionHtml(p);
     });
   }
 
@@ -521,11 +551,17 @@
       badge.hidden = n === 0;
     }
     paint();
-    global.addEventListener('rrt:cart', function (e) { paint(e.detail); repaintActions(); paintBagBar(e.detail); });
+    global.addEventListener('rrt:cart', function (e) { forgetNow(); paint(e.detail); repaintActions(); paintBagBar(e.detail); });
+    global.addEventListener('rrt:saved', forgetNow);
+    // Another tab changed the bag (or cleared the storage): show it here too. Anything else
+    // the shop keeps (settings, coupons, visit times) is not a reason to redraw the page.
     global.addEventListener('storage', function (e) {
-      if (e.key && e.key.indexOf('rrt_store_') === 0) { var st = S.cart(); paint(st); repaintActions(); paintBagBar(st); }
+      if (e.key != null && e.key.indexOf('rrt_store_cart') !== 0 && e.key.indexOf('rrt_store_saved') !== 0) return;
+      forgetNow();
+      var st = S.cart(); paint(st); repaintActions(); paintBagBar(st);
     });
     bindBagBar();
+    warmFonts();
     // After a backend store switch the page reloads once; say why the bag is empty.
     try {
       if (global.sessionStorage.getItem('rrt_store_changed')) {
@@ -535,6 +571,22 @@
     } catch (e) { /* storage blocked */ }
     bindBack();
     bindSearch();
+  }
+
+  /* The lettering that only shows later (the bag bar, a stepper, a toast: an arrow, a minus
+   * sign, the rupee sign in other weights) is fetched as the page opens. A font file that
+   * arrives late makes the browser lay the whole page out again, which is slow once a long
+   * listing is on it; arriving early, it costs nothing. */
+  function warmFonts() {
+    try {
+      if (!document.fonts || !document.fonts.load) return;
+      var text = 'A\u2192\u2212\u20b9';
+      var go = function () {
+        var fam = global.getComputedStyle(document.body).fontFamily;
+        ['500', '600', '700'].forEach(function (w) { document.fonts.load(w + ' 16px ' + fam, text).catch(function () { /* fallback font */ }); });
+      };
+      if (document.readyState === 'complete') setTimeout(go, 0); else global.addEventListener('load', function () { setTimeout(go, 0); });
+    } catch (e) { /* no font loading API */ }
   }
 
   /** The quick-checkout bar: item count, subtotal and a straight line to

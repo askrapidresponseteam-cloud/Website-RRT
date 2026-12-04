@@ -43,7 +43,7 @@ const RULES = { NYOTA15: 223.2, NEW100: 100, NEW50: 50 };
   const pass = (m) => console.log('ok   ' + m);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.on('pageerror', (e) => fail('page error: ' + e.message));
-  const st = { codes: [], sel: 'online', cartAsks: 0, offerAsks: 0, creates: 0 };
+  const st = { codes: [], sel: 'online', cartAsks: 0, offerAsks: 0, creates: 0, scouts: 0, scoutLeaks: 0 };
   const cart = () => {
     const off = st.codes.reduce((a, c) => a + (RULES[c] || 0), 0);
     const items = 1488 - off;
@@ -64,7 +64,15 @@ const RULES = { NYOTA15: 223.2, NEW100: 100, NEW50: 50 };
       const q = body.query || '';
       await new Promise((r) => setTimeout(r, /cartDiscountCodesUpdate/.test(q) ? 900 : 300));   // the real store takes about this long
       let data;
-      if (/cartCreate/.test(q)) { st.creates++; st.codes = []; data = { cartCreate: { cart: cart(), userErrors: [] } }; }
+      // A scout: a cart of its own with the items and one code, nothing about the buyer.
+      if (/RrtCouponScout/.test(q)) {
+        const input = body.variables.input, c = input.discountCodes[0];
+        st.scouts++;
+        if (input.buyerIdentity || input.delivery || input.attributes) st.scoutLeaks++;
+        data = { cartCreate: { cart: { id: 'gid://shopify/Cart/scout' + st.scouts, cost: { totalAmount: { amount: String(1488 - (RULES[c] || 0)) } },
+          discountCodes: [{ code: c, applicable: !!RULES[c] }] }, userErrors: [] } };
+      }
+      else if (/cartCreate/.test(q)) { st.creates++; st.codes = []; data = { cartCreate: { cart: cart(), userErrors: [] } }; }
       else if (/cartDiscountCodesUpdate/.test(q)) { st.cartAsks++; st.codes = body.variables.codes.slice(); data = { cartDiscountCodesUpdate: { cart: cart(), userErrors: [] } }; }
       else if (/cartSelectedDeliveryOptionsUpdate/.test(q)) { st.sel = body.variables.sel[0].deliveryOptionHandle; data = { cartSelectedDeliveryOptionsUpdate: { cart: cart(), userErrors: [] } }; }
       else if (/cart\(id/.test(q)) data = { cart: cart() };
@@ -117,7 +125,12 @@ const RULES = { NYOTA15: 223.2, NEW100: 100, NEW50: 50 };
 
   // One tap changes the coupon.
   const t0 = Date.now();
-  await page.click('#bdCouponList button[aria-label="Try NEW100"]');
+  // The likely codes were each asked on a cart of their own while delivery was priced: the
+  // list already says what each saves, and those carts say nothing about the buyer.
+  const new100 = rows.filter((r) => /^NEW100/.test(r))[0] || '';
+  st.scouts >= 2 && /Saves ₹100/.test(new100) ? pass('the other likely coupons already show their saving (' + st.scouts + ' asked at once): ' + new100.slice(0, 22)) : fail('scouts ' + st.scouts + ', NEW100 row: ' + new100);
+  st.scoutLeaks === 0 ? pass('those carts carry the items and the code only: no name, address or phone') : fail(st.scoutLeaks + ' scout carts carried buyer details');
+  await page.click('#bdCouponList button[aria-label$=" NEW100"]');
   await page.waitForFunction(() => document.getElementById('bdCouponCode').textContent === 'NEW100', null, { timeout: 5000 }).catch(() => {});
   await alive('after picking another coupon');
   (await txt('bdCouponCode')) === 'NEW100' && /100/.test(await txt('bdCouponAmt')) ? pass('one tap: NEW100 applied in ' + (Date.now() - t0) + ' ms') : fail('after Use NEW100: ' + (await txt('bdCouponCode')));

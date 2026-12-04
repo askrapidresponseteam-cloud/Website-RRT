@@ -3259,10 +3259,13 @@
       var byHandle = {};
       handles.forEach(function (h, i) { byHandle[h] = results[i]; });
 
+      // The bag as it is NOW, not as it was when the store was asked: a tap on + or Remove
+      // made while the store was answering is kept, never written over by the older copy.
+      lines = cartLines();
       var changes = [];
       lines.forEach(function (l) {
         var res = byHandle[l.handle];
-        if (res && res.__error) return;
+        if (res === undefined || (res && res.__error)) return;   // added meanwhile, or no answer: as it is
         var label = l.title + (l.variantTitle ? ' \u00b7 ' + l.variantTitle : '');
         if (res === null) {
           if (l.available) changes.push({ type: 'gone', title: label });
@@ -3299,6 +3302,13 @@
     var raw = readJson(local, SAVED_KEY, []);
     if (!Array.isArray(raw)) return [];
     return raw.map(productFromSnapshot).filter(Boolean);
+  }
+  /** Every saved product id, as { id: true }: one read for a whole page of tiles. */
+  function savedIds() {
+    var out = {};
+    var raw = readJson(local, SAVED_KEY, []);
+    if (Array.isArray(raw)) raw.forEach(function (m) { if (m && m.id != null) out[m.id] = true; });
+    return out;
   }
   function isSaved(productId) {
     return readJson(local, SAVED_KEY, []).some(function (m) { return m && m.id === productId; });
@@ -3592,6 +3602,17 @@
     var key = quoteKey(lines, d);
     var hit = quoteCache[key];
     if (hit && !opts.fresh && Date.now() - hit.at < QUOTE_TTL_MS) return Promise.resolve(hit);
+    // Asked again while the store is still answering (the bag re-checks its lines as it
+    // opens): the same answer serves both, so the store is asked for one cart, not two.
+    if (quoteFlights[key] && !opts.fresh) return quoteFlights[key];
+    var flight = quoteDeliveryOnce(lines, d, key);
+    quoteFlights[key] = flight;
+    var landed = function () { if (quoteFlights[key] === flight) delete quoteFlights[key]; };
+    flight.then(landed, landed);
+    return flight;
+  }
+  var quoteFlights = {};
+  function quoteDeliveryOnce(lines, d, key) {
     var rrtRef = newRrtRef();
     var mutation =
       'mutation RrtCartQuote($input: CartInput!) {' +
@@ -3773,6 +3794,69 @@
     return (c.scope || []).some(function (name) { return titles.some(function (t) { return t.indexOf(name) !== -1; }); });
   }
 
+  /* ---- Which coupon, without the wait.
+   * Asking the bag's own cart about one code after another took a second per code, and the
+   * coupon buttons and the checkout button waited for all of it. Now the likely codes are
+   * each asked on a cart of their own, all at the same moment and while delivery is still
+   * being priced. Those carts carry the items and the code and nothing else: no name, no
+   * address, no phone. The store's answer on each says whether the code is for these items
+   * and what it takes off; the best one is then put on the bag's own cart with one ask, and
+   * what the bag shows is still that cart's own arithmetic. No answer from a scout (the
+   * store is slow, or busy) falls back to asking the bag's cart, as before. */
+  var scoutMemo = {};
+  function itemsKey(lines) {
+    return sellableOf(lines).map(function (l) { return l.variantId + ':' + l.qty; }).sort().join(',');
+  }
+  function scoutCoupon(lines, code) {
+    var key = itemsKey(lines) + '|' + code;
+    var hit = scoutMemo[key];
+    if (hit && Date.now() - hit.at < QUOTE_TTL_MS) return hit.p;
+    var m = 'mutation RrtCouponScout($input: CartInput!) { cartCreate(input: $input) {' +
+      ' cart { id cost { totalAmount { amount } } discountCodes { code applicable } } userErrors { message } } }';
+    var input = {
+      lines: sellableOf(lines).map(function (l) { return { merchandiseId: 'gid://shopify/ProductVariant/' + l.variantId, quantity: l.qty }; }),
+      discountCodes: [code]
+    };
+    var p = gqlOnce(m, { input: input }, null).then(function (data) {
+      var cart = data && data.cartCreate && data.cartCreate.cart;
+      var said = ((cart && cart.discountCodes) || []).filter(function (x) { return String(x.code).toUpperCase() === code; })[0];
+      var total = paiseFromDecimal(cart && cart.cost && cart.cost.totalAmount && cart.cost.totalAmount.amount);
+      if (!said || total == null) return null;   // not an answer about this code
+      return { applies: said.applicable === true, totalPaise: total };
+    }).catch(function () { return null; });
+    scoutMemo[key] = { at: Date.now(), p: p };
+    p.then(function (r) { if (r == null && scoutMemo[key] && scoutMemo[key].p === p) delete scoutMemo[key]; });
+    return p;
+  }
+  /** The codes worth asking the store about for a bag worth [listed], most promising first,
+   *  at most three: those that fit the bag (any product, or a brand in it) and whose minimum
+   *  it meets. A code the buyer picked goes first; one they took off is left out. */
+  function couponCandidates(all, listed, opts) {
+    var skip = (opts && opts.skip) || {};
+    var prefer = opts && opts.prefer;
+    var cands = all.filter(function (c) { return !skip[c.code] && couponFitsBag(c) && couponEstimate(c, listed) !== 0; })
+      .map(function (c) { var e = couponEstimate(c, listed); return { c: c, est: e == null ? -1 : e }; });
+    cands.sort(function (a, b) {
+      if (prefer && (a.c.code === prefer) !== (b.c.code === prefer)) return a.c.code === prefer ? -1 : 1;
+      return b.est - a.est;
+    });
+    return cands.slice(0, 3);
+  }
+  /** Start asking about the bag's likely coupons now, while delivery is being priced, so
+   *  the answers are ready when the price is (the bag calls this as it starts pricing). */
+  function warmCoupons(lines, opts) {
+    if (IS_WOO || !Vendor.capabilities.deliveryQuote) return;
+    var sell = sellableOf(lines);
+    if (!sell.length) return;
+    var listed = 0;
+    sell.forEach(function (l) { listed += l.pricePaise * l.qty; });
+    couponList(listed).then(function (all) {
+      var cands = couponCandidates(all, listed, opts);
+      if (cands.length < 2) return;
+      cands.forEach(function (x) { scoutCoupon(sell, x.c.code); });
+    }).catch(function () { /* the bag asks its own cart instead */ });
+  }
+
   function setCartCodes(cartId, codes) {
     var m = 'mutation RrtCartCodes($cartId: ID!, $codes: [String!]!) {' +
       ' cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $codes) {' +
@@ -3811,26 +3895,46 @@
   }
   function applyBestFrom(q, opts, all) {
     var skip = (opts && opts.skip) || {};
-    var tried = {};
     var listed = q.listedPaise || 0;
-    var prefer = opts && opts.prefer;
-    // Asked of the store straight away, most promising first: codes that fit this bag (for
-    // any product, or for a brand in it) and whose minimum it meets, ordered by the most each
-    // could save. Asking stops as soon as one applies and no code left could save more, so
-    // the usual bag takes one ask, at most three. A code the buyer picked earlier goes first
-    // and is kept if the store still applies it. Any other code is asked when picked.
-    var cands = all.filter(function (c) { return !skip[c.code] && couponFitsBag(c) && couponEstimate(c, listed) !== 0; })
-      .map(function (c) { var e = couponEstimate(c, listed); return { c: c, est: e == null ? -1 : e }; });
-    cands.sort(function (a, b) {
-      if (prefer && (a.c.code === prefer) !== (b.c.code === prefer)) return a.c.code === prefer ? -1 : 1;
-      return b.est - a.est;
-    });
-    var estOf = {};
-    cands.forEach(function (x) { estOf[x.c.code] = x.est; });
-    cands = cands.map(function (x) { return x.c; }).slice(0, 3);
+    var ranked = couponCandidates(all, listed, opts);
     // A code the buyer took off stays off; it is offered back ("Use it"), checked again if chosen.
     var off = all.filter(function (c) { return skip[c.code]; })[0] || null;
-    if (!cands.length) { q.coupon = null; q.couponOff = off; q.couponTried = true; q.coupons = couponRows(all, tried); return Promise.resolve(q); }
+    var lines = cartLines();
+    // Scouts answer for the bag as it is; a quote for anything else asks its own cart.
+    var canScout = ranked.length >= 2 && q.itemsPaise != null && String(q.key || '').split('|')[0] === itemsKey(lines);
+    var scouting = canScout
+      ? Promise.all(ranked.map(function (x) { return scoutCoupon(lines, x.c.code); }))
+      : Promise.resolve([]);
+    return scouting.then(function (answers) { return applyRanked(q, opts, all, ranked, answers, off); });
+  }
+  function applyRanked(q, opts, all, ranked, answers, off) {
+    var tried = {};
+    var prefer = opts && opts.prefer;
+    // Asked of the bag's own cart, most promising first. A scout's answer makes the order
+    // exact: codes the store said are not for these items are not asked again, and the one
+    // that takes the most off is asked first, so the usual bag takes ONE ask (none when no
+    // code applies). Without scouts' answers the order is the estimate from the store's
+    // terms, as before. Asking stops as soon as one applies and none left could save more.
+    // A code the buyer picked earlier goes first and is kept if the store still applies it.
+    var estOf = {};
+    var cands = [];
+    ranked.forEach(function (x, i) {
+      var a = answers[i];
+      if (!a) { estOf[x.c.code] = x.est; cands.push({ c: x.c, est: x.est, known: false }); return; }
+      if (!a.applies) { tried[x.c.code] = 0; return; }
+      var s = q.itemsPaise - a.totalPaise;
+      // Applies but takes nothing off the items (a delivery offer, say): asked when picked.
+      if (s < 100) return;
+      tried[x.c.code] = s; estOf[x.c.code] = s;
+      cands.push({ c: x.c, est: s, known: true });
+    });
+    cands.sort(function (a, b) {
+      if (prefer && (a.c.code === prefer) !== (b.c.code === prefer)) return a.c.code === prefer ? -1 : 1;
+      if (a.known !== b.known) return a.known ? -1 : 1;
+      return b.est - a.est;
+    });
+    cands = cands.map(function (x) { return x.c; });
+    if (!cands.length) { q.coupon = null; q.couponOff = off; q.couponTried = true; q.coupons = couponRows(all, tried); quoteCache[q.key] = q; return Promise.resolve(q); }
     var base = q.totalPaise;
     var best = null;
     var chain = Promise.resolve();
@@ -4474,6 +4578,7 @@
     qtyCap: qtyCap,
     saved: saved,
     isSaved: isSaved,
+    savedIds: savedIds,
     toggleSaved: toggleSaved,
     receipts: receipts,
     receipt: receipt,
@@ -4490,6 +4595,7 @@
     quoteDelivery: quoteDelivery,
     storeCoupons: storeCoupons,
     applyBestCoupon: applyBestCoupon,
+    warmCoupons: warmCoupons,
     removeCoupon: removeCoupon,
     restoreCoupon: restoreCoupon,
     useCoupon: useCoupon,

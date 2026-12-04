@@ -47,84 +47,127 @@
     }
     return t.trim() ? t : null;
   }
-  var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
-  function fix(el) {
-    if (seen && seen.has(el)) return;
-    if (el.closest('.rr-noc') || el.querySelector('.rr-oc')) return;
+  /* Never a freeze: a page can hold thousands of buttons (a long shop listing), and scripts
+     rewrite many labels at once. So the work is split. Every element is first only READ
+     (measured), then the labels are WRITTEN together, so the browser lays the page out once
+     per pass instead of once per button; and a pass stops after a few milliseconds and
+     carries on in the next frame. Elements already settled are skipped without measuring. */
+  var seen = typeof WeakSet === 'function' ? new WeakSet() : null;      // not a capsule: nothing to do
+  var wrapped = typeof WeakMap === 'function' ? new WeakMap() : null;   // el -> the span this file put in it
+  var BUDGET_MS = 6;
+  function now() { return window.performance && performance.now ? performance.now() : Date.now(); }
+
+  /* Reads only. Returns the change to make (a function), or null when there is none. */
+  function plan(el) {
+    if (seen && seen.has(el)) return null;
+    if (wrapped) { var w = wrapped.get(el); if (w && w.parentNode === el) return null; }
+    if (el.isConnected === false) return null;
+    if (el.closest('.rr-noc') || el.querySelector('.rr-oc')) return null;
     var cs = getComputedStyle(el);
-    if (cs.display === 'none') return;
-    if (!capsule(el, cs)) { if (seen && el.getBoundingClientRect().height > 0) seen.add(el); return; }
+    if (cs.display === 'none') return null;
+    if (!capsule(el, cs)) { if (seen && el.getBoundingClientRect().height > 0) seen.add(el); return null; }
     var ls = parseFloat(cs.letterSpacing) || 0;
-    if (!oneLine(el)) return;
+    if (!oneLine(el)) return null;
     var kids = el.childNodes, hasEl = false, hasLangPair = false;
     for (var i = 0; i < kids.length; i++) {
       var k = kids[i];
       if (k.nodeType === 1) {
-        if (!INLINE.test(k.tagName.toUpperCase())) return;   // real structure inside: leave it
+        if (!INLINE.test(k.tagName.toUpperCase())) return null;   // real structure inside: leave it
         hasEl = true;
         if (k.hasAttribute && k.hasAttribute('data-lang')) hasLangPair = true;
       }
     }
     var text = onlyText(el);
-    if (!hasEl && text == null) return;
+    if (!hasEl && text == null) return null;
     var flex = centred(cs);
     // Bilingual labels (<span data-lang=en>/<span data-lang=hi>): the page's
     // own CSS shows one and hides the other, often with child selectors, so
     // they are not moved; each just gets its trailing letter-space cancelled.
     if (hasLangPair) {
-      Array.prototype.forEach.call(el.children, function (c) { if (ls) c.style.marginRight = (-ls) + 'px'; c.classList.add('rr-oc'); if (flex) c.classList.add('rr-oc-t'); });
-      return;
+      return function () {
+        Array.prototype.forEach.call(el.children, function (c) { if (ls) c.style.marginRight = (-ls) + 'px'; c.classList.add('rr-oc'); if (flex) c.classList.add('rr-oc-t'); });
+      };
     }
     if (text != null && !hasEl) {
-      var span = document.createElement('span');
-      span.className = 'rr-oc' + (flex ? ' rr-oc-b rr-oc-t' : '');
-      span.textContent = text.replace(/^\s+|\s+$/g, '');
-      if (ls) span.style.marginRight = (-ls) + 'px';
-      el.textContent = '';
-      el.appendChild(span);
-      return;
+      return function () {
+        if (onlyText(el) !== text) return;   // rewritten since it was measured: its own turn comes
+        var span = document.createElement('span');
+        span.className = 'rr-oc' + (flex ? ' rr-oc-b rr-oc-t' : '');
+        span.textContent = text.replace(/^\s+|\s+$/g, '');
+        if (ls) span.style.marginRight = (-ls) + 'px';
+        el.textContent = '';
+        el.appendChild(span);
+        if (wrapped) wrapped.set(el, span);
+      };
     }
     // Icon + label (and similar): every child is already its own flex item
     // with the page's gap between them, so nothing is regrouped. Loose text
     // becomes a span, labels are trimmed to cap height so they centre on the
     // icon and the button, and the last label drops its trailing space.
-    var last = null;
-    Array.prototype.slice.call(el.childNodes).forEach(function (k) {
-      if (k.nodeType === 3) {
-        if (!k.nodeValue.trim()) return;
-        var sp = document.createElement('span'); sp.className = 'rr-oc';
-        sp.textContent = k.nodeValue.trim(); el.replaceChild(sp, k); k = sp;
-      }
-      if (k.nodeType !== 1 || k.tagName.toUpperCase() !== 'SPAN' || k.children.length) return;
-      if (/material-symbols|icon/.test(k.className)) return;
-      k.classList.add('rr-oc');
-      if (flex) k.classList.add('rr-oc-t');
-      last = k;
-    });
-    if (last && ls) last.style.marginRight = (-ls) + 'px';
+    return function () {
+      var last = null;
+      Array.prototype.slice.call(el.childNodes).forEach(function (k) {
+        if (k.nodeType === 3) {
+          if (!k.nodeValue.trim()) return;
+          var sp = document.createElement('span'); sp.className = 'rr-oc';
+          sp.textContent = k.nodeValue.trim(); el.replaceChild(sp, k); k = sp;
+        }
+        if (k.nodeType !== 1 || k.tagName.toUpperCase() !== 'SPAN' || k.children.length) return;
+        if (/material-symbols|icon/.test(k.className)) return;
+        k.classList.add('rr-oc');
+        if (flex) k.classList.add('rr-oc-t');
+        last = k;
+      });
+      if (last && ls) last.style.marginRight = (-ls) + 'px';
+    };
   }
-  var queued = false, pending = [];
+
+  var queued = false, pending = [], work = [], at = 0, observer = null;
+  function gather() {
+    var roots = pending; pending = [];
+    var whole = false;
+    for (var i = 0; i < roots.length; i++) if (roots[i] === document) { whole = true; break; }
+    if (whole) roots = [document];
+    var had = typeof Set === 'function' ? new Set() : null;
+    roots.forEach(function (root) {
+      if (root.nodeType !== 1 && root !== document) return;
+      if (root !== document && root.isConnected === false) return;
+      var add = function (el) { if (had) { if (had.has(el)) return; had.add(el); } work.push(el); };
+      if (root !== document && root.matches && root.matches(SEL)) add(root);
+      if (root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll(SEL), add);
+    });
+  }
   function run() {
     queued = false;
-    var list = pending.length ? pending : [document];
-    pending = [];
-    list.forEach(function (root) {
-      if (root.nodeType !== 1 && root !== document) return;
-      if (root !== document && root.matches && root.matches(SEL)) fix(root);
-      if (root.querySelectorAll) root.querySelectorAll(SEL).forEach(fix);
-    });
+    if (pending.length) gather();
+    var t0 = now(), todo = [];
+    // Read (measure) until the time is up; nothing is written meanwhile.
+    while (at < work.length) {
+      var change = plan(work[at++]);
+      if (change) todo.push(change);
+      if ((at & 15) === 0 && now() - t0 > BUDGET_MS) break;
+    }
+    // Then write, all at once.
+    for (var i = 0; i < todo.length; i++) { try { todo[i](); } catch (e) { /* one odd label never stops the rest */ } }
+    // What was just written is this file's own doing: not a reason to look again.
+    if (todo.length && observer && observer.takeRecords) observer.takeRecords();
+    if (at >= work.length) { work = []; at = 0; }
+    if (work.length || pending.length) { queued = true; requestAnimationFrame(run); }
   }
   function queue(node) { pending.push(node); if (!queued) { queued = true; requestAnimationFrame(run); } }
   function start() {
     queue(document);
-    new MutationObserver(function (muts) {
-      muts.forEach(function (m) {
+    observer = new MutationObserver(function (muts) {
+      var last = null;
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
         var t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-        if (!t || (t.classList && t.classList.contains('rr-oc'))) return;
-        var host = t.closest ? (t.closest(SEL) || t) : t;
-        queue(host);
-      });
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+        if (!t || t === last || (t.classList && t.classList.contains('rr-oc'))) continue;
+        last = t;
+        queue(t.closest ? (t.closest(SEL) || t) : t);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     // Hidden-at-load buttons (menus, sheets, tabs) get their turn once shown.
     window.addEventListener('load', function () { queue(document); });
     document.addEventListener('click', function () { setTimeout(function () { queue(document); }, 60); }, true);

@@ -355,12 +355,7 @@
 
   /* --------------------------------------------------------- the lines */
 
-  function render() {
-    var state = S.cart();
-    var lines = state.lines;
-    $('empty').hidden = lines.length > 0;
-    $('checkoutBlock').hidden = lines.length === 0;
-    $('lines').innerHTML = lines.map(function (l) {
+  function lineHtml(l) {
       var img = l.imageUrl
         ? '<img src="' + esc(S.sizedImage(l.imageUrl, 200)) + '" alt="">'
         : '<div class="no-shot" style="width:84px;height:84px"></div>';
@@ -386,7 +381,35 @@
         '<div class="total">' + (l.available ? esc(S.money(l.pricePaise * l.qty)) : '-') + '</div>' +
         '<button class="rm" type="button" data-rm>Remove</button>' +
         '</div></div>';
-    }).join('');
+  }
+  /* Only what changed is redrawn: a tap on + rewrites that one row, a removal takes that
+   * one row out. The other rows, and their pictures, stay exactly as they are. */
+  var drawn = {};
+  function render() {
+    var state = S.cart();
+    var lines = state.lines;
+    $('empty').hidden = lines.length > 0;
+    $('checkoutBlock').hidden = lines.length === 0;
+    var box = $('lines');
+    var htmls = lines.map(lineHtml);
+    var want = {};
+    lines.forEach(function (l) { want[l.variantId] = true; });
+    Array.prototype.slice.call(box.children).forEach(function (el) {
+      if (!want[el.getAttribute('data-vid')]) box.removeChild(el);
+    });
+    var same = box.children.length === lines.length && lines.every(function (l, i) {
+      return box.children[i].getAttribute('data-vid') === String(l.variantId);
+    });
+    if (!same) box.innerHTML = htmls.join('');
+    else lines.forEach(function (l, i) {
+      if (drawn[l.variantId] === htmls[i]) return;
+      var el = box.children[i];
+      var at = document.activeElement && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-step') : null;
+      el.outerHTML = htmls[i];
+      if (at) { var b = box.children[i].querySelector('[data-step="' + at + '"]'); if (b) b.focus({ preventScroll: true }); }
+    });
+    drawn = {};
+    lines.forEach(function (l, i) { drawn[l.variantId] = htmls[i]; });
     $('subtotal').textContent = lines.length ? S.money(state.subtotalPaise) : '-';
   }
 
@@ -435,7 +458,10 @@
   // Shopify's own delivery charge for this bag at the saved address, shown
   // here before any payment screen. The checkout is handed off on the very
   // cart that was quoted, so the vendor's page shows the same numbers.
-  var quote = { current: null, pending: null, error: null, unserviceable: false };
+  var quote = { current: null, pending: null, pendingSig: null, waiting: false, error: null, unserviceable: false };
+  function bagSig(lines, d) {
+    return lines.map(function (l) { return l.variantId + ':' + l.qty; }).join(',') + '|' + JSON.stringify(d || {});
+  }
 
   // The checkout button says exactly what is coming. With a quote it names
   // the amount, so the vendor's page reads as a receipt to confirm rather
@@ -507,7 +533,7 @@
       }
       return;
     }
-    if (quote.pending) {
+    if (quote.pending || quote.waiting) {
       $('bdDelivery').innerHTML = '<span class="calc"></span>Calculating';
       $('bdTotalLabel').textContent = 'Total payable';
       $('bdTotal').textContent = '\u2026';
@@ -646,13 +672,19 @@
   function refreshQuote() {
     var lines = S.cart().lines.filter(function (l) { return l.available; });
     var d = S.delivery();
-    if (!QUOTES || !lines.length || !S.deliveryComplete()) { quote.current = null; quote.pending = null; paintQuote(); return null; }
+    if (!QUOTES || !lines.length || !S.deliveryComplete()) { quote.current = null; quote.pending = null; quote.pendingSig = null; paintQuote(); return null; }
     if (quote.current && S.quoteMatches(quote.current, lines, d)) { paintQuote(); return Promise.resolve(quote.current); }
+    // Already asking the store about exactly this bag: that answer is the one to wait for.
+    var sig = bagSig(lines, d);
+    if (quote.pending && quote.pendingSig === sig) { paintQuote(); return quote.pending; }
     quote.error = null; quote.unserviceable = false;
+    // The likely coupons are asked about at the same moment as delivery (on carts of their
+    // own, see S.warmCoupons), so the best one is known by the time the price is.
+    S.warmCoupons(lines, { skip: couponSkip, prefer: couponPick });
     var p = S.quoteDelivery(lines, d).then(function (q) {
       // The price shows as soon as the store has priced delivery; the coupon check follows
       // on the same cart (usually one ask of the store) and updates the lines when it lands.
-      if (quote.pending === p) { quote.current = q; quote.pending = null; }
+      if (quote.pending === p) { quote.current = q; quote.pending = null; quote.pendingSig = null; }
       paintQuote();
       if (q.couponTried) return q;
       return cartOp(function () {
@@ -664,14 +696,14 @@
       });
     }).catch(function (e) {
       if (quote.pending === p) {
-        quote.pending = null; quote.current = null;
+        quote.pending = null; quote.pendingSig = null; quote.current = null;
         quote.error = e && e.message ? e.message : 'no answer';
         quote.unserviceable = /does not deliver|not available for|cannot be shipped|zip|pin/i.test(quote.error);
       }
       paintQuote();
       return null;
     });
-    quote.pending = p;
+    quote.pending = p; quote.pendingSig = sig;
     paintQuote();
     return p;
   }
@@ -688,7 +720,23 @@
     }).catch(function (err) { U.toast(err && err.message ? err.message : 'Could not change delivery option'); });
   });
 
-  window.addEventListener('rrt:cart', function () { refreshQuote(); });
+  /* The bag changed. Taps on + and - come in bursts: the rows and the count change with each
+   * tap, and the store is asked for the new price once, when the taps pause, not once per
+   * tap. A change that leaves the bag as already priced (the re-check on opening that found
+   * nothing new) asks nothing. */
+  var repriceTimer = null;
+  window.addEventListener('rrt:cart', function () {
+    var lines = S.cart().lines.filter(function (l) { return l.available; });
+    var d = S.delivery();
+    clearTimeout(repriceTimer);
+    if (!QUOTES || !lines.length || !S.deliveryComplete()) { quote.waiting = false; refreshQuote(); return; }
+    if ((quote.current && S.quoteMatches(quote.current, lines, d)) || (quote.pending && quote.pendingSig === bagSig(lines, d))) {
+      quote.waiting = false; paintQuote(); return;
+    }
+    quote.waiting = true;
+    paintQuote();
+    repriceTimer = setTimeout(function () { quote.waiting = false; refreshQuote(); }, 350);
+  });
   refreshQuote();
 
   /* ------------------------------------------------------- the hand-off */

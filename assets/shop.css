@@ -353,6 +353,10 @@ button { font: inherit; color: inherit; }
 .skel-tile .ph, .skel-tile .ln { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
 
+/* When more products are added, the browser keeps what the reader is looking at where it
+   is. That must be a product, never what sits below the grid: held to the footer, a reader
+   at the very end would stay at the end and the page would read the whole store by itself. */
+.product-grid ~ * { overflow-anchor: none; }
 .grid-foot { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0 50px; }
 .grid-foot .done { font-size: 14px; color: var(--text-low); }
 /* More comes as you scroll: a quiet "Loading more", not a button. */

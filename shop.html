@@ -424,6 +424,8 @@
   // never walks the whole store by itself; past that, a button asks.
   function capped() { return thinned() && state.products.length >= VEG_FILL_MAX_PAGES * 24; }
   function maybeMore(fromScroll) {
+    // Products already read and still going onto the page come first: no reading further ahead of them.
+    if (addQueue.length) return;
     if (!state.hasMore || state.loading || state.paused || !nearEnd()) return;
     // Past the fill limit the listing never reads on by itself; a real scroll
     // still brings the next page in, with no button to press.
@@ -435,7 +437,7 @@
     gen++; ahead = null;
     state.products = []; state.cursor = null; state.hasMore = false; state.total = null;
     state.clientSort = false; state.autoFills = 0; state.loading = false; state.drawn = []; state.paused = false;
-    state.facetsRead = false; state.pagesRead = 0; state.serverInStock = false;
+    state.facetsRead = false; state.pagesRead = 0; state.serverInStock = false; state.marks = [];
     $('more').textContent = 'Load more'; $('more').hidden = true;
     $('grid').innerHTML = skeletons(8);
     $('state').hidden = true; $('foot').hidden = true;
@@ -473,6 +475,8 @@
       state.cursor = page.endCursor;
       state.hasMore = page.hasMore;
       state.pagesRead = (state.pagesRead || 0) + 1;
+      // Where each page ended, so Back can keep a long listing up to a page boundary.
+      (state.marks = state.marks || []).push({ n: state.products.length, cursor: page.endCursor, hasMore: page.hasMore, pages: state.pagesRead });
       if (page.clientSort) state.clientSort = true;
       // The first page says whether the store filtered out sold-out items itself.
       if (!state.pagesRead || state.pagesRead === 1) state.serverInStock = !!page.serverInStock;
@@ -612,14 +616,30 @@
     var extends_ = drawn.length > 0 && ids.length >= drawn.length;
     for (var i = 0; extends_ && i < drawn.length; i++) if (ids[i] !== drawn[i]) extends_ = false;
     if (extends_) {
-      if (ids.length > drawn.length) {
-        grid.insertAdjacentHTML('beforeend', visible.slice(drawn.length).map(function (p) { return U.tile(p); }).join(''));
-      }
+      if (ids.length > drawn.length) addTiles(grid, visible.slice(drawn.length));
     } else {
+      addGen++; addQueue = [];
       grid.innerHTML = visible.length ? visible.map(function (p) { return U.tile(p); }).join('')
         : (filling ? skeletons(8) : '');
     }
     state.drawn = ids;
+  }
+  /* A page added below goes in a row or two at a time, a frame apart, so even on a slow
+   * phone the page never stops answering taps and scrolls while products arrive. */
+  var ADD_SLICE = 12, addQueue = [], addGen = 0, addPumping = false;
+  function addTiles(grid, products) {
+    addQueue = addQueue.concat(products);
+    if (addPumping) return;
+    var mine = addGen;
+    var pump = function () {
+      if (mine !== addGen) { addPumping = false; if (addQueue.length) addTiles(grid, []); return; }
+      var now = addQueue.splice(0, ADD_SLICE);
+      if (now.length) grid.insertAdjacentHTML('beforeend', now.map(function (p) { return U.tile(p); }).join(''));
+      if (addQueue.length) requestAnimationFrame(pump);
+      else { addPumping = false; requestAnimationFrame(maybeMore); }
+    };
+    addPumping = true;
+    pump();
   }
 
   /* ------------------------------------------------- the Filters panel */
@@ -790,22 +810,30 @@
     try { var all = JSON.parse(sessionStorage.getItem(BACK_KEY) || '{}'); return all && typeof all === 'object' ? all : {}; }
     catch (e) { return {}; }
   }
+  /* Leaving must never hold the next page up: a listing scrolled for a long time is kept
+   * only up to BACK_MAX products (to the end of a page, so reading on from there is
+   * seamless), without the long descriptions a tile never shows, and written once. */
+  var BACK_MAX = 480;
   function saveBack() {
     if (!started || !state.products.length || !$('state').hidden) return;
-    var snap = { v: 1, at: Date.now(), vendor: S.vendor.id, simple: simple, filters: filtersStyle, veg: cfgVegOnly,
-      sort: state.sort, cursor: state.cursor, hasMore: state.hasMore, clientSort: state.clientSort,
-      pagesRead: state.pagesRead || 0, total: state.total, facets: state.facets || [], mode: state.mode, facetsRead: !!state.facetsRead,
-      y: Math.round(window.scrollY || window.pageYOffset || 0), products: state.products };
-    var all = readBack();
-    all[backUrl()] = snap;
-    // Keep the newest three listings.
-    Object.keys(all).sort(function (a, b) { return all[b].at - all[a].at; }).slice(3).forEach(function (k) { delete all[k]; });
-    try { sessionStorage.setItem(BACK_KEY, JSON.stringify(all)); }
-    catch (e) {
-      // Too big for the tab's storage: keep this listing alone, or nothing.
-      try { var one = {}; one[backUrl()] = snap; sessionStorage.setItem(BACK_KEY, JSON.stringify(one)); }
-      catch (e2) { try { sessionStorage.removeItem(BACK_KEY); } catch (e3) { /* none */ } }
+    var list = state.products, cursor = state.cursor, hasMore = state.hasMore, pagesRead = state.pagesRead || 0;
+    if (list.length > BACK_MAX) {
+      var mark = null;
+      (state.marks || []).forEach(function (m) { if (m.n <= BACK_MAX) mark = m; });
+      if (mark) { list = list.slice(0, mark.n); cursor = mark.cursor; hasMore = mark.hasMore; pagesRead = mark.pages; }
+      else list = null;
     }
+    var all = readBack();
+    if (!list) delete all[backUrl()];
+    else all[backUrl()] = { v: 1, at: Date.now(), vendor: S.vendor.id, simple: simple, filters: filtersStyle, veg: cfgVegOnly,
+      sort: state.sort, cursor: cursor, hasMore: hasMore, clientSort: state.clientSort,
+      pagesRead: pagesRead, total: state.total, facets: state.facets || [], mode: state.mode, facetsRead: !!state.facetsRead,
+      y: Math.round(window.scrollY || window.pageYOffset || 0), products: list };
+    // Keep the newest two listings.
+    Object.keys(all).sort(function (a, b) { return all[b].at - all[a].at; }).slice(2).forEach(function (k) { delete all[k]; });
+    var lean = function (k, v) { return k === 'descriptionHtml' ? '' : v; };
+    try { sessionStorage.setItem(BACK_KEY, JSON.stringify(all, lean)); }
+    catch (e) { try { sessionStorage.removeItem(BACK_KEY); } catch (e3) { /* none */ } }
   }
   window.addEventListener('pagehide', saveBack);
   function cameBack() {
@@ -830,6 +858,7 @@
     state.pagesRead = snap.pagesRead || 0; state.total = typeof snap.total === 'number' ? snap.total : null;
     state.facets = Array.isArray(snap.facets) ? snap.facets : []; state.mode = snap.mode || 'store'; state.facetsRead = !!snap.facetsRead;
     started = true;
+    state.marks = [{ n: products.length, cursor: state.cursor, hasMore: state.hasMore, pages: state.pagesRead }];
     if (filtering && state.facetsRead) paintFilters();
     render();
     var y = Number(snap.y) || 0;
