@@ -221,3 +221,52 @@ def install(s, current='', theme=True, shop=False, foot_extra=''):
     s = re.sub(r'(<body[^>]*>)\n?', lambda m: m.group(1) + '\n' + header(current, shop) + '\n', s, count=1)
     i = s.rfind('</body>')
     return s[:i] + footer(foot_extra) + '\n' + s[i:]
+
+
+# ---------------------------------------------------------------------------
+# The shop in the homepage's look (5 Dec 2026, owner: "shop design also should
+# be in line with the main landing page theme, header etc"). The homepage
+# (index.html) is self-contained; the shop pages carry the same top bar and
+# footer, drawn by assets/rr-home.css: the paw and "rapidresponse" in one line,
+# How it works, The network, Talk to a vet, Shop, a blue Get the app, then the
+# bag. On a phone: the paw, the bag and a menu button, as on the homepage (no
+# tab bar). Get the app goes straight to the phone's store (assets/rr-site.js).
+HOME_NAV = [
+    ('/#how', 'How it works', ''),
+    ('/#network', 'The network', ''),
+    ('/talk-to-a-vet', 'Talk to a vet', ''),
+    ('/shop', 'Shop', 'rr-opt'),
+]
+BURGER = ('<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" '
+          'stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 17h18"/></svg>')
+
+def home_header(current='/shop'):
+    links = ''
+    for href, en, cls in HOME_NAV:
+        cur = ' aria-current="page"' if href == current else ''
+        c = f' class="{cls}"' if cls else ''
+        links += f'<a href="{href}"{c}{cur}>{en}</a>'
+    links += '<a class="rr-get" href="/#get-app">Get the app</a>'
+    return ('<!-- rr:header -->\n<div class="rr-chrome rr-hdr rr-home" role="banner"><div class="rr-hdr-in">'
+            f'<a class="rr-brand" href="/" aria-label="Rapid Response home">{PAW}<span>rapidresponse</span></a>'
+            f'<nav class="rr-nav" id="rrNav" aria-label="Main">{links}</nav>'
+            f'<div class="rr-right">{BAG}<button class="rr-burger" id="rrBurger" type="button" aria-label="Open menu" '
+            f'aria-controls="rrNav" aria-expanded="false">{BURGER}</button></div></div></div>\n<!-- /rr:header -->')
+
+HOME_FOOT = [
+    ('/know-the-laws', 'Know the laws', ''), ('/shop', 'Shop', 'rr-opt'), ('/talk-to-a-vet', 'Talk to a vet', ''),
+    ('/vet', 'Join as a vet', ''), ('/faq', 'Help', ''), ('mailto:ask@rapid-response.in', 'Contact', ''),
+]
+
+def home_footer(scripts=True):
+    links = ''.join(f'<a href="{h}"{" class=" + chr(34) + c + chr(34) if c else ""}>{en}</a>' for h, en, c in HOME_FOOT)
+    return ('<!-- rr:footer -->\n<div class="rr-chrome rr-hfoot" role="contentinfo"><div class="rr-hfoot-in">'
+            f'<div class="rr-hfoot-top"><a class="rr-brand" href="/" aria-label="Rapid Response home">{PAW}<span>rapidresponse</span></a>'
+            f'<nav aria-label="More information">{links}</nav></div>'
+            '<div class="rr-hfoot-end"><span>An animal rescue network for India.</span><a href="/policy">Privacy &amp; terms</a>'
+            '<a href="#top">Back to top</a></div></div></div>\n'
+            + ('<script src="/assets/rr-site.js" defer></script><script src="/assets/rr-center.js" defer></script>\n' if scripts else '')
+            + '<!-- /rr:footer -->')
+
+# Linked after rr-blue.css on the shop pages (inside the rr:blue block).
+HOME_LOOK = '<link rel="stylesheet" href="/assets/rr-home.css">'

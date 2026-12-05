@@ -1,0 +1,138 @@
+/* Rapid Response - the shop in the homepage's look (5 Dec 2026).
+   The homepage (index.html) is white, with one blue (#1648ed), ink type,
+   Bricolage titles, Manrope text, a top bar with the paw and "rapidresponse"
+   on one line and a light grey footer. The shop pages (shop, product, bag,
+   saved, orders) wear the same: this sheet is linked last on them (heal.py,
+   inside the rr:blue block) and re-points the blue site's tokens, then draws
+   the top bar and footer that chrome.home_header / home_footer put there.
+   Content sits in the homepage's column: 1160px, with 40px, 28px or 20px
+   at the sides. */
+
+body.rr-homelook{
+  /* the homepage's colours, over the blue site's */
+  --rr-cobalt:#1648ed;--rr-cobalt-deep:#1035b8;--rr-pale:#e8eeff;--rr-pale-line:#c9d6ff;
+  --rr-gold:#1648ed;--rr-gold-hi:#1035b8;--rr-gold-press:#0d2c99;
+  --rr-ink:#172029;--rr-indigo:#172029;--rr-line:#dfe4eb;--rr-soft:#f4f6fa;
+  --sg-accent:#1648ed;--sg-accent-press:#1035b8;--sg-on-accent:#fff;
+  --sg-ink:#172029;--sg-ink-hover:#000;--sg-link:#1648ed;
+  --sg-wash:#e8eeff;--sg-wash-line:#c9d6ff;--sg-muted:#626d78;--sg-slate:#4c5763;--sg-line:#dfe4eb;
+  --sg-focus:0 0 0 3px #1648ed59;
+  /* shop.css works these out once, on :root, from the tokens above: so again here */
+  --ink:#172029;--ink-h:#000;--text:#172029;--accent:#172029;--accent-h:#000;--border-focus:#172029;
+  --signal:#1648ed;--signal-press:#1035b8;--on-signal:#fff;--link:#1648ed;--wash:#e8eeff;--wash-line:#c9d6ff;
+  /* no tab bar here: the top bar's menu does its job, as on the homepage */
+  --rr-tabs-h:0px;
+  /* the homepage's column */
+  --rr-home-w:1160px;--rr-home-side:40px;
+  --pad:max(var(--rr-home-side),calc((100% - var(--rr-home-w)) / 2));
+  --rr-pad:max(var(--rr-home-side),calc((100% - var(--rr-home-w)) / 2));
+  --hdr:89px;
+  background:#fff;color:#172029;
+}
+@media (max-width:1000px){body.rr-homelook{--rr-home-side:28px}}
+@media (max-width:700px){body.rr-homelook{--rr-home-side:20px;--hdr:77px}}
+body.rr-homelook ::selection{background:#1648ed33}
+
+/* --------------------------------------------------------- the top bar -- */
+.rr-homelook .rr-chrome.rr-hdr.rr-home{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0}
+.rr-chrome.rr-home .rr-hdr-in{box-sizing:border-box;width:min(1160px,calc(100% - 80px));max-width:none;margin:0 auto;padding:0;height:88px;
+  display:flex;align-items:center;justify-content:space-between;gap:32px;border-bottom:1px solid #dfe4eb;position:relative}
+.rr-chrome.rr-home .rr-brand{display:inline-flex;align-items:center;gap:9px;color:#172029;flex:none}
+.rr-chrome.rr-home .rr-mark{width:29px;height:29px}
+.rr-chrome.rr-home .rr-brand>span{font-family:var(--rr-display);font-weight:800;font-size:24px;line-height:1;letter-spacing:-1px;color:#172029;white-space:nowrap}
+.rr-chrome.rr-home .rr-nav{display:flex;align-items:center;gap:28px;margin:0 0 0 auto;font-size:14px}
+.rr-chrome.rr-home .rr-nav>a{display:inline-block;padding:0;border-radius:0;background:none;font-size:14px;font-weight:500;color:#172029;white-space:nowrap;line-height:1.65}
+.rr-chrome.rr-home .rr-nav>a:hover{background:none;color:#1648ed}
+.rr-chrome.rr-home .rr-nav>a[aria-current=page]{background:none;color:#1648ed}
+.rr-chrome.rr-home .rr-nav>a.rr-get{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 23px;border-radius:7px;
+  background:#1648ed;color:#fff;font-weight:700;line-height:1.4;transition:background .18s}
+.rr-chrome.rr-home .rr-nav>a.rr-get:hover{background:#1035b8;color:#fff}
+.rr-chrome.rr-home .rr-right{display:flex;align-items:center;gap:8px;flex:none}
+.rr-chrome.rr-home .rr-bag{width:44px;height:44px;border-radius:7px;background:#f4f6fa;color:#172029}
+.rr-chrome.rr-home .rr-bag:hover{background:#e8eeff}
+.rr-chrome.rr-home .rr-bag b{background:#1648ed}
+.rr-chrome.rr-home .rr-burger{display:none;width:44px;height:44px;align-items:center;justify-content:center;color:#172029;border-radius:7px}
+.rr-chrome.rr-home a:focus-visible,.rr-chrome.rr-home button:focus-visible{outline:3px solid #f6b12c;outline-offset:4px;border-radius:7px}
+@media (max-width:1000px){
+  .rr-chrome.rr-home .rr-hdr-in{width:calc(100% - 56px);gap:20px}
+  .rr-chrome.rr-home .rr-nav{gap:20px}
+  .rr-chrome.rr-home .rr-nav>a:nth-child(3){display:none}
+}
+/* the menu, as on the homepage, a little wider here: the bag needs its place too */
+@media (max-width:860px){
+  .rr-chrome.rr-home .rr-hdr-in{gap:12px}
+  .rr-chrome.rr-home .rr-burger{display:inline-flex}
+  .rr-chrome.rr-home .rr-nav{display:none;position:absolute;top:100%;left:-28px;right:-28px;margin:0;background:#fff;z-index:950;
+    border-bottom:1px solid #dfe4eb;padding:22px 28px;flex-direction:column;align-items:stretch;gap:18px;box-shadow:0 18px 30px -24px #17202959}
+  .rr-chrome.rr-home .rr-nav.rr-open{display:flex}
+  .rr-chrome.rr-home .rr-nav>a:nth-child(3){display:block}
+  .rr-chrome.rr-home .rr-nav>a{font-size:15px;white-space:normal}
+}
+@media (max-width:700px){
+  .rr-chrome.rr-home .rr-hdr-in{width:calc(100% - 40px);height:76px}
+  .rr-chrome.rr-home .rr-nav{left:-20px;right:-20px;padding:22px 20px}
+  .rr-chrome.rr-home .rr-brand>span{font-size:22px}
+  .rr-chrome.rr-home .rr-mark{width:25px;height:25px}
+}
+@media (max-width:340px){.rr-chrome.rr-home .rr-brand>span{font-size:19px}.rr-chrome.rr-home .rr-right{gap:2px}}
+@media (max-width:300px){
+  .rr-chrome.rr-home .rr-hdr-in{width:calc(100% - 28px);gap:6px}
+  .rr-chrome.rr-home .rr-nav{left:-14px;right:-14px;padding:20px 14px}
+  .rr-chrome.rr-home .rr-brand{gap:6px}
+  .rr-chrome.rr-home .rr-mark{width:22px;height:22px}
+  .rr-chrome.rr-home .rr-brand>span{font-size:16px;letter-spacing:-.6px}
+  .rr-chrome.rr-home :is(.rr-bag,.rr-burger){width:38px;height:38px}
+}
+
+/* ------------------------------------------------- the shop's own bars -- */
+.rr-homelook .shopbar{background:#fff;border-bottom:0}
+.rr-homelook .shopbar-links a[aria-current=page]{color:#1648ed}
+html:root body.rr-homelook .sold-note{background:#f4f6fa;color:#626d78}
+
+/* ------------------------------------------- the shop's opening, white -- */
+html:root body.rr-homelook .rr-shopband{background:#fff;color:#172029;padding:44px var(--pad) 36px;margin:0}
+.rr-homelook .rr-shopband::after{display:none}
+.rr-homelook .rr-shopband .rr-band-grid{grid-template-columns:1.05fr 1fr;gap:62px}
+.rr-homelook .rr-shopband .rr-eye{display:block;margin:0 0 18px;font-size:12px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:#626d78;line-height:1.5}
+html:root body.rr-homelook .rr-shopband .rr-shop-h{color:#172029;font-size:clamp(40px,4.2vw,58px);line-height:1.08;letter-spacing:-.045em;max-width:none}
+.rr-homelook .rr-shopband .rr-shop-h span{color:#1648ed}
+.rr-homelook .rr-shopband .rr-band-pic{display:block;background:#e8eeff;border-radius:8px;overflow:hidden;justify-self:end;width:100%;max-width:520px}
+.rr-homelook .rr-shopband .rr-band-art{display:block;width:100%;max-width:none;max-height:300px;border-radius:0;object-fit:contain;background:#e8eeff}
+@media (max-width:899px){
+  .rr-homelook .rr-shopband .rr-band-grid{grid-template-columns:minmax(0,1fr)}
+  .rr-homelook .rr-shopband .rr-band-pic{display:none}
+  html:root body.rr-homelook .rr-shopband{padding-top:28px;padding-bottom:20px}
+  html:root body.rr-homelook .rr-shopband .rr-shop-h{font-size:clamp(30px,8.4vw,44px)}
+}
+
+/* ----------------------------------- actions: the homepage's one blue -- */
+html:root body.rr-homelook :is(.add,.btn-solid,.rr-gold){background:#1648ed;color:#fff!important;border-radius:7px}
+html:root body.rr-homelook :is(.add,.btn-solid,.rr-gold):hover{background:#1035b8}
+html:root body.rr-homelook[data-page=cart] .checkout-btn{background:#1648ed;color:#fff;border-radius:7px}
+html:root body.rr-homelook[data-page=cart] .checkout-btn:hover{background:#1035b8}
+html:root body.rr-homelook .find:focus-within{border-color:#1648ed;box-shadow:0 0 0 4px #1648ed33}
+
+/* ------------------------------------------------------------ footer -- */
+.rr-chrome.rr-hfoot{display:block;background:#f4f6fa;color:#626d78;padding:42px 0 24px;margin-top:48px;font-size:14px}
+.rr-chrome.rr-hfoot .rr-hfoot-in{width:min(1160px,calc(100% - 80px));margin:0 auto}
+.rr-chrome.rr-hfoot .rr-hfoot-top{display:flex;justify-content:space-between;gap:40px;align-items:center}
+.rr-chrome.rr-hfoot .rr-brand{display:inline-flex;align-items:center;gap:9px;color:#172029;flex:none}
+.rr-chrome.rr-hfoot .rr-mark{width:29px;height:29px}
+.rr-chrome.rr-hfoot .rr-brand>span{font-family:var(--rr-display);font-weight:800;font-size:24px;line-height:1;letter-spacing:-1px;color:#172029}
+.rr-chrome.rr-hfoot nav{display:flex;gap:28px;flex-wrap:wrap;font-size:14px}
+.rr-chrome.rr-hfoot nav a:hover,.rr-chrome.rr-hfoot .rr-hfoot-end a:hover{color:#1648ed}
+.rr-chrome.rr-hfoot .rr-hfoot-end{display:flex;justify-content:space-between;gap:25px;flex-wrap:wrap;border-top:1px solid #dfe4eb;margin-top:32px;padding-top:22px;font-size:12px}
+@media (max-width:1000px){
+  .rr-chrome.rr-hfoot .rr-hfoot-in{width:calc(100% - 56px)}
+  .rr-chrome.rr-hfoot .rr-hfoot-top{align-items:flex-start}
+  .rr-chrome.rr-hfoot nav{gap:15px 24px;max-width:350px}
+}
+@media (max-width:700px){
+  .rr-chrome.rr-hfoot .rr-hfoot-in{width:calc(100% - 40px)}
+  .rr-chrome.rr-hfoot .rr-hfoot-top{display:block}
+  .rr-chrome.rr-hfoot nav{margin-top:24px;max-width:none}
+  .rr-chrome.rr-hfoot .rr-hfoot-end{justify-content:flex-start}
+  .rr-chrome.rr-hfoot .rr-hfoot-end span{flex-basis:100%}
+}
+/* the shop switch off: the shop's links go, as everywhere */
+html.rr-shop-off .rr-chrome.rr-home .rr-opt,html.rr-shop-off .rr-chrome.rr-hfoot .rr-opt{display:none}

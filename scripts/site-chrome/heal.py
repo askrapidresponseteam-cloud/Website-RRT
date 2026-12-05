@@ -15,7 +15,7 @@ import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from chrome import install, header, footer, strip_blocks, fonts, SIGNAL, SHOP_EARLY, BLUE, APP, CRITICAL  # noqa: E402
+from chrome import install, header, footer, strip_blocks, fonts, SIGNAL, SHOP_EARLY, BLUE, APP, CRITICAL, home_header, home_footer, HOME_LOOK  # noqa: E402
 
 # page -> current nav item (pages with their own complete design are not listed:
 # index.html is self-contained, app-demo.html is the phone mockup, about and
@@ -52,13 +52,14 @@ def heal_shop(s, cur, page):
     s = s.replace('<link rel="stylesheet" href="/assets/shop.css">',
                   '<!-- rr:head -->' + CRITICAL + fonts(devanagari=False) + SIGNAL +
                   '<link rel="stylesheet" href="/assets/rr-site.css"><script src="/assets/rr-voice.js"></script>' + SHOP_EARLY + APP + '<!-- /rr:head -->\n'
-                  '<link rel="stylesheet" href="/assets/shop.css"><!-- rr:blue -->' + BLUE + '<!-- /rr:blue -->', 1)
+                  '<link rel="stylesheet" href="/assets/shop.css"><!-- rr:blue -->' + BLUE + HOME_LOOK + '<!-- /rr:blue -->', 1)
     bar = SHOPBAR
     for k in ('shop', 'saved', 'track'):
         bar = bar.replace('__%s__' % k, ' aria-current="page"' if k == cur else '')
-    s = re.sub(r'<body[^>]*>\n?', lambda m: '<body data-page="%s">\n' % page + header('/shop', shop=True) + '\n' + bar + '\n', s, count=1)
+    # The shop wears the homepage's top bar and footer (chrome.home_header).
+    s = re.sub(r'<body[^>]*>\n?', lambda m: '<body data-page="%s" class="rr-homelook" id="top">\n' % page + home_header('/shop') + '\n' + bar + '\n', s, count=1)
     i = s.rfind('</body>')
-    return s[:i] + footer() + '\n' + s[i:]
+    return s[:i] + home_footer() + '\n' + s[i:]
 
 def main():
     check = '--check' in sys.argv
@@ -78,7 +79,7 @@ def main():
         p = os.path.join(ROOT, rel)
         if not os.path.exists(p): continue
         s = open(p, encoding='utf-8').read()
-        if complete(s) and '<!-- rr:shopbar -->' in s and not force: continue
+        if complete(s) and '<!-- rr:shopbar -->' in s and 'rr-homelook' in s and not force: continue
         new = heal_shop(s, cur, page)
         if new == s: continue
         fixed.append(rel)

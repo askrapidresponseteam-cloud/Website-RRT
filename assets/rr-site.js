@@ -121,6 +121,28 @@
     if (stored() === 'hi' && document.documentElement.lang !== 'hi' && typeof window.setLang === 'function') apply('hi');
     else paint();
 
+    /* The homepage's top bar on the shop pages (chrome.home_header): its menu
+       button on a phone, and Get the app straight to the phone's own store
+       (on a computer it goes to the homepage's section with both). */
+    var burger = document.getElementById('rrBurger'), hnav = document.getElementById('rrNav');
+    if (burger && hnav) {
+      var setNav = function (open) {
+        hnav.classList.toggle('rr-open', open);
+        burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      };
+      burger.addEventListener('click', function (e) { e.stopPropagation(); setNav(!hnav.classList.contains('rr-open')); });
+      hnav.addEventListener('click', function (e) { if (e.target.closest('a')) setNav(false); });
+      document.addEventListener('click', function (e) { if (!hnav.contains(e.target) && hnav.classList.contains('rr-open')) setNav(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && hnav.classList.contains('rr-open')) { setNav(false); burger.focus(); } });
+      window.addEventListener('resize', function () { if (window.innerWidth > 860) setNav(false); });
+    }
+    var iPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    document.querySelectorAll('.rr-chrome a.rr-get').forEach(function (a) {
+      if (isAndroid) a.setAttribute('href', PLAY);
+      else if (isIOS || iPadOS) a.setAttribute('href', IOS);
+    });
+
     var btn = document.getElementById('rrAppBtn'), menu = document.getElementById('rrAppMenu');
     if (btn && menu) {
       btn.addEventListener('click', function (e) {
