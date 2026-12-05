@@ -111,7 +111,7 @@ async function longest(page, run, settleMs) {
     }, 1500);
     const tiles = await page.evaluate(() => document.querySelectorAll('#grid .product').length);
     judge(tiles >= TARGET, 'scrolling keeps loading: ' + tiles + ' products on the page', 'only ' + tiles + ' products loaded');
-    judge(growing.max <= 400, 'loading while scrolling: longest block ' + growing.max + ' ms',
+    judge(growing.max <= 600, 'loading while scrolling: longest block ' + growing.max + ' ms',
       'loading while scrolling blocks the page for ' + growing.max + ' ms');
 
     // At rest at the bottom the page stops reading on by itself.

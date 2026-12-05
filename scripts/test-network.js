@@ -322,37 +322,6 @@ async function open(browser, size, opts = {}) {
     await e.ctx.close();
   }
 
-  // ---- the homepage line -----------------------------------------------------
-  {
-    const h = await open(browser, { width: 1280, height: 800 });
-    await h.page.goto(BASE + '/?join=0', { waitUntil: 'domcontentloaded' });
-    await h.page.waitForSelector('#net:not([hidden])', { timeout: 8000 });
-    check(await text(h.page, '#net') === '1,500+ people in 4 districts so far See the network', 'homepage: how many so far, a link to the network (' + await text(h.page, '#net') + ')');
-    check(await h.page.$eval('#net', (a) => a.getAttribute('href')) === '/network', 'homepage: it goes to /network');
-    await h.page.click('.rr-hdr .rr-lang button[data-l=hi]');
-    await h.page.waitForTimeout(300);
-    check(await text(h.page, '#net') === 'अब तक 4 ज़िलों में 1,500+ लोग नेटवर्क देखें', 'homepage: Hindi (' + await text(h.page, '#net') + ')');
-    if (shots) await h.page.screenshot({ path: path.join(shots, 'network-home.png') });
-    const lines = [];
-    let homeTrue = true;
-    for (let v = 0; v < 4; v++) {
-      await h.page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
-      await h.page.waitForSelector('#net:not([hidden])', { timeout: 8000 });
-      lines.push(await h.page.$eval('#net', (a) => a.getAttribute('data-line')));
-      const t = await h.page.$eval('#netT', (e) => e.textContent);
-      if (!numbersIn(t).every((x) => TRUE_NUMBERS.has(x))) { homeTrue = false; console.log('     untrue: ' + t); }
-    }
-    check(lines.every((x, i) => i === 0 || x !== lines[i - 1]), 'homepage: a different line on every visit (' + lines.join(',') + '), every number true');
-    check(homeTrue, 'homepage: every number in every line is true');
-    check(h.errors.length === 0, 'homepage: no script errors ' + JSON.stringify(h.errors));
-    await h.ctx.close();
-    const hf = await open(browser, { width: 1280, height: 800 }, { mode: 'fail' });
-    await hf.page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
-    await hf.page.waitForTimeout(1200);
-    check(await hf.page.$eval('#net', (a) => a.hidden), 'homepage: no line when the figures cannot be had');
-    await hf.ctx.close();
-  }
-
   await browser.close();
   console.log(failed ? 'network page: FAILED' : 'network page: all passed');
   process.exit(failed ? 1 : 0);

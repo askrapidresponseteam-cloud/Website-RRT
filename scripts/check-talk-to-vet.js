@@ -49,10 +49,8 @@ if (script) {
 
 function finish() {
   const home = read('index.html');
-  ok(home.includes('<a href="/vet" data-rr-en="Join as a vet" data-rr-hi="वेट बनकर जुड़ें">'), 'homepage header and phone menu link (Join as a vet), in both languages');
-  ok((home.match(/<a href="\/vet"[^>]*>/g) || []).length >= 2, 'on desktop (header) and on phones (menu)');
-  ok(home.includes('out.intent="talkvet"') && home.includes('case "talkvet"'), 'homepage search: "online vet", "sick dog" and the like lead here');
-  ok(/var EXPLORE=\[[^\]]*"talkvet"/.test(home), 'homepage Explore list');
+  ok((home.match(/href="\/talk-to-a-vet"/g) || []).length >= 4, 'homepage: in the top bar, on its card and in the footer');
+  ok(home.includes('<a href="/vet">Join as a vet</a>'), 'homepage footer: Join as a vet');
   ok(read('sitemap.xml').includes('https://rapid-response.in/talk-to-a-vet'), 'in the sitemap');
   const chrome = read('scripts/site-chrome/chrome.py');
   ok(chrome.includes("('/talk-to-a-vet', 'Talk to a vet'"), 'in the shared header and footer');

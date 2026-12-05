@@ -11,7 +11,6 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok    ' : '  FAIL  ') + m); if (!c) fails++; };
 
 const page = read('lab-animal-rules.html');
-const home = read('index.html');
 const backend = fs.readFileSync(path.join(ROOT, '..', '..', 'backend', 'functions', 'campaigns.js'), 'utf8');
 const routes = fs.readFileSync(path.join(ROOT, '..', '..', 'backend', 'functions', 'index.js'), 'utf8');
 
@@ -69,8 +68,6 @@ ok(page.includes('var ASK_BY = Date.UTC(2026, 10, 6) - IST;'), 'page asks people
 
 // the poster and the way in from home
 ok(fs.existsSync(path.join(ROOT, 'assets', 'lab-animal-rules-qr.svg')) && page.includes('/assets/lab-animal-rules-qr.svg'), 'poster QR code is served from this site');
-ok(home.includes('href="/lab-animal-rules"') && home.includes('Date.now()<Date.UTC(2026,10,7)-5.5*36e5'), 'home page links to it until it closes');
-ok(/labrules:\{w:"[^"]*objection/.test(home), 'home search finds it');
 
 // no count on the page: the tally is private (backend only)
 ok(!/id="loCount"/.test(page) && !/people have sent theirs/.test(page) && !/loadCount|paintCount/.test(page), 'the page shows no count');
