@@ -113,6 +113,21 @@ function scenario(name, api, feed) {
   await S.collectionPage('gone-aisle').catch(() => null);
   ok(sleeps.length === 0, 'a 404 is never retried');
 
+  // 8. One read stuck on a bad connection: a second copy is asked after a moment, and the
+  //    first answer wins (the page is not held on placeholders until the timeout).
+  S.__internal.setHedgeMs(40);
+  c = scenario('stuck', (n) => (n === 1 ? new Promise(() => {}) : answer(200, collection([8]))), () => answer(200, { products: [feedItem(9)] }));
+  const t0 = Date.now();
+  page = await S.collectionPage('dog-shampoo');
+  ok(c.api === 2 && page.products[0] && page.products[0].id === 8 && Date.now() - t0 < 1500,
+    'a stuck read is asked again side by side and the second answer is used (' + c.api + ' calls, ' + (Date.now() - t0) + ' ms)');
+  // 9. A cart change is never sent twice, however slow.
+  let sent = 0;
+  S.__internal.setFetch(() => { sent++; return new Promise((r) => setTimeout(() => r({ status: 200, headers: { get: () => null }, json: async () => ({ data: { cartCreate: { cart: null, userErrors: [] } } }) }), 150)); });
+  await S.__internal.gqlForTest('mutation X { cartCreate(input: {}) { cart { id } } }', {}).catch(() => null);
+  ok(sent === 1, 'a cart change is sent once, even when the store is slow (' + sent + ')');
+  S.__internal.setHedgeMs(2500);
+
   console.log(failed ? 'shop retry: ' + failed + ' FAILED, ' + passed + ' passed' : 'shop retry: ' + passed + ' passed');
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.log('FAIL ' + (e && e.stack || e)); process.exit(1); });

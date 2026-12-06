@@ -5,8 +5,7 @@
    saved, orders) wear the same: this sheet is linked last on them (heal.py,
    inside the rr:blue block) and re-points the blue site's tokens, then draws
    the top bar and footer that chrome.home_header / home_footer put there.
-   Content sits in the homepage's column: 1160px, with 40px, 28px or 20px
-   at the sides. */
+   The shop keeps its own full width; the top bar and footer follow its edges. */
 
 body.rr-homelook{
   /* the homepage's colours, over the blue site's */
@@ -22,20 +21,19 @@ body.rr-homelook{
   --signal:#1648ed;--signal-press:#1035b8;--on-signal:#fff;--link:#1648ed;--wash:#e8eeff;--wash-line:#c9d6ff;
   /* no tab bar here: the top bar's menu does its job, as on the homepage */
   --rr-tabs-h:0px;
-  /* the homepage's column */
-  --rr-home-w:1160px;--rr-home-side:40px;
-  --pad:max(var(--rr-home-side),calc((100% - var(--rr-home-w)) / 2));
-  --rr-pad:max(var(--rr-home-side),calc((100% - var(--rr-home-w)) / 2));
+  /* The shop keeps its own width (the whole window, clamp(18px, 7vw, 120px) at the
+     sides): squeezed into the homepage's column it looked cramped. The top bar and
+     footer follow the same edges, so everything lines up. */
+  --pad:clamp(18px,7vw,120px);--rr-pad:var(--pad);
   --hdr:89px;
   background:#fff;color:#172029;
 }
-@media (max-width:1000px){body.rr-homelook{--rr-home-side:28px}}
-@media (max-width:700px){body.rr-homelook{--rr-home-side:20px;--hdr:77px}}
+@media (max-width:700px){body.rr-homelook{--hdr:77px}}
 body.rr-homelook ::selection{background:#1648ed33}
 
 /* --------------------------------------------------------- the top bar -- */
 .rr-homelook .rr-chrome.rr-hdr.rr-home{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0}
-.rr-chrome.rr-home .rr-hdr-in{box-sizing:border-box;width:min(1160px,calc(100% - 80px));max-width:none;margin:0 auto;padding:0;height:88px;
+.rr-chrome.rr-home .rr-hdr-in{box-sizing:border-box;width:auto;max-width:none;margin:0 var(--pad);padding:0;height:88px;
   display:flex;align-items:center;justify-content:space-between;gap:32px;border-bottom:1px solid #dfe4eb;position:relative}
 .rr-chrome.rr-home .rr-brand{display:inline-flex;align-items:center;gap:9px;color:#172029;flex:none}
 .rr-chrome.rr-home .rr-mark{width:29px;height:29px}
@@ -54,7 +52,7 @@ body.rr-homelook ::selection{background:#1648ed33}
 .rr-chrome.rr-home .rr-burger{display:none;width:44px;height:44px;align-items:center;justify-content:center;color:#172029;border-radius:7px}
 .rr-chrome.rr-home a:focus-visible,.rr-chrome.rr-home button:focus-visible{outline:3px solid #f6b12c;outline-offset:4px;border-radius:7px}
 @media (max-width:1000px){
-  .rr-chrome.rr-home .rr-hdr-in{width:calc(100% - 56px);gap:20px}
+  .rr-chrome.rr-home .rr-hdr-in{gap:20px}
   .rr-chrome.rr-home .rr-nav{gap:20px}
   .rr-chrome.rr-home .rr-nav>a:nth-child(3){display:none}
 }
@@ -62,22 +60,20 @@ body.rr-homelook ::selection{background:#1648ed33}
 @media (max-width:860px){
   .rr-chrome.rr-home .rr-hdr-in{gap:12px}
   .rr-chrome.rr-home .rr-burger{display:inline-flex}
-  .rr-chrome.rr-home .rr-nav{display:none;position:absolute;top:100%;left:-28px;right:-28px;margin:0;background:#fff;z-index:950;
-    border-bottom:1px solid #dfe4eb;padding:22px 28px;flex-direction:column;align-items:stretch;gap:18px;box-shadow:0 18px 30px -24px #17202959}
+  .rr-chrome.rr-home .rr-nav{display:none;position:absolute;top:100%;left:calc(-1 * var(--pad));right:calc(-1 * var(--pad));margin:0;background:#fff;z-index:950;
+    border-bottom:1px solid #dfe4eb;padding:22px var(--pad);flex-direction:column;align-items:stretch;gap:18px;box-shadow:0 18px 30px -24px #17202959}
   .rr-chrome.rr-home .rr-nav.rr-open{display:flex}
   .rr-chrome.rr-home .rr-nav>a:nth-child(3){display:block}
   .rr-chrome.rr-home .rr-nav>a{font-size:15px;white-space:normal}
 }
 @media (max-width:700px){
-  .rr-chrome.rr-home .rr-hdr-in{width:calc(100% - 40px);height:76px}
-  .rr-chrome.rr-home .rr-nav{left:-20px;right:-20px;padding:22px 20px}
+  .rr-chrome.rr-home .rr-hdr-in{height:76px}
   .rr-chrome.rr-home .rr-brand>span{font-size:22px}
   .rr-chrome.rr-home .rr-mark{width:25px;height:25px}
 }
 @media (max-width:340px){.rr-chrome.rr-home .rr-brand>span{font-size:19px}.rr-chrome.rr-home .rr-right{gap:2px}}
 @media (max-width:300px){
-  .rr-chrome.rr-home .rr-hdr-in{width:calc(100% - 28px);gap:6px}
-  .rr-chrome.rr-home .rr-nav{left:-14px;right:-14px;padding:20px 14px}
+  .rr-chrome.rr-home .rr-hdr-in{gap:6px}
   .rr-chrome.rr-home .rr-brand{gap:6px}
   .rr-chrome.rr-home .rr-mark{width:22px;height:22px}
   .rr-chrome.rr-home .rr-brand>span{font-size:16px;letter-spacing:-.6px}
@@ -85,7 +81,12 @@ body.rr-homelook ::selection{background:#1648ed33}
 }
 
 /* ------------------------------------------------- the shop's own bars -- */
-.rr-homelook .shopbar{background:#fff;border-bottom:0}
+/* Tucked 1px under the top bar's line, and white above itself, so no sliver of the page
+   shows between the two at any zoom (a browser zoomed to 110% or 125% rounds the bar's
+   height to fractions of a pixel). */
+html:root body.rr-homelook .shopbar{top:calc(var(--hdr) - 1px);background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;
+  border-bottom:1px solid #dfe4eb;box-shadow:0 -24px 0 #fff}
+html:root body.rr-homelook .rr-shopband[hidden]{display:none!important}
 .rr-homelook .shopbar-links a[aria-current=page]{color:#1648ed}
 html:root body.rr-homelook .sold-note{background:#f4f6fa;color:#626d78}
 
@@ -114,7 +115,7 @@ html:root body.rr-homelook .find:focus-within{border-color:#1648ed;box-shadow:0 
 
 /* ------------------------------------------------------------ footer -- */
 .rr-chrome.rr-hfoot{display:block;background:#f4f6fa;color:#626d78;padding:42px 0 24px;margin-top:48px;font-size:14px}
-.rr-chrome.rr-hfoot .rr-hfoot-in{width:min(1160px,calc(100% - 80px));margin:0 auto}
+.rr-chrome.rr-hfoot .rr-hfoot-in{margin:0 var(--pad)}
 .rr-chrome.rr-hfoot .rr-hfoot-top{display:flex;justify-content:space-between;gap:40px;align-items:center}
 .rr-chrome.rr-hfoot .rr-brand{display:inline-flex;align-items:center;gap:9px;color:#172029;flex:none}
 .rr-chrome.rr-hfoot .rr-mark{width:29px;height:29px}
@@ -123,16 +124,16 @@ html:root body.rr-homelook .find:focus-within{border-color:#1648ed;box-shadow:0 
 .rr-chrome.rr-hfoot nav a:hover,.rr-chrome.rr-hfoot .rr-hfoot-end a:hover{color:#1648ed}
 .rr-chrome.rr-hfoot .rr-hfoot-end{display:flex;justify-content:space-between;gap:25px;flex-wrap:wrap;border-top:1px solid #dfe4eb;margin-top:32px;padding-top:22px;font-size:12px}
 @media (max-width:1000px){
-  .rr-chrome.rr-hfoot .rr-hfoot-in{width:calc(100% - 56px)}
   .rr-chrome.rr-hfoot .rr-hfoot-top{align-items:flex-start}
   .rr-chrome.rr-hfoot nav{gap:15px 24px;max-width:350px}
 }
 @media (max-width:700px){
-  .rr-chrome.rr-hfoot .rr-hfoot-in{width:calc(100% - 40px)}
   .rr-chrome.rr-hfoot .rr-hfoot-top{display:block}
   .rr-chrome.rr-hfoot nav{margin-top:24px;max-width:none}
   .rr-chrome.rr-hfoot .rr-hfoot-end{justify-content:flex-start}
   .rr-chrome.rr-hfoot .rr-hfoot-end span{flex-basis:100%}
 }
+/* Shop stays on the top bar at every width (the blue site's header hid it at 900 to 1000 px) */
+.rr-chrome.rr-home .rr-nav>a.rr-opt{display:inline-block}
 /* the shop switch off: the shop's links go, as everywhere */
 html.rr-shop-off .rr-chrome.rr-home .rr-opt,html.rr-shop-off .rr-chrome.rr-hfoot .rr-opt{display:none}

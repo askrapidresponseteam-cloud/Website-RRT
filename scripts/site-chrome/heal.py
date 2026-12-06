@@ -15,7 +15,7 @@ import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from chrome import install, header, footer, strip_blocks, fonts, SIGNAL, SHOP_EARLY, BLUE, APP, CRITICAL, home_header, home_footer, HOME_LOOK  # noqa: E402
+from chrome import install, header, footer, strip_blocks, fonts, SIGNAL, SHOP_EARLY, BLUE, APP, CRITICAL, dark_header, dark_shopbar, dark_footer, DARK_LOOK  # noqa: E402
 
 # page -> current nav item (pages with their own complete design are not listed:
 # index.html is self-contained, app-demo.html is the phone mockup, about and
@@ -43,23 +43,23 @@ def complete(s):
     return all(m in s for m in ('<!-- rr:head -->', '<!-- rr:header -->', '<!-- rr:footer -->'))
 
 def heal_shop(s, cur, page):
+    """The shop pages wear the "Rapid Response Shop" design (chrome.dark_*): its top bar,
+    the framed column with the breadcrumb, its footer, and assets/rr-shop-dark.css last."""
     s = strip_blocks(s)
     s = re.sub(r'<!-- rr:shopbar -->.*?<!-- /rr:shopbar -->\n?', '', s, flags=re.S)
+    s = re.sub(r'<!-- rr:blue -->.*?<!-- /rr:blue -->', '', s, flags=re.S)
     s = re.sub(r'<header class="site-header">.*?</header>\s*(<nav class="mobile-nav".*?</nav>\n?)?', '', s, flags=re.S)
     s = re.sub(r'<footer class="site-footer">.*?</footer>\n?', '', s, flags=re.S)
     s = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com/css2\?family=(Barlow|Material)[^>]*>\n?', '', s)
     s = re.sub(r'<link rel="preconnect" href="https://fonts\.(googleapis|gstatic)\.com"[^>]*>\n?', '', s)  # fonts are self-hosted
+    s = re.sub(r'<meta name="theme-color"[^>]*>\n?', '', s)
     s = s.replace('<link rel="stylesheet" href="/assets/shop.css">',
                   '<!-- rr:head -->' + CRITICAL + fonts(devanagari=False) + SIGNAL +
                   '<link rel="stylesheet" href="/assets/rr-site.css"><script src="/assets/rr-voice.js"></script>' + SHOP_EARLY + APP + '<!-- /rr:head -->\n'
-                  '<link rel="stylesheet" href="/assets/shop.css"><!-- rr:blue -->' + BLUE + HOME_LOOK + '<!-- /rr:blue -->', 1)
-    bar = SHOPBAR
-    for k in ('shop', 'saved', 'track'):
-        bar = bar.replace('__%s__' % k, ' aria-current="page"' if k == cur else '')
-    # The shop wears the homepage's top bar and footer (chrome.home_header).
-    s = re.sub(r'<body[^>]*>\n?', lambda m: '<body data-page="%s" class="rr-homelook" id="top">\n' % page + home_header('/shop') + '\n' + bar + '\n', s, count=1)
+                  '<link rel="stylesheet" href="/assets/shop.css"><!-- rr:dark -->' + DARK_LOOK + '<!-- /rr:dark -->', 1)
+    s = re.sub(r'<body[^>]*>\n?', lambda m: '<body data-page="%s" class="rr-dark" id="top">\n' % page + dark_header(page) + '\n' + dark_shopbar(page) + '\n', s, count=1)
     i = s.rfind('</body>')
-    return s[:i] + home_footer() + '\n' + s[i:]
+    return s[:i] + dark_footer() + '\n' + s[i:]
 
 def main():
     check = '--check' in sys.argv
@@ -79,7 +79,7 @@ def main():
         p = os.path.join(ROOT, rel)
         if not os.path.exists(p): continue
         s = open(p, encoding='utf-8').read()
-        if complete(s) and '<!-- rr:shopbar -->' in s and 'rr-homelook' in s and not force: continue
+        if complete(s) and '<!-- rr:shopbar -->' in s and 'rr-dark' in s and '<!-- rr:dark -->' in s and not force: continue
         new = heal_shop(s, cur, page)
         if new == s: continue
         fixed.append(rel)

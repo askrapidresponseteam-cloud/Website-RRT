@@ -210,7 +210,7 @@ def bilingual(s):
 
 def strip_blocks(s):
     """Remove every installed block (and the one newline install() adds after it)."""
-    for tag in ('head', 'header', 'footer', 'blue'):
+    for tag in ('head', 'header', 'footer', 'blue', 'dark'):
         s = re.sub(r'<!-- rr:%s -->.*?<!-- /rr:%s -->\n?' % (tag, tag), '', s, flags=re.S)
     return s
 
@@ -270,3 +270,61 @@ def home_footer(scripts=True):
 
 # Linked after rr-blue.css on the shop pages (inside the rr:blue block).
 HOME_LOOK = '<link rel="stylesheet" href="/assets/rr-home.css">'
+
+# ---------------------------------------------------------------------------
+# The shop in the "Rapid Response Shop" design (Dec 2026): a dark page with the
+# Marcellus titles, a top bar of menu + "The shop", the paw and "rapid RESPONSE"
+# in the middle, Saved and Bag on the right; the page sits in a framed column
+# (.shell) with a breadcrumb, and a one-line footer. Drawn by assets/rr-shop-dark.css,
+# linked last; the menu, the bag and "A closer look" are dialogs opened by
+# assets/shop-ui.js. Every shop page (front, product, bag, saved, orders) wears it.
+DARK_MARK = '/assets/home/rr-mark.ee9a8078.svg'
+DARK_FONT = '/assets/fonts/home-marcellus.f4adbf35.woff2'
+DARK_LOOK = ('<link rel="preload" href="' + DARK_FONT + '" as="font" type="font/woff2" crossorigin>'
+             '<link rel="stylesheet" href="/assets/rr-shop-dark.css"><meta name="theme-color" content="#050a0e">')
+DARK_ICONS = ('<svg class="rr-icons" style="display:none" aria-hidden="true"><defs>'
+              '<symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>'
+              '<symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></symbol>'
+              '<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>'
+              '<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>'
+              '<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>'
+              '<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol></defs></svg>')
+
+def dark_header(cur=''):
+    saved = ' aria-current="page"' if cur == 'saved' else ''
+    bag = ' aria-current="page"' if cur == 'cart' else ''
+    return ('<!-- rr:header -->\n' + DARK_ICONS +
+            '<header class="header"><div class="header-left"><button class="menu-button" type="button" aria-label="Open navigation" '
+            'aria-haspopup="dialog" data-open="menu-dialog"><span></span><span></span></button><span class="shop-name">The shop</span></div>'
+            '<a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt=""><b>rapid<small>RESPONSE</small></b></a>'
+            '<nav class="header-actions" aria-label="Shop actions"><a class="saved-button" href="/shop/saved" aria-label="Saved products"' + saved + '>'
+            '<svg aria-hidden="true"><use href="#i-heart"/></svg><span class="saved-label">Saved</span></a>'
+            '<a id="bag-button" href="/shop/cart" aria-label="Open bag" aria-haspopup="dialog"' + bag + '><span>Bag</span>'
+            '<span class="bag-count" id="bagCount">0</span></a></nav></header>\n<!-- /rr:header -->')
+
+DARK_CRUMB = {'shop': '', 'product': '', 'cart': 'Your bag', 'saved': 'Saved', 'track': 'Your orders'}
+
+def dark_shopbar(page):
+    """The breadcrumb, and on every page but the front one the shop's search and
+    the seller line (the front page has its own, in the design's places)."""
+    here = DARK_CRUMB.get(page, '')
+    crumb = ('<nav class="crumb" aria-label="Breadcrumb"><a href="/">Rapid Response</a><span aria-hidden="true">/</span>' +
+             ('<a href="/shop">The shop</a><span aria-hidden="true">/</span><span aria-current="page" id="crumbHere">' + here + '</span>'
+              if page != 'shop' else '<span aria-current="page" id="crumbHere">The shop</span>') + '</nav>')
+    if page == 'shop':
+        return '<!-- rr:shopbar -->\n<div class="shell">\n' + crumb + '\n<!-- /rr:shopbar -->'
+    return ('<!-- rr:shopbar -->\n<div class="shell">\n' + crumb + '\n'
+            '<div class="page-tools"><form class="hsearch find search" role="search" autocomplete="off">'
+            '<svg aria-hidden="true"><use href="#i-search"/></svg>'
+            '<input name="q" type="search" placeholder="Search food, treats, brands…" aria-label="Search the shop" inputmode="search" enterkeyhint="search">'
+            '<button type="submit" class="go" aria-label="Search"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>'
+            '<div class="sugg" hidden></div></form></div>\n'
+            '<div class="shop-note"><p>Sold and delivered by <strong class="rr-store">the partner store</strong>. Secure checkout on their website.</p>'
+            '<a href="/shop#seller">How this shop works</a></div>\n'
+            '<div class="coupon-strip" id="couponStrip" hidden></div>\n<!-- /rr:shopbar -->')
+
+def dark_footer():
+    return ('<!-- rr:footer -->\n<footer class="footer"><p>Rapid Response · Good humans. Greater together.</p>'
+            '<nav aria-label="Footer"><a href="/">Home</a><a href="/shop/track">Track an order</a><a href="/policy">Privacy</a>'
+            '<a href="https://www.pexels.com/photo/a-woman-touching-a-cute-dog-8574738/" target="_blank" rel="noopener">Photo: Rishu Bhosale / Pexels</a></nav></footer>\n'
+            '</div>\n<script src="/assets/rr-site.js" defer></script>\n<!-- /rr:footer -->')

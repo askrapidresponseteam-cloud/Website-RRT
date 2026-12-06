@@ -56,7 +56,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   await page.goto(BASE + '/shop', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelectorAll('#grid > :not(.skel-tile)').length > 0, null, { timeout: 15000 }).catch(() => {});
   const drawn = await page.evaluate(() => ({ tiles: document.querySelectorAll('#grid > :not(.skel-tile)').length, sdk: typeof window.firebase,
-    header: !!document.querySelector('.rr-chrome'), cfg: !!window.RRTStoreConfig && typeof window.RRTStoreConfig.get().vegOnly === 'boolean' }));
+    header: !!document.querySelector('header.header .brand'), cfg: !!window.RRTStoreConfig && typeof window.RRTStoreConfig.get().vegOnly === 'boolean' }));
   drawn.tiles > 0 && drawn.header && drawn.sdk === 'undefined'
     ? pass('the shop is drawn, with products, while the SDK has still not arrived') : fail('drawn ' + JSON.stringify(drawn));
   drawn.cfg ? pass('the page runs on the settings last read until then') : fail('no settings before the SDK');

@@ -29,6 +29,17 @@ http.createServer((req,res)=>{
   if(!f){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('404 '+p);}
   const hdrs={'Content-Type':types[path.extname(f)]||'application/octet-stream'};
   for(const h of cfg.headers||[]){if(match(h.source,p))for(const kv of h.headers)hdrs[kv.key]=kv.value;}
+  // Byte ranges, as Firebase Hosting answers them: a video can only be jumped through
+  // (the homepage film's chapters) when the server sends the part asked for.
+  const size=fs.statSync(f).size;hdrs['Accept-Ranges']='bytes';
+  const rg=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'');
+  if(rg&&(rg[1]||rg[2])){
+    let st=rg[1]?+rg[1]:Math.max(0,size-+rg[2]),en=rg[1]&&rg[2]?Math.min(+rg[2],size-1):size-1;
+    if(st>=size||st>en){res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end();}
+    hdrs['Content-Range']='bytes '+st+'-'+en+'/'+size;hdrs['Content-Length']=en-st+1;
+    res.writeHead(206,hdrs);return fs.createReadStream(f,{start:st,end:en}).pipe(res);
+  }
+  hdrs['Content-Length']=size;
   res.writeHead(200,hdrs);
   fs.createReadStream(f).pipe(res);
 }).listen(PORT,()=>console.log('serving',ROOT,PORT));

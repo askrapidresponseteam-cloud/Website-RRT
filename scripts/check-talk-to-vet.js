@@ -49,8 +49,8 @@ if (script) {
 
 function finish() {
   const home = read('index.html');
-  ok((home.match(/href="\/talk-to-a-vet"/g) || []).length >= 4, 'homepage: in the top bar, on its card and in the footer');
-  ok(home.includes('<a href="/vet">Join as a vet</a>'), 'homepage footer: Join as a vet');
+  // The homepage design (Dec 2026): "Care, connected." links to it; vets reach /vet from that page.
+  ok(/<a class="card reveal" href="\/talk-to-a-vet">[\s\S]*?Talk to a vet/.test(home), 'homepage: the "Care, connected." card leads here');
   ok(read('sitemap.xml').includes('https://rapid-response.in/talk-to-a-vet'), 'in the sitemap');
   const chrome = read('scripts/site-chrome/chrome.py');
   ok(chrome.includes("('/talk-to-a-vet', 'Talk to a vet'"), 'in the shared header and footer');

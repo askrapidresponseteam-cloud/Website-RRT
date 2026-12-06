@@ -124,7 +124,7 @@ for (const file of SHOP_PAGES) {
   if (!s.includes('/assets/rr-site.css')) miss.push('shared chrome stylesheet');
   if (!s.includes('<!-- rr:header -->')) miss.push('shared header');
   if (!s.includes('<!-- rr:footer -->')) miss.push('shared footer');
-  if (!s.includes('class="hsearch find"')) miss.push('shop search');
+  if (!/class="hsearch find/.test(s)) miss.push('shop search');
   if (!s.includes('id="bagCount"')) miss.push('bag count');
   if (miss.length) { console.log(`  FAIL  ${file}  -> missing ${miss.join('; ')}`); failed++; }
 }

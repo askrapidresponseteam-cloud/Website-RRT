@@ -1714,7 +1714,35 @@
       if (hit !== undefined) return Promise.resolve(hit);
     }
 
-    return withRetries(function () { return gqlOnce(query, variables, cacheKey); });
+    var read = !/^\s*mutation\b/.test(String(query));
+    return withRetries(function () {
+      return read ? hedged(function () { return gqlOnce(query, variables, cacheKey); }) : gqlOnce(query, variables, cacheKey);
+    });
+  }
+
+  /* A read the store has not answered in HEDGE_MS is asked a second time, side by side,
+   * and the first answer wins. One request stuck on a bad connection (it happens on
+   * phones, and now and then on the store's side) no longer holds the page on its
+   * placeholders for the full timeout. Reads only: a cart change is never sent twice. */
+  var HEDGE_MS = 2500;
+  function hedged(run) {
+    return new Promise(function (resolve, reject) {
+      var settled = false, running = 0, second = false, timer = null;
+      function launch() {
+        running++;
+        run().then(function (v) {
+          if (settled) return;
+          settled = true; clearTimeout(timer); resolve(v);
+        }, function (e) {
+          running--;
+          if (settled) return;
+          second = true; clearTimeout(timer);   // a real failure: the retry rule decides, not the hedge
+          if (running === 0) { settled = true; reject(e); }
+        });
+      }
+      launch();
+      timer = setTimeout(function () { if (!settled && !second) { second = true; launch(); } }, HEDGE_MS);
+    });
   }
 
   function gqlOnce(query, variables, cacheKey) {
@@ -4632,6 +4660,8 @@
     setFetch: function (fn) { fetchImpl = fn; },
     setLiveOffers: function (map) { LIVE_OFFERS = map || {}; offersMemo = null; },
     setSleep: function (fn) { sleepImpl = fn; },
+    setHedgeMs: function (ms) { HEDGE_MS = ms; },
+    gqlForTest: function (q, v) { return gql(q, v); },
     setWooStepMs: function (ms) { WOO_STEP_MS = ms; },
     productFromWoo: productFromWoo,
     productFromWooFull: productFromWooFull,

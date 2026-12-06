@@ -210,7 +210,8 @@ async function look(page) {
       shelves: bar('shelfBar'), aisles: bar('aisleBar'), brands: bar('brandBar'),
       pressed: Array.prototype.map.call(document.querySelectorAll('.category[aria-pressed="true"]'), (a) => a.textContent.trim()),
       sorts: Array.prototype.map.call(document.querySelectorAll('#sort option'), (o) => o.value),
-      title: document.getElementById('pageTitle').textContent.trim(),
+      // The shop design ends a title with a full stop ("Dogs."); the name is the same.
+      title: document.getElementById('pageTitle').textContent.trim().replace(/\.$/, ''),
       state: document.getElementById('state').hidden ? '' : document.getElementById('state').textContent.trim()
     };
   });
@@ -234,7 +235,7 @@ async function look(page) {
   // Supertails with the display on and nothing published yet: the saved copy of its menu.
   let { page, asked } = await openShop(browser, 'supertails', true, '');
   let v = await look(page);
-  check(JSON.stringify(v.shelves) === JSON.stringify(['All'].concat(SAVED.map((s) => s.name))), 'supertails: the shelf row is the store’s own menu, in its order ' + JSON.stringify(v.shelves));
+  check(JSON.stringify(v.shelves) === JSON.stringify(['All essentials'].concat(SAVED.map((s) => s.name))), 'supertails: the shelf row is the store’s own menu, in its order ' + JSON.stringify(v.shelves));
   check(v.brands === null || v.brands.length === 0, 'supertails: no RRT brand row');
   check(v.tiles.some((t) => /Sold out/i.test(t)), 'supertails: sold-out products listed and marked, as on its site');
   check(v.sorts[0] === 'featured', 'supertails: the store’s own order first');
@@ -284,20 +285,21 @@ async function look(page) {
     { key: 'bad', name: 'Bad', aisles: [{ label: 'Nope', handle: '../x' }] }] };
   ({ page } = await openShop(browser, 'supertails', true, ''));
   v = await look(page);
-  check(JSON.stringify(v.shelves) === JSON.stringify(['All', 'Offer Zone', 'Dogs', 'Cats']), 'supertails: the menu read from its site wins, and a bad entry is dropped ' + JSON.stringify(v.shelves));
+  check(JSON.stringify(v.shelves) === JSON.stringify(['All essentials', 'Offer Zone', 'Dogs', 'Cats']), 'supertails: the menu read from its site wins, and a bad entry is dropped ' + JSON.stringify(v.shelves));
   await page.close();
   OPTS.menu = null;
 
   // A store with no menu of its own: the current display, as before.
   ({ page } = await openShop(browser, 'pawsandtails', true, ''));
   v = await look(page);
-  check(v.shelves && v.shelves[0] === 'All' && !v.shelves.includes('Dogs') && v.shelves.length > 4, 'pawsandtails: no menu of its own, the current display ' + JSON.stringify(v.shelves));
+  check(v.shelves && v.shelves[0] === 'All essentials' && !v.shelves.includes('Dogs') && v.shelves.length > 4, 'pawsandtails: no menu of its own, the current display ' + JSON.stringify(v.shelves));
   await page.close();
 
   // The display off: RRT's shelves for Supertails too.
   ({ page } = await openShop(browser, 'supertails', false, ''));
   v = await look(page);
-  check(v.shelves && v.shelves.includes('Pharmacy') && v.shelves.includes('Dog Food') && v.brands && v.brands.length > 0, 'supertails, display off: RRT’s shelves and brands as before');
+  // The shop design (Dec 2026) has no brand row; brands are found through the search.
+  check(v.shelves && v.shelves.includes('Pharmacy') && v.shelves.includes('Dog Food'), 'supertails, display off: RRT’s shelves as before');
   check(v.tiles.some((t) => EXTRA_RE.test(t)), 'supertails, display off: the other displays list as before (unchanged)');
   await page.close();
 

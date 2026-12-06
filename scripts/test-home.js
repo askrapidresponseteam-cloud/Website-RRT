@@ -7,8 +7,8 @@
  *
  * In a real browser (Chromium through Playwright), at every phone, tablet and desktop
  * width from 280 to 1440: the page never scrolls sideways, nothing reaches past the edge
- * of the screen, no text is cut by its box, the top bar's options never touch, and on a
- * phone the menu opens with Shop in it and a tap on Shop goes to the shop.
+ * of the screen, no text is cut by its box, the top bar never overlaps, the menu opens
+ * with Shop in it, the film plays by itself and Get the app goes to the phone's store.
  *
  * Run: node scripts/test-home.js   (the browser part skips when Playwright has no browser)
  */
@@ -21,11 +21,17 @@ const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 let failed = 0;
 const ok = (c, m) => { if (c) console.log('ok   ' + m); else { failed++; console.log('FAIL ' + m); } };
 
-const nav = (/<nav class="navlinks"[^>]*>([\s\S]*?)<\/nav>/.exec(home) || [])[1] || '';
-ok(/<a href="\/shop">Shop<\/a>/.test(nav), 'Shop is one of the options on the top bar');
-ok(/<a class="button" href="#get-app">Get the app<\/a>/.test(nav), 'Get the app is the top bar’s button');
-ok((home.match(/href="\/shop"/g) || []).length >= 4, 'the shop is linked from the top bar, its card (picture and link) and the footer');
-ok(!/base64,/.test(home), 'pictures, fonts and the app preview are files, not built into the page');
+// The page is the "Rapid Response Indian" design (Dec 2026), as it was handed over.
+const head = (/<header class="header">([\s\S]*?)<\/header>/.exec(home) || [])[1] || '';
+const menuHtml = (/<div class="menu" id="navigation"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(home) || [])[1] || '';
+ok(/<a class="shop-link" href="\/shop">Shop<\/a>/.test(head), 'Shop is on the top bar');
+ok(/<a class="get-app" href="#get-app">Get the app<\/a>/.test(head), 'Get the app is the top bar’s button');
+ok(/href="\/shop">Shop<\/a>/.test(menuHtml), 'Shop is in the menu');
+ok(/<video class="hero-video"[^>]*muted[^>]*autoplay[^>]*playsinline[^>]*poster="\/assets\/home\/film-poster\.5b688307\.jpg"[\s\S]*?src="\/assets\/home\/film\.a9a89530\.mp4"/.test(home)
+  && fs.statSync(path.join(ROOT, 'assets/home/film.a9a89530.mp4')).size > 10000000, 'the film plays across the top (the design’s own video, full quality)');
+ok(['Every life.', 'A reason', 'to act.', 'Good humans. Greater together.', 'Find your way<br>to make a difference.', 'Be there.', 'Care, connected.', 'The everyday good.',
+  'Someone nearby.<br>Something<br>you can do.', 'Be the someone<br>they need.'].every((t) => home.includes(t)), 'the design’s words, all there');
+ok(!/base64,/.test(home), 'pictures, fonts and the film are files, not built into the page');
 ok(home.length < 40000, 'the page itself is small (' + Math.round(home.length / 1024) + ' KB)');
 ok(!new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(home), 'no long dashes');
 
@@ -45,7 +51,7 @@ ok(local.length >= 15 && !lost.length, 'all ' + local.length + ' links and files
 const ids = (home.match(/href="#([a-z-]+)"/g) || []).map((x) => x.slice(7, -1));
 ok(ids.every((id) => home.includes('id="' + id + '"')), 'every in-page link has its section (' + Array.from(new Set(ids)).join(', ') + ')');
 const outside = hrefs.filter((h) => /^https?:/.test(h));
-ok(outside.every((h) => /^https:\/\/(play\.google\.com|apps\.apple\.com)\//.test(h)), 'the only links off the site are the two app stores');
+ok(outside.every((h) => /^https:\/\/(play\.google\.com|apps\.apple\.com|www\.pexels\.com)\//.test(h)), 'the only links off the site are the two app stores and the film and photo credits');
 
 function playwright() {
   for (const p of ['playwright', '/opt/npm-tools/node_modules/playwright']) { try { return require(p); } catch (e) { /* next */ } }
@@ -60,17 +66,18 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const WIDTHS = [280, 320, 344, 360, 375, 390, 412, 430, 480, 540, 600, 700, 701, 768, 820, 912, 1000, 1001, 1024, 1280, 1440];
 
-// Runs in the page: what reaches past the screen, what is cut by its box, top bar options that touch.
+// Runs in the page: what reaches past the screen, what is cut by its box, top bar items that touch.
 const MEASURE = () => {
   const W = document.documentElement.clientWidth;
   const bad = [];
   document.querySelectorAll('body *').forEach((el) => {
-    if (el.closest('.phone')) return;   // the phone picture clips its screen on purpose
+    if (el.closest('.sr,.hero-images')) return;
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    if (el.closest('.menu') && !document.querySelector('.menu.open')) return;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const name = el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).split(' ')[0] : '');
+    const name = el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '');
     if (r.right > W + 0.5 || r.left < -0.5) bad.push('past the edge: ' + name);
     if (!el.children.length && cs.overflow !== 'visible' && el.scrollWidth > el.clientWidth + 1) bad.push('cut: ' + name);
     const p = el.parentElement;
@@ -79,11 +86,13 @@ const MEASURE = () => {
       if (getComputedStyle(p).overflow !== 'visible' && (r.right > pr.right + 1 || r.bottom > pr.bottom + 1)) bad.push('cut by its box: ' + name);
     }
   });
-  const kids = Array.from(document.querySelector('.nav').children).filter((k) => getComputedStyle(k).display !== 'none' && getComputedStyle(k).position !== 'absolute');
-  for (let i = 1; i < kids.length; i++) if (kids[i].getBoundingClientRect().left < kids[i - 1].getBoundingClientRect().right + 8) bad.push('top bar items touch');
-  const links = Array.from(document.querySelectorAll('.navlinks a')).filter((a) => a.getBoundingClientRect().width > 0);
-  links.forEach((a) => { if (!a.classList.contains('button') && a.getBoundingClientRect().height > 40) bad.push('top bar option on two lines: ' + a.textContent); });
-  return { sideways: document.documentElement.scrollWidth > W, bad: Array.from(new Set(bad)), options: links.map((a) => a.textContent) };
+  // The top bar: menu button, logo, Shop and Get the app never overlap, and their words fit.
+  const parts = [document.querySelector('.burger'), document.querySelector('.header .brand'), document.querySelector('.shop-link'), document.querySelector('.header .get-app')].map((e) => e.getBoundingClientRect());
+  for (let i = 1; i < parts.length; i++) if (parts[i].left < parts[i - 1].right - 0.5) bad.push('top bar items overlap (' + i + ')');
+  document.querySelectorAll('.shop-link,.header .get-app,.header .brand b').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1 || (e.firstChild && e.firstChild.nodeType === 3 && e.getClientRects().length > 1)) bad.push('top bar words do not fit: ' + e.textContent.trim()); });
+  const lines = (e) => { const rg = document.createRange(); rg.selectNodeContents(e); return new Set(Array.from(rg.getClientRects()).map((x) => Math.round(x.top))).size; };
+  document.querySelectorAll('.shop-link,.header .get-app').forEach((e) => { if (lines(e) > 1) bad.push('top bar option on two lines: ' + e.textContent.trim()); });
+  return { sideways: document.documentElement.scrollWidth > W, bad: Array.from(new Set(bad)) };
 };
 
 (async () => {
@@ -94,54 +103,62 @@ const MEASURE = () => {
     process.exit(failed ? 1 : 0);
   }
   const problems = [];
-  let shopEverywhere = true;
   for (const w of WIDTHS) {
     const page = await browser.newPage({ viewport: { width: w, height: 780 } });
     page.on('pageerror', (e) => problems.push(w + ' px: page error ' + e.message));
     await page.goto(BASE + '/', { waitUntil: 'load' });
+    await page.evaluate(() => document.querySelectorAll('.reveal').forEach((e) => e.classList.add('visible')));
     await sleep(150);
     const closed = await page.evaluate(MEASURE);
     if (closed.sideways) problems.push(w + ' px: the page scrolls sideways');
     closed.bad.forEach((b) => problems.push(w + ' px: ' + b));
-    const phone = await page.evaluate(() => getComputedStyle(document.querySelector('.menu')).display !== 'none');
-    if (phone) {
-      await page.click('.menu');
-      const open = await page.evaluate(MEASURE);
-      if (open.sideways) problems.push(w + ' px, menu open: the page scrolls sideways');
-      open.bad.forEach((b) => problems.push(w + ' px, menu open: ' + b));
-      if (!open.options.includes('Shop')) shopEverywhere = false;
-    } else if (!closed.options.includes('Shop')) shopEverywhere = false;
-    // Every FAQ answer open: still nothing cut.
+    await page.click('.burger');
+    await sleep(450);
+    const open = await page.evaluate(MEASURE);
+    if (open.sideways) problems.push(w + ' px, menu open: the page scrolls sideways');
+    open.bad.forEach((b) => problems.push(w + ' px, menu open: ' + b));
+    await page.keyboard.press('Escape');
+    // The film credits open: still nothing cut.
     await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
-    const faq = await page.evaluate(MEASURE);
-    faq.bad.filter((b) => !/top bar/.test(b)).forEach((b) => problems.push(w + ' px, answers open: ' + b));
+    const credits = await page.evaluate(MEASURE);
+    credits.bad.filter((b) => !/top bar/.test(b)).forEach((b) => problems.push(w + ' px, credits open: ' + b));
     await page.close();
   }
-  ok(!problems.length, 'at ' + WIDTHS.length + ' widths from ' + WIDTHS[0] + ' to ' + WIDTHS[WIDTHS.length - 1] + ' px: nothing past the edge, nothing cut, no sideways scroll'
-    + (problems.length ? '\n     ' + problems.slice(0, 12).join('\n     ') : ''));
-  ok(shopEverywhere, 'Shop is on the top bar (or in its menu on a phone) at every width');
+  ok(!problems.length, 'at ' + WIDTHS.length + ' widths from ' + WIDTHS[0] + ' to ' + WIDTHS[WIDTHS.length - 1] + ' px: nothing past the edge, nothing cut, no sideways scroll, the top bar never overlaps'
+    + (problems.length ? '\n     ' + Array.from(new Set(problems)).slice(0, 14).join('\n     ') : ''));
 
-  // A phone: the menu opens, Shop is in it, and a tap goes to the shop.
+  // A phone: the menu opens with Shop in it, a tap goes to the shop, and Shop on the top bar does too.
   {
     const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
     await page.route('**/*', (route) => (route.request().url().startsWith(BASE) ? route.continue() : route.abort()));
     await page.goto(BASE + '/', { waitUntil: 'load' });
-    await page.click('.menu');
-    const expanded = await page.getAttribute('.menu', 'aria-expanded');
-    await page.click('.navlinks a[href="/shop"]');
+    await page.click('.burger');
+    const expanded = await page.getAttribute('.burger', 'aria-expanded');
+    await page.click('.menu a[href="/shop"]');
     await page.waitForURL(/\/shop$/, { timeout: 8000 }).catch(() => {});
     ok(expanded === 'true' && /\/shop$/.test(page.url()), 'on a phone: the menu opens and Shop goes to the shop');
     await page.goBack();
     await page.waitForLoadState('load');
-    await page.evaluate(() => document.querySelector('.card a[href="/shop"]').scrollIntoView());
-    await page.click('.card .text-link[href="/shop"]');
+    await page.click('.shop-link');
     await page.waitForURL(/\/shop$/, { timeout: 8000 }).catch(() => {});
-    ok(/\/shop$/.test(page.url()), '"Visit the shop" on its card goes to the shop');
-    await page.goto(BASE + '/shop', { waitUntil: 'domcontentloaded' });
-    const back = await page.evaluate(() => { return !!document.querySelector('a[href="/"]'); });
-    ok(back, 'the shop’s own top bar leads back to this page');
+    ok(/\/shop$/.test(page.url()), 'Shop on the top bar goes to the shop');
     await page.close();
   }
+
+  // The film plays by itself, silently, with its three chapters and Pause.
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(BASE + '/', { waitUntil: 'load' });
+    await page.waitForFunction(() => { const v = document.querySelector('.hero-video'); return v.readyState >= 2 && v.currentTime > 0.3; }, null, { timeout: 20000 }).catch(() => {});
+    const f = await page.evaluate(() => { const v = document.querySelector('.hero-video'); return { playing: !v.paused && v.currentTime > 0.3, muted: v.muted, w: v.videoWidth, d: Math.round(v.duration) }; });
+    await page.click('[data-slide="2"]'); await sleep(300);
+    const chapter = await page.evaluate(() => { const v = document.querySelector('.hero-video'); return v.currentTime >= 10.4 && document.querySelector('[data-slide="2"]').getAttribute('aria-pressed') === 'true'; });
+    await page.click('.pause'); await sleep(200);
+    const paused = await page.evaluate(() => document.querySelector('.hero-video').paused && document.querySelector('.pause').textContent === 'Play');
+    ok(f.playing && f.muted && f.w === 1920 && f.d === 18 && chapter && paused, 'the film plays by itself without sound (1920 wide, 18 s), the chapters jump and Pause stops it' + (f.playing && chapter && paused ? '' : ' ' + JSON.stringify({ f, chapter, paused })));
+    await page.close();
+  }
+
   // "Get the app" on a phone goes straight to that phone's store; on a computer, to the section with both.
   {
     const PLAY = 'https://play.google.com/store/apps/details?id=com.rrt.sos';
@@ -151,35 +168,19 @@ const MEASURE = () => {
       const page = await ctx.newPage();
       await page.goto(BASE + '/', { waitUntil: 'load' });
       const out = await page.evaluate(() => ({
-        get: Array.from(document.querySelectorAll('a')).filter((a) => a.textContent.trim() === 'Get the app').map((a) => a.getAttribute('href')),
-        stores: Array.from(document.querySelectorAll('.storelinks a')).filter((a) => a.getBoundingClientRect().width > 0).map((a) => a.textContent),
-        line: document.querySelector('#get-app p').textContent,
+        get: Array.from(document.querySelectorAll('a.get-app')).map((a) => a.getAttribute('href')),
+        stores: Array.from(document.querySelectorAll('.stores a')).map((a) => a.lastChild.textContent.trim()),
         sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
       }));
       await ctx.close();
       return out;
     };
     const android = await look('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36', { width: 412, height: 915 });
-    ok(android.get.length >= 2 && android.get.every((h) => h === PLAY) && android.stores.join() === 'Google Play' && !android.sideways,
-      'on an Android phone: every "Get the app" goes straight to Google Play, and only Google Play is offered' + (android.get.every((h) => h === PLAY) ? '' : ' ' + JSON.stringify(android)));
+    ok(android.get.length === 1 && android.get[0] === PLAY && !android.sideways, 'on an Android phone: Get the app goes straight to Google Play' + (android.get[0] === PLAY ? '' : ' ' + JSON.stringify(android)));
     const iphone = await look('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', { width: 390, height: 844 });
-    ok(iphone.get.length >= 2 && iphone.get.every((h) => h === APPLE) && iphone.stores.join() === 'App Store' && /App Store/.test(iphone.line),
-      'on an iPhone: every "Get the app" goes straight to the App Store, and only the App Store is offered' + (iphone.get.every((h) => h === APPLE) ? '' : ' ' + JSON.stringify(iphone)));
+    ok(iphone.get.length === 1 && iphone.get[0] === APPLE, 'on an iPhone: Get the app goes straight to the App Store' + (iphone.get[0] === APPLE ? '' : ' ' + JSON.stringify(iphone)));
     const mac = await look('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', { width: 1280, height: 800 });
-    ok(mac.get.every((h) => h === '#get-app') && mac.stores.join() === 'Google Play,App Store', 'on a computer: "Get the app" shows both stores');
-  }
-
-  // The phone on the page shows the real app screens, fetched only when it comes into view.
-  {
-    const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
-    await page.goto(BASE + '/', { waitUntil: 'load' });
-    const before = await page.getAttribute('.phone iframe', 'src');
-    await page.evaluate(() => document.querySelector('.phone').scrollIntoView());
-    await page.waitForFunction(() => document.querySelector('.phone iframe').classList.contains('ready'), null, { timeout: 40000 }).catch(() => {});
-    const after = await page.evaluate(() => { const f = document.querySelector('.phone iframe'); return { src: f.getAttribute('src'), ready: f.classList.contains('ready') }; });
-    if (before || after.src !== '/app-demo' || !after.ready) console.log('     before=' + before + ' after=' + JSON.stringify(after));
-    ok(!before && after.src === '/app-demo' && after.ready, 'the app preview loads only when the phone comes into view, fitted to its screen');
-    await page.close();
+    ok(mac.get[0] === '#get-app' && mac.stores.join() === 'Google Play,App Store', 'on a computer: Get the app goes to the section with both stores');
   }
   await browser.close();
   process.exit(failed ? 1 : 0);

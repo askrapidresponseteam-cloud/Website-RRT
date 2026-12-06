@@ -150,6 +150,11 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   buttonShown === 0 ? pass('no "Load more" button while scrolling') : fail('"Load more" shown ' + buttonShown + ' times');
   loadingShown > 0 ? pass('"Loading more" shown instead (' + loadingShown + ' looks)') : fail('no loading sign at the bottom');
 
+  async function openProduct(h) {
+    await page.evaluate((x) => document.querySelector('#grid a[href="' + x + '"]').click(), h);
+    await page.waitForFunction((x) => { const a = document.querySelector('dialog[open] .qa-more'); return a && a.getAttribute('href') === x; }, h, { timeout: 5000 });
+    await page.evaluate(() => document.querySelector('dialog[open] .qa-more').click());
+  }
   // Back from a product: the same list, at the same place.
   await page.evaluate(() => window.scrollTo(0, 2600));
   await page.waitForTimeout(300);
@@ -160,7 +165,9 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
     return { y, href: link.getAttribute('href'), n: document.querySelectorAll('#grid > :not(.skel-tile)').length };
   });
   calls.length = 0;
-  await page.evaluate((h) => document.querySelector('#grid a[href="' + h + '"]').click(), at.href); // a tap where it is (no scrolling to it first)
+  // A tap where it is (no scrolling to it first) opens "A closer look"; its "View full product
+  // details" goes to the product page.
+  await openProduct(at.href);
   await page.waitForURL('**' + at.href, { timeout: 10000 });
   await page.waitForTimeout(500);
   await page.goBack({ waitUntil: 'domcontentloaded' });
@@ -189,7 +196,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   await page.waitForTimeout(800);
   const mid = await page.evaluate(() => { const anchor = () => { const t = Array.prototype.find.call(document.querySelectorAll('#grid > :not(.skel-tile)'), (el) => el.getBoundingClientRect().bottom > 120); const a = t && t.querySelector('a[href^="/shop/p/"]'); return t ? { href: a ? a.getAttribute('href') : '', top: Math.round(t.getBoundingClientRect().top) } : null; }; return { y: window.scrollY, at: anchor(), n: document.querySelectorAll('#grid > :not(.skel-tile)').length,
     href: Array.prototype.find.call(document.querySelectorAll('#grid a[href^="/shop/p/"]'), (a) => a.getBoundingClientRect().top > 80).getAttribute('href') }; });
-  await page.evaluate((h) => document.querySelector('#grid a[href="' + h + '"]').click(), mid.href);
+  await openProduct(mid.href);
   await page.waitForURL('**' + mid.href, { timeout: 10000 });
   await page.goBack({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelectorAll('#grid > :not(.skel-tile)').length > 0, null, { timeout: 15000 });

@@ -173,13 +173,14 @@ async function openShop(browser, store, simple, query) {
 async function look(page) {
   lastLook = await page.evaluate(() => {
     const tiles = Array.prototype.filter.call(document.querySelectorAll('#grid > *'), (el) => !el.classList.contains('skel-tile'));
-    const bar = (id) => { const b = document.getElementById(id); return b && !b.hidden ? Array.prototype.map.call(b.querySelectorAll('a'), (a) => a.textContent.trim()) : null; };
+    const bar = (id) => { const b = document.getElementById(id); return b && !b.hidden && getComputedStyle(b).display !== 'none' ? Array.prototype.map.call(b.querySelectorAll('a'), (a) => a.textContent.trim()) : null; };
     return {
       tiles: tiles.map((t) => t.textContent.replace(/\s+/g, ' ').trim()),
       shelves: bar('shelfBar'), aisles: bar('aisleBar'), brands: bar('brandBar'),
       pressed: Array.prototype.map.call(document.querySelectorAll('.category[aria-pressed="true"]'), (a) => a.textContent.trim()),
       sorts: Array.prototype.map.call(document.querySelectorAll('#sort option'), (o) => o.value),
-      title: document.getElementById('pageTitle').textContent.trim(),
+      // The shop design ends a shelf's title with a full stop ("Pharmacy."); the name is the same.
+      title: document.getElementById('pageTitle').textContent.trim().replace(/\.$/, ''),
       state: document.getElementById('state').hidden ? '' : document.getElementById('state').textContent.trim()
     };
   });
@@ -208,9 +209,10 @@ async function look(page) {
     let { page } = await openShop(browser, st.id, false, '');
     let v = await look(page);
     check(v.sorts.join() === 'featured,newest,priceLow,priceHigh,discount', tag + ' current: every sort, highest discount too');
-    check(v.shelves && v.shelves[0] === 'All' && v.shelves.length > 4 && !v.shelves.includes('Dogs'), tag + ' current: the shelf row');
+    check(v.shelves && /^All/.test(v.shelves[0]) && v.shelves.length > 4 && !v.shelves.includes('Dogs'), tag + ' current: the shelf row');
     check(v.tiles.some((t) => /Sold out/i.test(t)), tag + ' current: sold-out products listed, marked sold out');
-    check(st.id === 'justdogs' || st.id === 'pawsandtails' || (v.brands && v.brands.length > 0), tag + ' current: brands as before');
+    // The shop design (Dec 2026) has no brand row: brands are found through the search.
+    check(!v.brands, tag + ' current: no brand row, as in the shop design');
     // In stock only: a switch beside the sort; sold out gone, kept on reload.
     const stock = async () => page.evaluate(() => ({ shown: !document.getElementById('stockBtn').hidden, on: document.getElementById('stockOnly').checked }));
     check((await stock()).shown && !(await stock()).on, tag + ' current: an "In stock only" switch, off');
@@ -232,7 +234,8 @@ async function look(page) {
       document.querySelectorAll('#grid > :not(.skel-tile)').length >= 40, null, { timeout: 15000 });
     await page.waitForTimeout(300);
     v = await look(page);
-    const offs = v.tiles.map((t) => (/Sold out/i.test(t) ? -1 : Number((/(\d+)% off/.exec(t) || [0, 0])[1])));
+    // A card shows the price and, struck through, the old price (the shop design has no "% off").
+    const offs = v.tiles.map((t) => { if (/Sold out/i.test(t)) return -1; const m = (t.match(/\u20b9\s?[\d,]+(?:\.\d+)?/g) || []).map((x) => Number(x.replace(/[^\d.]/g, ''))); return m.length >= 2 && m[1] > m[0] ? Math.round((m[1] - m[0]) * 100 / m[1]) : 0; });
     check(v.tiles.length === 48, tag + ' discount: the whole listing read (' + v.tiles.length + ' of 48)');
     check(offs[0] === 75, tag + ' discount: the biggest discount first, from the second page (' + offs.slice(0, 6).join(',') + ')');
     check(offs.every((x, i) => i === 0 || x <= offs[i - 1]), tag + ' discount: biggest first, sold out last');
@@ -241,7 +244,10 @@ async function look(page) {
     await page.evaluate(() => window.scrollTo(0, 900));
     await page.waitForTimeout(200);
     const was = await page.evaluate(() => ({ y: window.scrollY, first: document.querySelector('#grid > :not(.skel-tile)').textContent }));
+    // A card opens "A closer look"; its "View full product details" goes to the product page.
     await page.evaluate(() => document.querySelector('#grid a[href^="/shop/p/"]').click());
+    await page.waitForFunction(() => { const a = document.querySelector('dialog[open] .qa-more'); return a && /^\/shop\/p\//.test(a.getAttribute('href')); }, null, { timeout: 5000 });
+    await page.evaluate(() => document.querySelector('dialog[open] .qa-more').click());
     await page.waitForURL('**/shop/p/**', { timeout: 10000 });
     await page.goBack({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.querySelectorAll('#grid > :not(.skel-tile)').length > 0, null, { timeout: 15000 });

@@ -128,8 +128,9 @@ async function longest(page, run, settleMs) {
     }));
     judge(bag.max <= 300, 'adding to the bag on the long page: longest block ' + bag.max + ' ms',
       'adding to the bag freezes the long page for ' + bag.max + ' ms');
-    const stepper = await page.evaluate(() => document.querySelectorAll('#grid .step').length);
-    judge(stepper === 1, 'the tile added shows its stepper, the others are untouched', stepper + ' tiles show a stepper after one add');
+    // The shop design's + stays a +; the tile whose product is in the bag is marked, the others untouched.
+    const marked = await page.evaluate(() => document.querySelectorAll('#grid .add.in').length);
+    judge(marked === 1, 'the tile added is marked as in the bag, the others are untouched', marked + ' tiles are marked after one add');
 
     // Another tab writes something of the shop's that is not the bag: nothing is redrawn.
     const other = await longest(page, () => page.evaluate(() => {

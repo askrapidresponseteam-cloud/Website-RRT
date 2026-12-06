@@ -262,7 +262,10 @@ async function show(page) {
     v = await look(page);
     check(v.chips.some((c) => /^Drools/.test(c)) && v.tiles.every((t) => /Dog thing/.test(t)), tag + ' filters: kept on reload');
     // Back from a product: the choices and the list as they were.
+    // A card opens "A closer look"; its "View full product details" goes to the product page.
     await page.evaluate(() => document.querySelector('#grid a[href^="/shop/p/"]').click());
+    await page.waitForFunction(() => { const a = document.querySelector('dialog[open] .qa-more'); return a && /^\/shop\/p\//.test(a.getAttribute('href')); }, null, { timeout: 5000 });
+    await page.evaluate(() => document.querySelector('dialog[open] .qa-more').click());
     await page.waitForURL('**/shop/p/**', { timeout: 10000 });
     await page.goBack({ waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(900);

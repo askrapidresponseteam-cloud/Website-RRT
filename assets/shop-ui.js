@@ -18,48 +18,43 @@
 
   function money(p) { return S.money(p); }
 
-  /** One product tile. Same information as the app's tile: image, flags
-   *  (sale %, sold out, Rx), brand, name, "from" price and a
-   *  strikethrough only where it is honest. */
+  function icon(n) { return '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+
+  /** One product card, as the "Rapid Response Shop" design draws it: the photo on a paper
+   *  plate with the heart in its corner, the brand, the name, one line under it (the kind of
+   *  product, "more sizes" when it comes in several, sold out), the price with the old price
+   *  struck through only where it is honest, and the square + that adds it. The photo and
+   *  the name open "A closer look" (a click with Ctrl, Cmd or the middle button still opens
+   *  the product page in a new tab). */
   function tile(p, opts) {
     opts = opts || {};
     registry[p.id] = p;
     var cheapest = p.cheapestVariant;
+    var href = '/shop/p/' + encodeURIComponent(p.handle);
     var img = p.imageUrl
-      ? '<img src="' + esc(S.sizedImage(p.imageUrl, 480)) + '" alt="" loading="lazy">'
-      : '<div class="no-shot" aria-hidden="true"></div>';
-
-    var flags = '', off = 0;
-    if (!p.available) flags += '<span class="flag oos-flag">Sold out</span>';
-    else if (cheapest.compareAtPaise && cheapest.compareAtPaise > cheapest.pricePaise) {
-      off = Math.round(((cheapest.compareAtPaise - cheapest.pricePaise) * 100) / cheapest.compareAtPaise);
-      if (off > 0) flags += '<span class="flag">' + off + '% off</span>';
+      ? '<img src="' + esc(S.sizedImage(p.imageUrl, 480)) + '" alt="' + esc(p.title) + '" width="800" height="800" loading="lazy">'
+      : '<span class="no-shot" aria-hidden="true"></span>';
+    var line = [];
+    if (!p.available) line.push('Sold out');
+    else {
+      if (p.isRx) line.push('Prescription');
+      if (p.productType) line.push(p.productType);
+      if (p.priceVaries) line.push('more sizes');
+      if (p.isVeg && !p.isRx) line.push('Veg');
     }
-    if (p.isRx) flags += '<span class="flag rx-flag">Rx</span>';
-    if (p.isVeg) flags += '<span class="flag veg-flag">Veg</span>';
-
-    var meta;
-    if (!p.available) {
-      meta = '<span class="oos">Out of stock</span>';
-    } else {
-      meta = (p.priceVaries ? 'From ' : '') + money(cheapest.pricePaise) +
-        (cheapest.compareAtPaise
-          ? ' <span class="was">' + money(cheapest.compareAtPaise) + '</span>' : '') +
-        (off > 0 ? ' <span class="off">' + off + '% off</span>' : '');
-    }
-
+    var was = cheapest.compareAtPaise && cheapest.compareAtPaise > cheapest.pricePaise
+      ? '<del>' + money(cheapest.compareAtPaise) + '</del>' : '';
     return '<article class="product" data-id="' + p.id + '">' +
-      '<a href="/shop/p/' + encodeURIComponent(p.handle) + '">' +
-      '<div class="product-image">' + img + flags + '</div>' +
-      '<div class="product-info">' +
-      (p.brand ? '<div class="product-brand">' + esc(p.brand) + '</div>' : '') +
-      '<h3 class="product-name">' + esc(p.title) + '</h3>' +
-      '<div class="product-meta">' + meta + '</div>' +
-      '</div></a>' +
-      '<button type="button" class="p-heart" data-heart="' + p.id + '" ' +
-      'aria-pressed="' + (savedNow(p.id) ? 'true' : 'false') + '" aria-label="Save for later">&#9825;</button>' +
-      (opts.noAdd ? '' : '<div class="p-act" data-act="' + p.id + '" data-sig="' + bagSig(p) + '">' + actionHtml(p) + '</div>') +
-      '</article>';
+      '<div class="product-picture"><a class="product-open" href="' + href + '" data-look="' + p.id + '" aria-label="View ' + esc(p.title) + '">' + img + '</a>' +
+      '<button type="button" class="save" data-heart="' + p.id + '" aria-pressed="' + (savedNow(p.id) ? 'true' : 'false') + '" ' +
+      'aria-label="Save ' + esc(p.title) + '">' + icon('heart') + '</button></div>' +
+      (p.brand ? '<p class="product-brand">' + esc(p.brand) + '</p>' : '') +
+      '<h3><a class="product-open" href="' + href + '" data-look="' + p.id + '">' + esc(p.title) + '</a></h3>' +
+      '<p class="variant">' + esc(line.join(' · ')) + '</p>' +
+      '<div class="product-bottom"><p class="price">' + (p.priceVaries && p.available ? '<span class="from">From </span>' : '') +
+      money(cheapest.pricePaise) + was + '</p>' +
+      (opts.noAdd ? '' : '<span class="p-act" data-act="' + p.id + '" data-sig="' + bagSig(p) + '">' + actionHtml(p) + '</span>') +
+      '</div></article>';
   }
 
   /** The buy row: ADD, a stepper once the one variant is in the bag, or
@@ -91,18 +86,10 @@
 
   function actionHtml(p) {
     var lines = bagNow().by[p.id] || [];
-    if (lines.length === 1) {
-      return '<div class="step" data-vid="' + lines[0].variantId + '">' +
-        '<button type="button" data-step="-1" aria-label="One less">\u2212</button>' +
-        '<span>' + lines[0].qty + ' in bag</span>' +
-        '<button type="button" data-step="1" aria-label="One more">+</button></div>';
-    }
-    if (lines.length > 1) {
-      var n = lines.reduce(function (a, l) { return a + l.qty; }, 0);
-      return '<a class="in-bag" href="/shop/cart">' + n + ' in bag</a>';
-    }
-    return '<button type="button" class="add" data-add="' + p.id + '"' +
-      (p.available ? '' : ' aria-disabled="true"') + '>' + (p.available ? 'Add' : 'Sold out') + '</button>';
+    var n = lines.reduce(function (a, l) { return a + l.qty; }, 0);
+    if (!p.available) return '<button type="button" class="add" data-add="' + p.id + '" disabled aria-label="' + esc(p.title) + ' is sold out">' + icon('plus') + '</button>';
+    return '<button type="button" class="add' + (n ? ' in' : '') + '" data-add="' + p.id + '" aria-label="' +
+      (n ? n + ' in your bag. Add one more ' : 'Add ') + esc(p.title) + (n ? '' : ' to bag') + '">' + icon('plus') + '</button>';
   }
 
   function repaintActions(root) {
@@ -122,6 +109,30 @@
    *  choose, opens the quick-add picker right over the grid. */
   function bindTiles(container, onChange) {
     container.addEventListener('click', function (e) {
+      // The photo or the name: "A closer look" over the page. Ctrl, Cmd, Shift or the
+      // middle button keep the link's own behaviour (the product page in a new tab).
+      var look = e.target.closest ? e.target.closest('[data-look]') : null;
+      if (look && !e.defaultPrevented && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+        var lp = registry[parseInt(look.getAttribute('data-look'), 10)];
+        if (lp && typeof global.HTMLDialogElement === 'function') {
+          e.preventDefault();
+          if (look.getAttribute('aria-busy') === 'true') return;
+          // Open at once with what the card knows; the sizes fill in when the store answers.
+          if (!openLookLoading(lp, look)) { global.location.href = look.getAttribute('href'); return; }
+          look.setAttribute('aria-busy', 'true');
+          var asked = lp.handle;
+          S.product(lp.handle).then(function (live) {
+            look.removeAttribute('aria-busy');
+            if (!qa || !qa.dlg.open || qa.loading !== asked) return;   // closed, or another product opened meanwhile
+            if (!live) { lookFailed('The seller no longer lists this.'); return; }
+            openQuickAdd(live, look, onChange);
+          }).catch(function () {
+            look.removeAttribute('aria-busy');
+            if (qa && qa.dlg.open && qa.loading === asked) lookFailed('The store is slow to answer right now.');
+          });
+          return;
+        }
+      }
       var heart = e.target.closest ? e.target.closest('[data-heart]') : null;
       if (heart) {
         e.preventDefault();
@@ -156,6 +167,9 @@
         // product before anything can go in the cart.
         S.product(tp.handle).then(function (live) {
           add.removeAttribute('aria-busy');
+          // Something else was opened while the store answered (the bag, the menu, another
+          // product): nothing pops up over it. The + can simply be pressed again.
+          if (document.querySelector('dialog[open]')) return;
           if (!live) { toast('The seller no longer lists this'); return; }
           if (!live.available) { toast('Out of stock'); return; }
           var why = vegBlock(live);
@@ -163,14 +177,15 @@
           // A size or flavour to choose: pick it right here, on top of the
           // grid, instead of leaving the page. The product page stays one
           // tap away inside the picker.
-          if (live.optionCount > 0 || live.hasChoices) {
+          // One size only: straight into the bag, nothing to choose.
+          if (live.hasChoices) {
             if (!openQuickAdd(live, add, onChange)) {
               global.location.href = '/shop/p/' + encodeURIComponent(live.handle);
             }
             return;
           }
           S.add(live, live.defaultVariant, 1);
-          toast('Added to bag');
+          toast(live.title + ' added to your bag');
           if (onChange) onChange('cart', live, true);
         }).catch(function (err) {
           add.removeAttribute('aria-busy');
@@ -201,27 +216,24 @@
     if (qa) return qa;
     if (typeof global.HTMLDialogElement !== 'function') return null;
     var dlg = document.createElement('dialog');
-    dlg.className = 'qa';
+    dlg.className = 'product-dialog';
     dlg.setAttribute('aria-labelledby', 'qaTitle');
     dlg.innerHTML =
-      '<div class="qa-in">' +
-        '<div class="qa-head">' +
-          '<div class="qa-shot"><img alt=""></div>' +
-          '<div class="qa-id">' +
-            '<div class="qa-brand"></div>' +
-            '<h2 class="qa-title" id="qaTitle"></h2>' +
-            '<div class="qa-price product-meta"></div>' +
-          '</div>' +
-          '<button type="button" class="qa-x" aria-label="Close">' +
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" fill="none"/></svg>' +
-          '</button>' +
-        '</div>' +
-        '<div class="qa-tags"></div>' +
-        '<div class="qa-opts"></div>' +
-        '<p class="qa-status" aria-live="polite"></p>' +
-        '<div class="qa-foot">' +
-          '<button type="button" class="btn-solid qa-add" disabled>Add to bag</button>' +
-          '<a class="qa-more" href="#">View full details</a>' +
+      '<div class="dialog-head"><span class="eyebrow">A closer look</span>' +
+        '<button type="button" class="close qa-x" aria-label="Close product details">' + icon('close') + '</button></div>' +
+      '<div class="detail">' +
+        '<div class="detail-photo qa-shot"><img alt=""></div>' +
+        '<div class="detail-copy">' +
+          '<p class="eyebrow qa-brand"></p>' +
+          '<h3 class="qa-title" id="qaTitle"></h3>' +
+          '<p class="detail-price qa-price"></p>' +
+          '<div class="qa-tags"></div>' +
+          '<div class="qa-opts"></div>' +
+          '<button type="button" class="primary qa-add" disabled>Add to bag</button>' +
+          '<p class="qa-status" aria-live="polite"></p>' +
+          '<p class="note">Sold and delivered by <span class="rr-store">' + esc(storeName()) + '</span>. ' +
+            'The full product information and current availability are on the product page.</p>' +
+          '<a class="seller-link qa-more" href="#">View full product details <svg aria-hidden="true" style="width:12px;height:12px;vertical-align:middle;transform:rotate(-45deg);margin-left:4px"><use href="#i-arrow"/></svg></a>' +
         '</div>' +
       '</div>';
     document.body.appendChild(dlg);
@@ -236,23 +248,55 @@
       status: dlg.querySelector('.qa-status'),
       add: dlg.querySelector('.qa-add'),
       more: dlg.querySelector('.qa-more'),
-      product: null, sel: [], actId: null, onChange: null
+      product: null, sel: [], actId: null, onChange: null, opener: null
     };
 
     dlg.querySelector('.qa-x').addEventListener('click', function () { dlg.close(); });
-    // A click on the backdrop lands on the <dialog> itself (the panel is .qa-in).
-    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    // A click on the backdrop lands on the <dialog> itself.
+    dlg.addEventListener('click', function (e) { if (e.target === dlg && outside(dlg, e)) dlg.close(); });
     dlg.addEventListener('close', qaClosed);
-    qa.opts.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('button[data-v]') : null;
-      if (!b) return;
-      qaChoose(parseInt(b.parentElement.getAttribute('data-opt'), 10), b.getAttribute('data-v'));
+    qa.opts.addEventListener('change', function (e) {
+      var sel = e.target.closest ? e.target.closest('select[data-opt]') : null;
+      if (!sel || !sel.value) return;
+      qaChoose(parseInt(sel.getAttribute('data-opt'), 10), sel.value);
     });
     qa.add.addEventListener('click', qaAdd);
     return qa;
   }
+  /** "A closer look" opened straight away from a card, before the store has sent the sizes. */
+  function openLookLoading(p, opener) {
+    var q = qaEls();
+    if (!q || !q.dlg.showModal) return false;
+    document.querySelectorAll('dialog[open]').forEach(function (x) { if (x !== q.dlg) x.close(); });
+    q.product = null; q.loading = p.handle; q.opener = opener || null; q.actId = p.id;
+    q.brand.textContent = p.brand || ''; q.brand.hidden = !p.brand;
+    q.title.textContent = p.title;
+    q.price.innerHTML = (p.priceVaries ? 'From ' : '') + esc(S.money(p.cheapestVariant.pricePaise));
+    if (p.imageUrl) { q.img.src = S.sizedImage(p.imageUrl, 640); q.img.alt = p.title; q.img.hidden = false; } else q.img.hidden = true;
+    q.tags.innerHTML = ''; q.tags.hidden = true;
+    q.opts.innerHTML = '';
+    q.status.className = 'qa-status'; q.status.textContent = '';
+    q.add.disabled = true; q.add.textContent = 'Loading sizes\u2026';
+    q.more.href = '/shop/p/' + encodeURIComponent(p.handle);
+    document.documentElement.classList.add('qa-open');
+    if (!q.dlg.open) q.dlg.showModal();
+    q.dlg.querySelector('.qa-x').focus();
+    return true;
+  }
+  function lookFailed(why) {
+    qa.add.disabled = true; qa.add.textContent = 'Not available here';
+    qa.status.className = 'qa-status bad';
+    qa.status.textContent = why + ' The full product page has every detail.';
+  }
+  /** A click that landed on a modal's backdrop, not on the panel. */
+  function outside(d, e) {
+    var r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  }
+  function storeName() { return (S.vendor && S.vendor.displayName) || 'the partner store'; }
 
   /* Selection helpers. [sel] holds one value per option, null = not chosen. */
+  /* (qa.loading: the handle "A closer look" is waiting for, while it waits.) */
   function qaFits(v, sel, skip) {
     for (var j = 0; j < sel.length; j++) {
       if (j === skip || sel[j] == null) continue;
@@ -304,25 +348,39 @@
     }
     qaAutofill(p, qa.sel);
     qaPaint();
-    // Keep focus on the chip that was pressed (the chips are redrawn).
-    var again = qa.opts.querySelector('[data-opt="' + oi + '"] button[aria-pressed="true"]');
+    // Keep focus on the list that was used (the lists are redrawn).
+    var again = qa.opts.querySelector('select[data-opt="' + oi + '"]');
     if (again) again.focus();
   }
 
+  function qaLabel(oi) {
+    var n = qaOptionName(oi), p = qa.product;
+    if (p.optionCount === 1 && /size|weight|pack|quantity|title|variant/i.test(n)) return 'Choose a size or pack';
+    return 'Choose a ' + n.toLowerCase();
+  }
+  /** What one value of choice [oi] costs, given the other choices made (for the list). */
+  function qaValuePrice(oi, val) {
+    var p = qa.product, best = null;
+    p.variants.forEach(function (v) {
+      if (v.optionValues[oi] !== val || !qaFits(v, qa.sel, oi)) return;
+      if (!best || (v.available && !best.available) || (v.available === best.available && v.pricePaise < best.pricePaise)) best = v;
+    });
+    return best;
+  }
   function qaPaint() {
     var p = qa.product, v = qaVariant();
     var html = '';
     for (var oi = 0; oi < p.optionCount; oi++) {
       var sellable = qaSellable(p, oi, qa.sel);
-      html += '<div class="qa-opt"><h3>' + esc(qaOptionName(oi)) +
-        (qa.sel[oi] != null ? ': <b>' + esc(qa.sel[oi]) + '</b>' : '') + '</h3>' +
-        '<div class="opt-vals" role="group" aria-label="' + esc(qaOptionName(oi)) + '" data-opt="' + oi + '">' +
+      var id = 'qaOpt' + oi;
+      html += '<label for="' + id + '">' + esc(qaLabel(oi)) + '</label>' +
+        '<select id="' + id + '" class="variant-select" data-opt="' + oi + '">' +
+        (qa.sel[oi] == null ? '<option value="" selected disabled>Select…</option>' : '') +
         p.valuesForOption(oi).map(function (val) {
-          var on = qa.sel[oi] === val;
-          var gone = sellable.indexOf(val) === -1;
-          return '<button type="button" data-v="' + esc(val) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
-            (gone ? ' class="gone" aria-label="' + esc(val) + ', out of stock"' : '') + '>' + esc(val) + '</button>';
-        }).join('') + '</div></div>';
+          var gone = sellable.indexOf(val) === -1, pv = qaValuePrice(oi, val);
+          return '<option value="' + esc(val) + '"' + (qa.sel[oi] === val ? ' selected' : '') + (gone ? ' disabled' : '') + '>' +
+            esc(val) + (pv ? ' - ' + esc(S.money(pv.pricePaise)) : '') + (gone ? ' · Sold out' : '') + '</option>';
+        }).join('') + '</select>';
     }
     qa.opts.innerHTML = html;
 
@@ -331,10 +389,9 @@
     var off = shown.compareAtPaise && shown.compareAtPaise > shown.pricePaise
       ? Math.round(((shown.compareAtPaise - shown.pricePaise) * 100) / shown.compareAtPaise) : 0;
     qa.price.innerHTML = (!v && p.priceVaries ? 'From ' : '') + esc(S.money(shown.pricePaise)) +
-      (shown.compareAtPaise && off > 0 ? ' <span class="was">' + esc(S.money(shown.compareAtPaise)) + '</span>' +
-        ' <span class="off">' + off + '% off</span>' : '');
+      (shown.compareAtPaise && off > 0 ? ' <del>' + esc(S.money(shown.compareAtPaise)) + '</del>' : '');
     var img = (v && v.imageUrl) || p.imageUrl;
-    if (img) { qa.img.src = S.sizedImage(img, 240); qa.img.hidden = false; } else { qa.img.hidden = true; }
+    if (img) { qa.img.src = S.sizedImage(img, 640); qa.img.alt = p.title; qa.img.hidden = false; } else { qa.img.hidden = true; }
 
     var btn = qa.add, st = qa.status;
     st.className = 'qa-status';
@@ -342,7 +399,7 @@
       var missing = [];
       for (var i = 0; i < qa.sel.length; i++) if (qa.sel[i] == null) missing.push(qaOptionName(i).toLowerCase());
       btn.disabled = true;
-      btn.textContent = missing.length ? 'Select ' + missing.join(' and ') : 'Not available';
+      btn.textContent = missing.length ? 'Choose a ' + missing.join(' and ') : 'Not available';
       st.textContent = missing.length ? '' : 'The seller does not make this combination.';
       return;
     }
@@ -359,7 +416,7 @@
       return;
     }
     btn.disabled = false;
-    btn.textContent = (line ? 'Add another' : 'Add to bag') + ' · ' + S.money(v.pricePaise);
+    btn.innerHTML = (line ? 'Add another' : 'Add to bag') + ' ' + icon('plus');
     st.textContent = line ? line.qty + ' already in your bag' :
       (v.maxQty ? 'In stock · max ' + v.maxQty + ' per order' : 'In stock');
   }
@@ -373,10 +430,9 @@
     S.add(p, v, 1);
     var after = qaLine(v);
     var label = v.title && v.title.trim().toLowerCase() !== 'default title' ? ' · ' + v.title : '';
-    toast((before ? 'Added another' : 'Added to bag') + label + (after && after.qty > 1 ? ' (' + after.qty + ' in bag)' : ''));
-    var cb = qa.onChange;
-    qa.dlg.close();
-    if (cb) cb('cart', p, true);
+    toast(p.title + label + (before ? ': one more added' : ' added to your bag') + (after && after.qty > 1 ? ' (' + after.qty + ' in bag)' : ''));
+    if (qa.onChange) qa.onChange('cart', p, true);
+    qaPaint();
   }
 
   function qaClosed() {
@@ -385,17 +441,21 @@
     qa.product = null; qa.onChange = null;
     // The tile's ADD may have become a stepper meanwhile: focus whatever
     // stands in its place, so keyboard users land where they left.
+    var opener = qa.opener; qa.opener = null; qa.loading = null;
     var act = id != null ? document.querySelector('[data-act="' + id + '"]') : null;
-    var target = act ? act.querySelector('button, a') : null;
+    var target = opener && document.contains(opener) ? opener : act ? act.querySelector('button, a') : null;
     if (target) target.focus();
   }
 
   function openQuickAdd(p, opener, onChange) {
     var q = qaEls();
     if (!q || !q.dlg.showModal) return false;
+    document.querySelectorAll('dialog[open]').forEach(function (x) { if (x !== q.dlg) x.close(); });
     q.product = p;
+    q.loading = null;
     q.onChange = onChange || null;
     q.actId = p.id;
+    q.opener = opener || null;
     q.sel = [];
     for (var i = 0; i < p.optionCount; i++) q.sel.push(null);
     qaAutofill(p, q.sel);
@@ -405,7 +465,7 @@
     q.title.textContent = p.title;
     q.img.alt = '';
     var tags = '';
-    if (p.isRx) tags += '<span class="tag">Prescription · the seller runs the process</span>';
+    if (p.isRx) tags += '<span class="tag">Prescription \u00b7 the seller runs the process</span>';
     if (p.isVeg) tags += '<span class="tag veg">Vegetarian</span>';
     q.tags.innerHTML = tags;
     q.tags.hidden = !tags;
@@ -413,13 +473,16 @@
     qaPaint();
 
     document.documentElement.classList.add('qa-open');
-    q.dlg.showModal();
+    var already = q.dlg.open;
+    if (!already) q.dlg.showModal();
+    q.status.className = q.status.className.replace(' bad', '');
     // Start on the first choice still to make, else on Add to bag.
     var first = null;
     for (var oi = 0; oi < q.sel.length && !first; oi++) {
-      if (q.sel[oi] == null) first = q.opts.querySelector('[data-opt="' + oi + '"] button:not(.gone)');
+      if (q.sel[oi] == null) first = q.opts.querySelector('select[data-opt="' + oi + '"]');
     }
-    (first || (q.add.disabled ? q.dlg.querySelector('.qa-x') : q.add)).focus();
+    // Opened from a card it already has focus (on its close button); keep it there unless a choice waits.
+    if (!already || first) (first || (q.add.disabled ? q.dlg.querySelector('.qa-x') : q.add)).focus();
     return true;
   }
 
@@ -544,21 +607,26 @@
 
   function bindHeader() {
     var badge = document.getElementById('bagCount');
+    var dark = document.body.classList.contains('rr-dark');
     function paint(state) {
       if (!badge) return;
       var n = state ? state.count : S.cart().count;
       badge.textContent = n > 99 ? '99+' : String(n);
-      badge.hidden = n === 0;
+      // The design shows the count always, 0 included.
+      badge.hidden = !dark && n === 0;
+      var bb = document.getElementById('bag-button');
+      if (bb) bb.setAttribute('aria-label', 'Open bag, ' + n + (n === 1 ? ' item' : ' items'));
     }
     paint();
-    global.addEventListener('rrt:cart', function (e) { forgetNow(); paint(e.detail); repaintActions(); paintBagBar(e.detail); });
+    if (dark) bindDark();
+    global.addEventListener('rrt:cart', function (e) { forgetNow(); paint(e.detail); repaintActions(); paintBagBar(e.detail); paintBag(); });
     global.addEventListener('rrt:saved', forgetNow);
     // Another tab changed the bag (or cleared the storage): show it here too. Anything else
     // the shop keeps (settings, coupons, visit times) is not a reason to redraw the page.
     global.addEventListener('storage', function (e) {
       if (e.key != null && e.key.indexOf('rrt_store_cart') !== 0 && e.key.indexOf('rrt_store_saved') !== 0) return;
       forgetNow();
-      var st = S.cart(); paint(st); repaintActions(); paintBagBar(st);
+      var st = S.cart(); paint(st); repaintActions(); paintBagBar(st); paintBag();
     });
     bindBagBar();
     warmFonts();
@@ -594,7 +662,8 @@
    *  Not shown on the bag page itself. */
   var bagbar = null;
   function bindBagBar() {
-    if (bagbar || document.body.getAttribute('data-page') === 'cart') return;
+    // The shop design has no bottom bar: the Bag in the top bar opens the bag.
+    if (bagbar || document.body.getAttribute('data-page') === 'cart' || document.body.classList.contains('rr-dark')) return;
     bagbar = document.createElement('div');
     bagbar.className = 'bagbar';
     bagbar.setAttribute('role', 'region');
@@ -617,14 +686,155 @@
     }
   }
 
-  var toastTimer = null;
+  var toastTimer = null, toastGone = null;
   function toast(message) {
     var el = document.getElementById('toast');
     if (!el) return;
     el.textContent = message;
+    clearTimeout(toastTimer); clearTimeout(toastGone);
+    // An open dialog (the bag, "A closer look") sits above the page and blurs it: the
+    // message goes inside it, so it shows on top; back on the page afterwards.
+    var host = document.querySelector('dialog[open]') || document.body;
+    if (el.parentNode !== host) host.appendChild(el);
     el.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.hidden = true; }, 2600);
+    // In the shop design it fades and rises in, then out (assets/rr-shop-dark.css).
+    void el.offsetWidth;
+    el.classList.add('visible');
+    toastTimer = setTimeout(function () {
+      el.classList.remove('visible');
+      toastGone = setTimeout(function () { el.hidden = true; }, 260);
+    }, 2600);
+  }
+
+  /* ------------------------------------------------ the shop design's dialogs */
+  /* The menu (from the left), the bag (from the right) and "A closer look" are <dialog>s,
+   * as the "Rapid Response Shop" design has them: Esc and the backdrop close them, focus
+   * stays inside, and the page behind does not scroll. The bag shows what is in it now,
+   * lets you change amounts or remove a line, and its button goes on to the bag page,
+   * where delivery details, the best coupon and the seller's secure checkout are. */
+  var darkBound = false, bagDlg = null;
+  function showDialog(d) {
+    document.querySelectorAll('dialog[open]').forEach(function (x) { if (x !== d) x.close(); });
+    if (!d.open) d.showModal();
+    document.documentElement.classList.add('dlg-open');
+  }
+  function wireDialog(d) {
+    d.addEventListener('click', function (e) {
+      if (e.target === d && outside(d, e)) d.close();
+      var c = e.target.closest ? e.target.closest('[data-close]') : null;
+      if (c) d.close();
+    });
+    d.addEventListener('close', function () {
+      if (!document.querySelector('dialog[open]')) document.documentElement.classList.remove('dlg-open');
+    });
+  }
+  function getAppHref() {
+    var ua = global.navigator.userAgent || '';
+    var ios = /iPhone|iPad|iPod/i.test(ua) || (global.navigator.platform === 'MacIntel' && global.navigator.maxTouchPoints > 1);
+    return /Android/i.test(ua) ? 'https://play.google.com/store/apps/details?id=com.rrt.sos'
+      : ios ? 'https://apps.apple.com/in/app/rapid-response/id6758672498' : '/#get-app';
+  }
+  function bindDark() {
+    if (darkBound) return;
+    darkBound = true;
+    var page = document.body.getAttribute('data-page') || '';
+    // The seller's name wherever the page says who sells (it follows the admin's store switch).
+    var name = storeName();
+    document.querySelectorAll('.rr-store').forEach(function (el) {
+      el.textContent = /^[A-Z]/.test(el.textContent) ? name.charAt(0).toUpperCase() + name.slice(1) : name;
+    });
+    // The breadcrumb on a product page ends with the product's name, once it has loaded.
+    var here = document.getElementById('crumbHere');
+    if (here && page === 'product') {
+      var t = document.querySelector('title');
+      var put = function () { var n = document.title.split(' \u00b7 ')[0].trim(); if (n && !/^The RRT Shop/.test(n)) here.textContent = n; };
+      put();
+      if (t && global.MutationObserver) new global.MutationObserver(put).observe(t, { childList: true, characterData: true, subtree: true });
+    }
+    // Back to this page from the browser's memory (Back from a product page opened from
+    // "A closer look"): the page as it was, without the panel still open over it.
+    global.addEventListener('pageshow', function (e) {
+      if (e.persisted) document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
+    });
+    // A narrow phone: a shorter hint, so the search box never shows half a word.
+    if (global.innerWidth < 360) document.querySelectorAll('.search.find input').forEach(function (i) { i.placeholder = 'Search food, brands\u2026'; });
+    var sup = S.vendor && S.vendor.support;
+    document.querySelectorAll('a.rr-support').forEach(function (a) {
+      if (sup && sup.email) a.href = 'mailto:' + sup.email;
+      else if (sup && sup.phone) a.href = 'tel:' + sup.phone;
+    });
+
+    var menu = document.createElement('dialog');
+    menu.id = 'menu-dialog'; menu.className = 'menu-dialog'; menu.setAttribute('aria-labelledby', 'menu-title');
+    menu.innerHTML = '<div class="dialog-head"><h2 id="menu-title">Rapid Response</h2>' +
+      '<button type="button" class="close" data-close aria-label="Close navigation">' + icon('close') + '</button></div>' +
+      '<nav class="menu-links" aria-label="Main navigation"><a href="/">Home</a>' +
+      '<a href="/shop"' + (page === 'shop' ? ' aria-current="page"' : '') + ' id="menu-shop">The shop</a>' +
+      '<a href="/talk-to-a-vet">Talk to a vet</a><a href="' + getAppHref() + '">Get the app</a></nav>' +
+      '<p class="menu-note">Good humans. Greater together.</p>';
+    document.body.appendChild(menu);
+    wireDialog(menu);
+    menu.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) menu.close(); });
+    var mb = document.querySelector('.menu-button');
+    if (mb) mb.addEventListener('click', function () { showDialog(menu); });
+
+    bagDlg = document.createElement('dialog');
+    bagDlg.id = 'bag-dialog'; bagDlg.className = 'bag-dialog'; bagDlg.setAttribute('aria-labelledby', 'bag-title');
+    bagDlg.innerHTML = '<div class="dialog-head"><h2 id="bag-title">Your bag.</h2>' +
+      '<button type="button" class="close" data-close aria-label="Close bag">' + icon('close') + '</button></div>' +
+      '<div id="bag-items" class="bag-items"></div>' +
+      '<div id="bag-footer" class="bag-footer" hidden><div class="subtotal"><span>Estimated total</span><strong id="subtotal"></strong></div>' +
+      '<p>You\u2019ll complete your order with ' + esc(name) + '. Final prices, availability and delivery are confirmed there.</p>' +
+      '<a id="checkout-go" class="primary" href="/shop/cart?go=1">Continue to ' + esc(name) + ' ' + icon('arrow') + '</a></div>';
+    document.body.appendChild(bagDlg);
+    wireDialog(bagDlg);
+    bagDlg.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      if (b.hasAttribute('data-qty')) {
+        var vid = parseInt(b.getAttribute('data-qty'), 10);
+        var line = S.cart().lines.filter(function (l) { return l.variantId === vid; })[0];
+        if (!line) return;
+        var next = line.qty + parseInt(b.getAttribute('data-change'), 10);
+        if (next > line.qty && next > S.qtyCap(line)) { toast('The seller allows max ' + S.qtyCap(line) + ' of this per order'); return; }
+        S.setQuantity(vid, next);
+      } else if (b.hasAttribute('data-remove')) {
+        S.remove(parseInt(b.getAttribute('data-remove'), 10));
+      } else if (b.hasAttribute('data-browse')) {
+        bagDlg.close();
+        if (page === 'shop') { var sh = document.getElementById('shelves'); if (sh) sh.scrollIntoView({ behavior: 'smooth' }); }
+        else global.location.href = '/shop#shelves';
+      }
+    });
+    var bb = document.getElementById('bag-button');
+    if (bb && page !== 'cart') bb.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      paintBag(true);
+      showDialog(bagDlg);
+    });
+  }
+  function paintBag(force) {
+    if (!bagDlg || (!force && !bagDlg.open)) return;
+    var st = S.cart(), lines = st.lines;
+    var items = bagDlg.querySelector('#bag-items');
+    bagDlg.querySelector('#bag-footer').hidden = !lines.length;
+    items.innerHTML = lines.length ? lines.map(function (l) {
+      var v = l.variantTitle && l.variantTitle.trim().toLowerCase() !== 'default title' ? l.variantTitle : '';
+      var cap = S.qtyCap(l);
+      return '<article class="bag-item">' +
+        (l.imageUrl ? '<img src="' + esc(S.sizedImage(l.imageUrl, 160)) + '" alt="' + esc(l.title) + '">' : '<span class="no-shot" aria-hidden="true"></span>') +
+        '<div><h3>' + esc(l.title) + '</h3><p>' + (v ? esc(v) + ' \u00b7 ' : '') + esc(S.money(l.pricePaise)) + '</p>' +
+        (l.available ? '' : '<p class="oos">Out of stock with the seller, not sent to checkout</p>') +
+        '<div class="bag-row"><div class="quantity">' +
+        '<button type="button" data-qty="' + l.variantId + '" data-change="-1" aria-label="Decrease ' + esc(l.title) + ' quantity">\u2212</button>' +
+        '<span>' + l.qty + '</span>' +
+        '<button type="button" data-qty="' + l.variantId + '" data-change="1" aria-label="Increase ' + esc(l.title) + ' quantity"' + (l.qty >= cap ? ' disabled' : '') + '>+</button></div>' +
+        '<button type="button" class="remove" data-remove="' + l.variantId + '" aria-label="Remove ' + esc(l.title) + '">Remove</button></div></div></article>';
+    }).join('') : '<div class="bag-empty">' + icon('bag') + '<h3>A little care<br>starts here.</h3><p>Find something for the ones you look after.</p>' +
+      '<button type="button" class="underlink" data-browse>Explore the shelves ' + icon('arrow') + '</button></div>';
+    var sub = bagDlg.querySelector('#subtotal');
+    if (sub) sub.textContent = S.money(st.subtotalPaise);
   }
 
   /* ========================================================== PUBLIC API */
