@@ -318,6 +318,11 @@
       // style, so it opens again in the other (once; the new value is kept).
       // (the Supertails display follows the store this page runs on: a store without its own menu keeps the current one)
       var liveWanted = sc.live === true && !!(window.RRT_STORE_LIVE && window.RRT_STORE_LIVE.stores && window.RRT_STORE_LIVE.stores[S.vendor.key || S.vendor.id]);
+      // Never under the shopper (6 Dec 2026, "gets stuck at different stages"): a change the
+      // live settings bring once products are on screen (the answer can take seconds on a
+      // slow line) waits for the next page; the device keeps the new value for it.
+      var inUse = started && state.products.length > 0;
+      if (inUse) return;
       if ((!live && sc.simple !== simple) || (!live && (sc.filters === true) !== filtersStyle) || liveWanted !== live) {
         try {
           // Never in a loop: at most one reload every ten seconds.

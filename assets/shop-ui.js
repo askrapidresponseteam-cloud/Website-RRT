@@ -10,6 +10,63 @@
   var S = global.RRTShop;
   var esc = S.esc;
 
+  /* ------------------------------------------------------- the black box */
+  /* Keeps, on this device only, the last 60 moments the shop went wrong: the page busy for
+   * 200 ms or more (and which script did it), an error, a store request over 5 s, a first
+   * picture over 4 s while the tab was in view. Nothing personal, nothing sent anywhere:
+   * it is there so the next "it froze" can be read back exactly (localStorage rrt_diag;
+   * RRTUI.diag() prints it). Added 6 Dec 2026 after freezes that did not happen here. */
+  var DIAG_KEY = 'rrt_diag', DIAG_MAX = 60;
+  function diag(kind, data) {
+    try {
+      var list = JSON.parse(global.localStorage.getItem(DIAG_KEY) || '[]');
+      if (!Array.isArray(list)) list = [];
+      data.k = kind; data.at = new Date().toISOString(); data.p = global.location.pathname;
+      list.push(data);
+      while (list.length > DIAG_MAX || JSON.stringify(list).length > 24000) list.shift();
+      global.localStorage.setItem(DIAG_KEY, JSON.stringify(list));
+    } catch (e) { /* storage full or blocked: never in the way */ }
+  }
+  (function blackBox() {
+    var PO = global.PerformanceObserver;
+    var types = PO && PO.supportedEntryTypes ? PO.supportedEntryTypes : [];
+    var short = function (u) { return String(u || '').replace(global.location.origin, '').split('?')[0].slice(0, 80); };
+    try {
+      if (types.indexOf('long-animation-frame') !== -1) {
+        new PO(function (l) {
+          l.getEntries().forEach(function (e) {
+            if (e.duration < 200) return;
+            diag('busy', { ms: Math.round(e.duration), block: Math.round(e.blockingDuration || 0), vis: global.document.visibilityState,
+              s: (e.scripts || []).slice(0, 3).map(function (x) { return short(x.sourceURL) + ' ' + (x.sourceFunctionName || x.invoker || '') + ' ' + Math.round(x.duration) + 'ms'; }) });
+          });
+        }).observe({ type: 'long-animation-frame', buffered: true });
+      } else if (types.indexOf('longtask') !== -1) {
+        new PO(function (l) { l.getEntries().forEach(function (e) { if (e.duration >= 200) diag('busy', { ms: Math.round(e.duration) }); }); }).observe({ type: 'longtask', buffered: true });
+      }
+      if (types.indexOf('resource') !== -1) {
+        new PO(function (l) {
+          l.getEntries().forEach(function (e) {
+            if (e.duration >= 5000 && /fetch|xmlhttprequest|other/.test(e.initiatorType)) diag('slow-request', { ms: Math.round(e.duration), u: short(e.name) });
+          });
+        }).observe({ type: 'resource', buffered: true });
+      }
+      if (types.indexOf('paint') !== -1) {
+        new PO(function (l) {
+          l.getEntries().forEach(function (e) {
+            var hiddenAtStart = performance.getEntriesByType && (performance.getEntriesByType('visibility-state')[0] || {}).name === 'hidden';
+            if (e.name === 'first-contentful-paint' && e.startTime > 4000 && !hiddenAtStart) diag('slow-first-paint', { ms: Math.round(e.startTime) });
+          });
+        }).observe({ type: 'paint', buffered: true });
+      }
+    } catch (e) { /* an old browser: no black box */ }
+    global.addEventListener('error', function (e) {
+      diag('error', { m: String(e.message || '').slice(0, 160), f: short(e.filename) + ':' + (e.lineno || 0) });
+    });
+    global.addEventListener('unhandledrejection', function (e) {
+      var r = e.reason; diag('rejection', { m: String((r && r.message) || r || '').slice(0, 160) });
+    });
+  })();
+
   /* Rendered tiles keep their product objects here so the heart and ADD
    * buttons act on real models, not on data scraped back out of the DOM. */
   var registry = {};
@@ -942,7 +999,8 @@
     filtersNow: filtersNow,
     liveNow: liveNow,
     stockOnlyNow: stockOnlyNow,
-    registry: registry
+    registry: registry,
+    diag: function () { try { return JSON.parse(global.localStorage.getItem(DIAG_KEY) || '[]'); } catch (e) { return []; } }
   };
   /* END PUBLIC API */
 })(window);

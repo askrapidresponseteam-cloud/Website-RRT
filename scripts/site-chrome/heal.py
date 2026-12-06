@@ -15,13 +15,15 @@ import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from chrome import install, header, footer, strip_blocks, fonts, SIGNAL, SHOP_EARLY, BLUE, APP, CRITICAL, dark_header, dark_shopbar, dark_footer, DARK_LOOK  # noqa: E402
+from chrome import install, header, footer, strip_blocks, fonts, SIGNAL, SHOP_EARLY, BLUE, APP, CRITICAL, dark_header, dark_shopbar, dark_footer, DARK_LOOK, install_darksite, bilingual  # noqa: E402
 
 # page -> current nav item (pages with their own complete design are not listed:
 # index.html is self-contained, app-demo.html is the phone mockup, about and
 # how-it-works redirect to / in vercel.json)
 CONTENT = {'faq.html': '/faq', 'know-the-laws.html': '/know-the-laws',
-           'vet.html': '', 'app-guide.html': '', 'report/index.html': '', 'report/manage.html': ''}
+           'vet.html': '', 'report/index.html': '', 'report/manage.html': ''}
+# Content pages in the homepage's look (chrome.install_darksite): page -> its data-page name.
+DARK_PAGES = {'app-guide.html': 'app-guide'}
 PLAIN = {'preview.html': '', 'talk-to-a-vet.html': '/talk-to-a-vet',
          'policy.html': '', 'vet-terms.html': '',
          'explainer.html': '', 'lab-animal-rules.html': '', 'network.html': '/network',
@@ -75,6 +77,15 @@ def main():
             if new == s: continue
             fixed.append(rel)
             if not check: open(p, 'w', encoding='utf-8').write(new)
+    for rel, page in DARK_PAGES.items():
+        p = os.path.join(ROOT, rel)
+        if not os.path.exists(p): continue
+        s = open(p, encoding='utf-8').read()
+        if complete(s) and 'class="rr-darksite"' in s and '<!-- rr:dark -->' in s and not force: continue
+        new = install_darksite(s, page, bilingual(s))
+        if new == s: continue
+        fixed.append(rel)
+        if not check: open(p, 'w', encoding='utf-8').write(new)
     for rel, (cur, page) in SHOP.items():
         p = os.path.join(ROOT, rel)
         if not os.path.exists(p): continue

@@ -328,3 +328,38 @@ def dark_footer():
             '<nav aria-label="Footer"><a href="/">Home</a><a href="/shop/track">Track an order</a><a href="/policy">Privacy</a>'
             '<a href="https://www.pexels.com/photo/a-woman-touching-a-cute-dog-8574738/" target="_blank" rel="noopener">Photo: Rishu Bhosale / Pexels</a></nav></footer>\n'
             '</div>\n<script src="/assets/rr-site.js" defer></script>\n<!-- /rr:footer -->')
+
+# ---------------------------------------------------------------------------
+# Content pages in the homepage's look (Dec 2026, owner: the app guide "has to be inline
+# with the landing and shop page"): the homepage's own top bar (menu, the paw, Shop, Get
+# the app), its full menu and its footer, the framed column, assets/rr-site-dark.css and
+# assets/rr-site-dark.js. heal.py DARK_PAGES lists the pages that wear it.
+DARKSITE_LOOK = ('<link rel="preload" href="' + DARK_FONT + '" as="font" type="font/woff2" crossorigin>'
+                 '<link rel="stylesheet" href="/assets/rr-site-dark.css"><meta name="theme-color" content="#050a0e">')
+
+def darksite_header():
+    return ('<!-- rr:header -->\n<a class="sr" href="#content">Skip to content</a>'
+            '<header class="header scrolled"><button class="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button>'
+            '<a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt=""><b>rapid<small>RESPONSE</small></b></a>'
+            '<nav class="header-actions" aria-label="Quick links"><a class="shop-link" href="/shop">Shop</a><a class="get-app" href="/#get-app">Get the app</a></nav></header>\n'
+            '<div class="menu" id="navigation" inert><nav aria-label="Main navigation"><a href="/">Home</a><a href="/#about">The idea</a><a href="/#care">Ways to help</a>'
+            '<a href="/#network">Your district</a><a href="/#get-app">Join the network</a><a href="/shop">Shop</a></nav>'
+            '<div class="menu-bottom"><a href="/app">Raise an SOS</a><a href="mailto:ask@rapid-response.in">ask@rapid-response.in</a></div></div>\n'
+            '<div class="frame page-frame"><main class="page-body" id="content">\n<!-- /rr:header -->')
+
+def darksite_footer():
+    return ('<!-- rr:footer -->\n</main>\n<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt="">'
+            '<b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/faq">Help</a>'
+            '<a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div>'
+            '<div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>A free network for animal welfare in India.</span></div></footer>\n'
+            '</div>\n<script src="/assets/rr-site-dark.js" defer></script><script src="/assets/rr-site.js" defer></script>\n<!-- /rr:footer -->')
+
+def install_darksite(s, page, hindi=False):
+    s = strip_blocks(s)
+    # Only the fonts and the colour names the page's own styles use: none of the light theme's
+    # sheets (rr-site, rr-theme, rr-page, rr-blue), which would draw over the dark look.
+    head = '<!-- rr:head -->' + CRITICAL + fonts(True, hindi) + SIGNAL + APP + '<!-- /rr:head -->'
+    s = s.replace('</head>', head + '<!-- rr:dark -->' + DARKSITE_LOOK + '<!-- /rr:dark -->\n</head>', 1)
+    s = re.sub(r'<body[^>]*>\n?', lambda m: '<body class="rr-darksite" data-page="%s">\n' % page + darksite_header() + '\n', s, count=1)
+    i = s.rfind('</body>')
+    return s[:i] + darksite_footer() + '\n' + s[i:]

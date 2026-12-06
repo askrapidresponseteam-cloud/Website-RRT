@@ -1,0 +1,152 @@
+/* ==========================================================================
+   Content pages in the homepage's look (Dec 2026): body.rr-darksite. The homepage's own
+   top bar, menu and footer (part 1, taken from index.html and scoped), the framed column,
+   and the page's content turned dark on screen (part 2). Print keeps each page's own
+   light layout. Installed by scripts/site-chrome/chrome.py darksite_* (heal.py DARK_PAGES).
+   ========================================================================== */
+@font-face{font-family:Marcellus;src:url('/assets/fonts/home-marcellus.f4adbf35.woff2') format('woff2');font-display:swap}
+:where(body.rr-darksite) *{box-sizing:border-box}
+body.rr-darksite.locked{overflow:hidden}
+:where(body.rr-darksite) a{color:inherit;text-decoration:none}
+:where(body.rr-darksite) button{font:inherit;color:inherit;cursor:pointer}
+:where(body.rr-darksite) button,:where(body.rr-darksite) a{-webkit-tap-highlight-color:transparent}
+:where(body.rr-darksite) button:focus-visible,:where(body.rr-darksite) a:focus-visible{outline:2px solid #8cbaff;outline-offset:6px}
+:where(body.rr-darksite) button{border:0}
+:where(body.rr-darksite) img{max-width:100%;display:block}
+body.rr-darksite .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+body.rr-darksite .frame{margin-inline:5.3%;border-inline:1px solid #ffffff1c}
+body.rr-darksite .header{position:fixed;inset:0 0 auto;z-index:30;display:grid;grid-template-columns:1fr 1fr 1fr;height:82px;border-bottom:1px solid #ffffff25;transition:background .4s}
+body.rr-darksite .header.scrolled{background:#050a0eeb;backdrop-filter:blur(12px)}
+body.rr-darksite .burger{background:transparent;width:82px;margin-left:5.3%;display:grid;place-content:center;gap:5px}
+body.rr-darksite .burger span{width:23px;height:1px;background:white;transition:transform .4s}
+body.rr-darksite .burger[aria-expanded=true] span:first-child{transform:translateY(3px) rotate(45deg)}
+body.rr-darksite .burger[aria-expanded=true] span:last-child{transform:translateY(-3px) rotate(-45deg)}
+body.rr-darksite .brand{justify-self:center;align-self:center;display:flex;gap:9px;align-items:center;font-size:19px;line-height:.94;letter-spacing:-.9px}
+body.rr-darksite .brand img{width:34px;filter:brightness(0) invert(1)}
+body.rr-darksite .brand b{font-weight:600}
+body.rr-darksite .brand small{display:block;font-size:10px;letter-spacing:2.6px;margin-top:5px}
+body.rr-darksite .get-app{justify-self:end;display:grid;place-items:center;background:#f5f7f8;color:#090e13;width:220px;font-size:16px;transition:background .25s}
+body.rr-darksite .get-app:hover{background:#bbd4ff}
+body.rr-darksite .menu{position:fixed;inset:0;z-index:25;background:#07111dfc;padding:125px 13% 45px;visibility:hidden;opacity:0;transition:opacity .4s,visibility .4s;overflow:auto}
+body.rr-darksite .menu.open{opacity:1;visibility:visible}
+body.rr-darksite .menu nav{display:flex;flex-direction:column}
+body.rr-darksite .menu nav a{font-family:Marcellus,Georgia,serif;font-size:clamp(32px,5vw,70px);padding:14px 0;border-bottom:1px solid #ffffff20;transition:color .3s}
+body.rr-darksite .menu nav a:hover{color:#8bb9ff}
+body.rr-darksite .menu-bottom{margin-top:40px;display:flex;justify-content:space-between;color:#c7d0db}
+body.rr-darksite .eyebrow{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#a7b2c0;margin-bottom:26px}
+body.rr-darksite .text-link{display:inline-block;font-size:14px;padding-bottom:7px;border-bottom:1px solid #8a9bb0;transition:color .3s}
+body.rr-darksite .text-link:hover{color:#adceff}
+body.rr-darksite .footer{padding:36px 4% 25px;border-top:1px solid #ffffff20}
+body.rr-darksite .footer-top{display:flex;justify-content:space-between;align-items:center;gap:30px}
+body.rr-darksite .footer .brand{justify-self:auto}
+body.rr-darksite .footer nav{display:flex;gap:26px;font-size:13px;color:#b1bdca}
+body.rr-darksite .footer-bottom{display:flex;justify-content:space-between;gap:25px;margin-top:40px;color:#708094;font-size:11px;line-height:1.6}
+body.rr-darksite .footer-bottom a{color:#9daec1}
+@media(max-width:800px){body.rr-darksite .header{height:70px}
+body.rr-darksite .get-app{width:145px}
+body.rr-darksite .brand{font-size:16px}
+body.rr-darksite .brand img{width:28px}
+body.rr-darksite .brand small{font-size:8px;letter-spacing:2px}
+body.rr-darksite .burger{width:55px}
+body.rr-darksite .frame{margin-inline:6%}
+body.rr-darksite .footer-top{align-items:start;flex-direction:column}
+body.rr-darksite .footer nav{flex-wrap:wrap;gap:16px}}
+@media(max-width:540px){body.rr-darksite .get-app{width:105px;font-size:13px}
+body.rr-darksite .header{grid-template-columns:1fr 1.5fr 1fr;height:66px}
+body.rr-darksite .brand{font-size:16px;gap:6px}
+body.rr-darksite .brand small{font-size:7px}
+body.rr-darksite .burger{margin-left:8%;width:38px}
+body.rr-darksite .eyebrow{font-size:10px}
+body.rr-darksite .footer{padding:28px 7% 22px}
+body.rr-darksite .footer nav{gap:15px;font-size:12px}
+body.rr-darksite .footer-bottom{flex-direction:column;gap:12px;margin-top:28px;font-size:10px}
+body.rr-darksite .menu{padding:100px 11% 35px}
+body.rr-darksite .menu nav a{font-size:34px;padding:17px 0}
+body.rr-darksite .menu-bottom{flex-direction:column;gap:24px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){:where(body.rr-darksite) *{animation:none!important;transition:none!important}}
+body.rr-darksite .header-actions{justify-self:end;display:flex;align-items:stretch;height:100%;min-width:0}
+body.rr-darksite .header-actions .get-app{height:100%}
+body.rr-darksite .shop-link{display:grid;place-items:center;width:100px;font-size:15px;background:#050a0e22;transition:background .25s}
+body.rr-darksite .shop-link:hover{background:#ffffff18}
+@media(max-width:800px){body.rr-darksite .shop-link{width:70px;font-size:14px}}
+@media(max-width:540px){body.rr-darksite .header{grid-template-columns:1fr auto 1fr}
+body.rr-darksite .shop-link{width:48px;font-size:12px}
+body.rr-darksite .header-actions .get-app{width:86px;font-size:12px}}
+@media(max-width:380px){body.rr-darksite .shop-link{width:40px;font-size:11px}
+body.rr-darksite .header-actions .get-app{width:68px;font-size:11px}}
+@media(max-width:310px){body.rr-darksite .header .brand{font-size:14px;gap:5px}
+body.rr-darksite .header .brand img{width:24px}
+body.rr-darksite .shop-link{width:36px;font-size:10.5px}
+body.rr-darksite .header-actions .get-app{width:58px;font-size:10px}}
+/* ---- Part 2 ---- */
+body.rr-darksite { margin: 0; background: #050a0e; color: #f6f7f8; font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+html:has(body.rr-darksite) { background: #050a0e; }
+/* The top bar is solid on these pages (no film behind it), and never blurred. */
+body.rr-darksite .header, body.rr-darksite .header.scrolled { background: #050a0e; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.rr-darksite .frame.page-frame { padding-top: 82px; min-height: 100vh; }
+body.rr-darksite .page-body { padding: 48px 4% 64px; }
+@media (max-width: 800px) { body.rr-darksite .frame.page-frame { padding-top: 70px; } body.rr-darksite .page-body { padding: 34px 5% 48px; } }
+@media (max-width: 540px) { body.rr-darksite .frame.page-frame { padding-top: 66px; } body.rr-darksite .page-body { padding: 26px 0 40px; } }
+@media (max-width: 310px) { body.rr-darksite .header .brand { font-size: 14px; gap: 5px; } body.rr-darksite .header .brand img { width: 24px; } body.rr-darksite .shop-link { width: 36px; font-size: 10.5px; } body.rr-darksite .header-actions .get-app { width: 58px; font-size: 10px; } }
+body.rr-darksite .footer .brand { justify-self: auto; }
+
+/* ---- The app guide (app-guide.html): its A4 pages as dark panels, on screen only ---- */
+@media screen {
+  html body.rr-darksite[data-page=app-guide] { padding: 0; background: #050a0e; font-family: Arial, Helvetica, sans-serif; }
+  html body.rr-darksite[data-page=app-guide] .page { background: #0c141c; color: #f6f7f8; box-shadow: none; border: 1px solid #ffffff1c; border-radius: 0; margin: 0 auto 26px; }
+  html body.rr-darksite[data-page=app-guide] .page.cover { margin-top: 0; }
+  html body.rr-darksite[data-page=app-guide] .topbar .r { background: #d4e5ff; }
+  html body.rr-darksite[data-page=app-guide] .topbar .k { background: #ffffff1c; }
+  html body.rr-darksite[data-page=app-guide] :is(.pkick, .ptab, .meta .ml, .matrix th, .exintro) { font-family: Arial, Helvetica, sans-serif; font-weight: 400; letter-spacing: 1.6px; color: #a7b2c0; }
+  html body.rr-darksite[data-page=app-guide] .pkick b { color: #f6f7f8; font-weight: 400; }
+  html body.rr-darksite[data-page=app-guide] :is(.h, .cover .big) { font-family: Marcellus, Georgia, serif; font-weight: 400; letter-spacing: -.045em; line-height: 1.04; color: #f6f7f8; }
+  html body.rr-darksite[data-page=app-guide] :is(.h, .cover .big) em { color: #a6caff; font-style: normal; }
+  html body.rr-darksite[data-page=app-guide] :is(.lead, .cover .tagline, .sub, .step .b, .lrow .x, .ic p, .meta .mv.dim) { color: #adb9c6; font-weight: 400; }
+  html body.rr-darksite[data-page=app-guide] :is(.lead, .cover .tagline, .sub, .step .b, .lrow .x, .ic p, .examples > div) b { color: #f6f7f8; font-weight: 700; }
+  html body.rr-darksite[data-page=app-guide] :is(.meta .mv, .examples > div) { color: #f6f7f8; font-weight: 400; }
+  html body.rr-darksite[data-page=app-guide] .step .n { font-family: Marcellus, Georgia, serif; color: #a6caff; font-weight: 400; }
+  html body.rr-darksite[data-page=app-guide] .examples > div:before { color: #a6caff; }
+  html body.rr-darksite[data-page=app-guide] :is(.meta, .pfoot) { border-top-color: #ffffff1c; }
+  html body.rr-darksite[data-page=app-guide] .tag.dist { background: #123a7a; color: #fff; }
+  html body.rr-darksite[data-page=app-guide] .tag.any { background: none; box-shadow: none; border: 1px solid #ffffff45; color: #f6f7f8; }
+  html body.rr-darksite[data-page=app-guide] .callout { background: #123a7a; border-radius: 0; }
+  html body.rr-darksite[data-page=app-guide] .callout .tick { background: #c9dfff; }
+  html body.rr-darksite[data-page=app-guide] .callout p { color: #d2dff3; }
+  html body.rr-darksite[data-page=app-guide] .ic { background: #ffffff08; border: 1px solid #ffffff1c; border-radius: 0; }
+  html body.rr-darksite[data-page=app-guide] .ic h4 { font-family: Arial, Helvetica, sans-serif; font-weight: 700; color: #f6f7f8; }
+  html body.rr-darksite[data-page=app-guide] .ic h4 .pin { color: #a6caff; }
+  html body.rr-darksite[data-page=app-guide] .matrix th { border-bottom: 1px solid #ffffff55; }
+  html body.rr-darksite[data-page=app-guide] .matrix td { border-bottom-color: #ffffff1c; color: #d2dff3; }
+  html body.rr-darksite[data-page=app-guide] .matrix td.feat { color: #f6f7f8; font-weight: 700; }
+  html body.rr-darksite[data-page=app-guide] .matrix .pill.d { background: #123a7a; color: #fff; }
+  html body.rr-darksite[data-page=app-guide] .matrix .pill.a { background: none; box-shadow: none; border: 1px solid #ffffff45; color: #f6f7f8; }
+  html body.rr-darksite[data-page=app-guide] .lrow .dot { border-color: #ffffff40; }
+  html body.rr-darksite[data-page=app-guide] .mark .sq { background: #f5f7f8; color: #090e13; border-radius: 0; }
+  html body.rr-darksite[data-page=app-guide] :is(.url, .mark .t span) { color: #8293a7; }
+  html body.rr-darksite[data-page=app-guide] .mark .t b { color: #f6f7f8; }
+  html body.rr-darksite[data-page=app-guide] .printbtn { background: #f5f7f8; color: #090e13; border-radius: 0; box-shadow: none; font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; padding: 15px 22px; min-height: 0; }
+  html body.rr-darksite[data-page=app-guide] .printbtn:hover { background: #bbd4ff; }
+  /* A phone: the pages fill the column, headings sized to it, nothing past the edge. */
+  @media (max-width: 760px) {
+    html body.rr-darksite[data-page=app-guide] .page { width: 100%; min-height: 0; }
+    html body.rr-darksite[data-page=app-guide] .pad, html body.rr-darksite[data-page=app-guide] .cover .pad { padding: 28px 6% 22px; }
+    html body.rr-darksite[data-page=app-guide] .cover .big { font-size: clamp(40px, 13vw, 62px) !important; }
+    html body.rr-darksite[data-page=app-guide] .h { font-size: clamp(30px, 9.6vw, 42px) !important; }
+    html body.rr-darksite[data-page=app-guide] .h.sm { font-size: clamp(26px, 8.4vw, 34px) !important; }
+    html body.rr-darksite[data-page=app-guide] :is(.phead) { flex-wrap: wrap; }
+    html body.rr-darksite[data-page=app-guide] .matrix { display: block; overflow-x: auto; }
+    html body.rr-darksite[data-page=app-guide] .printbtn { right: 12px; bottom: 12px; }
+  }
+  @media (max-width: 360px) {
+    html body.rr-darksite[data-page=app-guide] :is(.meta, .meta.three) { grid-template-columns: 1fr; }
+    html body.rr-darksite[data-page=app-guide] .tag { white-space: normal; }
+    html body.rr-darksite[data-page=app-guide] :is(.meta .ml, .meta .mv, .ptab, .pkick) { overflow-wrap: anywhere; }
+  }
+}
+/* Print: the guide's own light A4 pages; no top bar, menu or footer. */
+@media print {
+  html:has(body.rr-darksite), body.rr-darksite { background: #fff; color: #141414; }
+  body.rr-darksite :is(.header, .menu, .footer) { display: none !important; }
+  body.rr-darksite .frame.page-frame { margin: 0; border: 0; padding: 0; min-height: 0; }
+  body.rr-darksite .page-body { padding: 0; }
+}

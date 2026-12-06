@@ -128,6 +128,23 @@ function scenario(name, api, feed) {
   ok(sent === 1, 'a cart change is sent once, even when the store is slow (' + sent + ')');
   S.__internal.setHedgeMs(2500);
 
+  // 10. A store that never answers at all, on both doors: the read gives up inside its
+  //     budget (here scaled down 100 times: 70 ms an attempt, 90 ms to retry) and says so,
+  //     instead of keeping the page waiting for minutes (6 Dec 2026, "gets stuck").
+  S.__internal.setHedgeMs(25);
+  S.__internal.setReadBudget(70, 90);
+  S.__internal.setSleep((ms) => new Promise((r) => setTimeout(r, Math.min(ms, 20))));
+  S.__internal.setFetch((url, init) => new Promise((res, rej) => {
+    if (init && init.signal) init.signal.addEventListener('abort', () => { const e = new Error('aborted'); e.name = 'AbortError'; rej(e); });
+  }));
+  if (S.__internal.resetTransport) S.__internal.resetTransport();
+  const t1 = Date.now();
+  const err = await S.collectionPage('hang-forever-' + Date.now()).then(() => null, (e) => e);
+  const took = Date.now() - t1;
+  ok(err && /too long|reach the store|slow/i.test(err.message) && took < 1500, 'a store that never answers: the read gives up inside its budget and says so (' + took + ' ms: ' + (err && err.message) + ')');
+  S.__internal.setReadBudget(7000, 9000);
+  S.__internal.setHedgeMs(2500);
+
   console.log(failed ? 'shop retry: ' + failed + ' FAILED, ' + passed + ' passed' : 'shop retry: ' + passed + ' passed');
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.log('FAIL ' + (e && e.stack || e)); process.exit(1); });

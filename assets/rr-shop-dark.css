@@ -464,3 +464,25 @@ body.rr-dark .danger button { color: #2a1013; }
 body.rr-dark ::selection { background: #d7e6fa; color: #0a1728; }
 body.rr-dark .skip { background: var(--dk-blue); color: #0a1728; }
 html:root body.rr-dark .shell :is(.cart-wrap, .trk).rr-page h1 { font-family: Marcellus, Georgia, serif; font-weight: 400; letter-spacing: -.035em; font-size: clamp(32px, 3.4vw, 44px); line-height: 1.12; }
+
+/* The shop's hero photo, whole: the portrait (3 by 4) at its own shape, never cropped to a
+   band. It sits at the right edge of its column on a computer and fills the width on a phone. */
+body.rr-dark .hero .hero-image { justify-self: end; width: min(100%, 420px); }
+body.rr-dark .hero .hero-image img { width: 100%; height: auto; aspect-ratio: 1200 / 1600; object-fit: contain; object-position: center; }
+@media (max-width: 760px) { body.rr-dark .hero .hero-image { width: min(100%, 330px); } }
+@media (max-width: 540px) { body.rr-dark .hero .hero-image { justify-self: stretch; width: 100%; } }
+
+/* ---- Drawing cost (6 Dec 2026, "the shop freezes"): nothing on the shop makes the
+   browser redraw the page behind it. Product photos are not blended into their plate
+   (each blended photo is redrawn against what is behind it whenever it moves); they sit
+   on a white plate, which their own white backgrounds meet edge to edge. The top bar and
+   the dialogs' backdrops are solid, not blurred (a blur re-reads everything that passes
+   behind it on every frame). */
+body.rr-dark { --dk-paper: #ffffff; --plate: #ffffff; }
+body.rr-dark :is(.product-picture, .detail-photo, .product-dialog .qa-shot, .bag-item, .product-image, .sugg, .pdp, .thumbs, .line) img { mix-blend-mode: normal !important; }
+body.rr-dark .header { backdrop-filter: none; -webkit-backdrop-filter: none; background: #050a0e; }
+:where(body.rr-dark) dialog::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; background: #000000b8; }
+/* The empty bag: the design's rule for the big bag icon (35 px, 24 px below it) also caught
+   the arrow in "Explore the shelves", lifting it above the words. Only the bag icon now. */
+body.rr-dark .bag-empty .underlink svg { width: 15px; height: 15px; margin: 0; color: currentColor; }
+body.rr-dark .bag-empty .underlink { align-items: center; }

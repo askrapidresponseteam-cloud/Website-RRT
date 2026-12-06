@@ -1581,6 +1581,15 @@
   }
 
   var TIMEOUT_MS = 20 * 1000;
+  /* Reads (listings, a product, search) have a firm budget, so a page never sits for a
+   * minute on a store that has stopped answering (6 Dec 2026: "gets stuck at different
+   * pages and stages"). Before, one read could take 3 attempts x 20 s, and then its other
+   * door the same again: two minutes and more with nothing said. Now one attempt waits at
+   * most READ_TIMEOUT_MS (a second copy is already on its way after HEDGE_MS), and a retry
+   * starts only while the read is inside RETRY_BUDGET_MS. Cart changes keep TIMEOUT_MS:
+   * they must finish. */
+  var READ_TIMEOUT_MS = 7 * 1000;
+  var RETRY_BUDGET_MS = 9 * 1000;
 
   var fetchImpl = function () { return global.fetch.apply(global, arguments); };
 
@@ -1609,12 +1618,15 @@
   }
 
   function withRetries(run) {
+    var began = Date.now();
     function attempt(n) {
       return run().catch(function (e) {
         if (n >= RETRY_WAITS_MS.length || !retryable(e)) throw e;
         var wait = e.retryAfterMs != null
           ? Math.min(e.retryAfterMs, MAX_RETRY_WAIT_MS)
           : RETRY_WAITS_MS[n] + Math.floor(Math.random() * 250);
+        // Out of time for this read: say so now rather than keep the page waiting.
+        if (Date.now() - began + wait > RETRY_BUDGET_MS) throw e;
         return sleepImpl(wait).then(function () { return attempt(n + 1); });
       });
     }
@@ -1628,8 +1640,9 @@
 
   function fetchJsonOnce(url, init) {
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = setTimeout(function () { if (controller) controller.abort(); }, TIMEOUT_MS);
     init = init || {};
+    var isRead = !init.method || /^get$/i.test(init.method);
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, isRead ? READ_TIMEOUT_MS : TIMEOUT_MS);
     if (controller) init.signal = controller.signal;
     return fetchImpl(url, init).then(function (res) {
       clearTimeout(timer);
@@ -1747,7 +1760,8 @@
 
   function gqlOnce(query, variables, cacheKey) {
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = setTimeout(function () { if (controller) controller.abort(); }, TIMEOUT_MS);
+    var isRead = !/^\s*mutation\b/.test(String(query));
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, isRead ? READ_TIMEOUT_MS : TIMEOUT_MS);
 
     return fetchImpl(Vendor.storefrontApiUrl, {
       method: 'POST',
@@ -4661,6 +4675,7 @@
     setLiveOffers: function (map) { LIVE_OFFERS = map || {}; offersMemo = null; },
     setSleep: function (fn) { sleepImpl = fn; },
     setHedgeMs: function (ms) { HEDGE_MS = ms; },
+    setReadBudget: function (timeoutMs, budgetMs) { READ_TIMEOUT_MS = timeoutMs; RETRY_BUDGET_MS = budgetMs; },
     gqlForTest: function (q, v) { return gql(q, v); },
     setWooStepMs: function (ms) { WOO_STEP_MS = ms; },
     productFromWoo: productFromWoo,

@@ -201,9 +201,12 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   await page.goBack({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelectorAll('#grid > :not(.skel-tile)').length > 0, null, { timeout: 15000 });
   await page.waitForTimeout(600);
+  // Where the very product that was in view before now is (not "the first one in view",
+  // which a few pixels of settling can move to the row above).
+  const sameTop = await page.evaluate((h) => { const a = document.querySelector('#grid a[href="' + h + '"]'); return a ? Math.round(a.closest('#grid > *').getBoundingClientRect().top) : null; }, mid.at && mid.at.href);
   const midBack = await page.evaluate(() => { const anchor = () => { const t = Array.prototype.find.call(document.querySelectorAll('#grid > :not(.skel-tile)'), (el) => el.getBoundingClientRect().bottom > 120); const a = t && t.querySelector('a[href^="/shop/p/"]'); return t ? { href: a ? a.getAttribute('href') : '', top: Math.round(t.getBoundingClientRect().top) } : null; }; return { y: window.scrollY, at: anchor(), n: document.querySelectorAll('#grid > :not(.skel-tile)').length }; });
   // The same products in the same place on screen (the page above them may settle a little).
-  (midBack.n >= mid.n && midBack.at && mid.at && midBack.at.href === mid.at.href && Math.abs(midBack.at.top - mid.at.top) <= 30 && mid.n < SIZE * PAGES)
+  (midBack.n >= mid.n && mid.at && sameTop != null && Math.abs(sameTop - mid.at.top) <= 30 && mid.n < SIZE * PAGES)
     ? pass('back part-way down: ' + midBack.n + ' products at the same place (' + midBack.y + ')') : fail('part-way back: ' + JSON.stringify([mid, midBack]));
   for (let i = 0; i < 80; i++) {
     await page.mouse.wheel(0, 500); await page.waitForTimeout(60);
