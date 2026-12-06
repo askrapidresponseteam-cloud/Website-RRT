@@ -97,10 +97,10 @@ function ok(cond, name) { eq(!!cond, true, name); }
 
 /* ------------------------------------------------------------------ money */
 
-eq(S.money(123400), '₹1,234', 'formatPaise groups rupees');
+eq(S.money(123400), '₹1234', 'formatPaise: plain digits, no commas');
 eq(S.money(11719), '₹117.19', 'formatPaise keeps paisa pricing');
-eq(S.money(100000000), '₹10,00,000', 'formatPaise Indian grouping (lakh)');
-eq(S.money(123456789), '₹12,34,567.89', 'formatPaise crore grouping with paise');
+eq(S.money(100000000), '₹1000000', 'formatPaise: a lakh, still no commas');
+eq(S.money(123456789), '₹1234567.89', 'formatPaise: a crore with paise, no commas');
 eq(S.money(0), '₹0', 'formatPaise zero');
 eq(S.money(-50), '-₹0.50', 'formatPaise negative paise');
 

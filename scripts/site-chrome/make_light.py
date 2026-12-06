@@ -29,6 +29,8 @@ P = 'html[data-look=light]'
 KEEP = re.compile(r'\.hero\b|\.hero-|\.network\b|\.network-(copy|photo)|\.roles\b|\.solid\b|\.slideshow|\.video-error|'
                   r'\.card-picture|\.shop-hero-photo|\.rr-coach|\.vg-card|::selection')
 
+KEEP_SHEETS = re.compile(r'\.save\b|\.network-photo|\.shop-hero-photo|\.rr-coach|\.vg-card|::selection')
+
 NAMED = {'white': (255, 255, 255, 1.0), 'black': (0, 0, 0, 1.0)}
 COLOR = re.compile(r'#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{4}\b|#[0-9a-fA-F]{3}\b|'
                    r'rgba?\(\s*[\d.]+%?\s*,?\s*[\d.]+%?\s*,?\s*[\d.]+%?\s*(?:[,/]\s*[\d.]+%?\s*)?\)|\b(?:white|black)\b')
@@ -103,7 +105,7 @@ def flip(c):
     return '#%02x%02x%02x%02x' % (R, G, Bb, int(round(alpha * 255)))
 
 
-PAINT = re.compile(r'^(color|background(-color|-image)?|border(-(top|right|bottom|left|inline|block|inline-start|inline-end))?(-color)?|'
+PAINT = re.compile(r'^(color|background(-(color|image|repeat|position|position-x|position-y|size|clip|origin|attachment))?|border(-(top|right|bottom|left|inline|block|inline-start|inline-end))?(-color)?|'
                    r'outline(-color)?|box-shadow|text-shadow|fill|stroke|text-decoration(-color)?|caret-color|accent-color|column-rule(-color)?)$')
 
 
@@ -113,7 +115,10 @@ def flip_value(prop, val):
     such as background:none), so a more exact rule of the dark look still wins over a
     looser one in the white theme, as it did in the dark."""
     if PAINT.match(prop):
-        if 'url(' in val or not COLOR.search(val):
+        if 'url(' in val:
+            # A drawn mark in a data URL (the list arrow): its colours turn too.
+            return re.sub(r'%23([0-9a-fA-F]{6})\b', lambda m: '%23' + flip('#' + m.group(1))[1:], val) if 'svg' in val else val
+        if not COLOR.search(val):
             return val
         return COLOR.sub(lambda m: flip(m.group(0)), val)
     if 'url(' in val:
@@ -225,7 +230,9 @@ def build(sources):
         out.append('\n/* ---- from %s ---- */' % name)
         groups = []
         for media, sel, body in walk(css):
-            if KEEP.search(sel):
+            # The film and photo rules are the homepage's; the shop's own .hero is plain type
+            # on the ground and turns with everything else.
+            if (KEEP if name == 'index.html' else KEEP_SHEETS).search(sel):
                 continue
             new = []
             for k, v in decls(body):
@@ -271,8 +278,14 @@ html[data-look=light] body:not(.rr-darksite):not(.rr-dark):not(:has(.menu.open))
 html[data-look=light] body:not(.rr-darksite):not(.rr-dark):not(:has(.menu.open)) .header:not(.scrolled) .look-switch { color: #fff; }
 /* the app guide's notes: their bold words in the note's own ink */
 html[data-look=light] .callout p b { color: inherit !important; }
+/* product photos sit on white in both themes (their own white backgrounds meet it): no frame */
+html[data-look=light] body.rr-dark { --dk-paper: #fff !important; --plate: #fff !important; }
+/* lists (sizes, sort, state) on white, like the fields beside them */
+html[data-look=light] body.rr-dark :is(.variant-select, select) { background-color: #fff; }
+/* a button that cannot be pressed yet reads as resting, not as a grey slab */
+html[data-look=light] body.rr-dark .product-dialog .primary:disabled, html[data-look=light] body.rr-dark button.primary:disabled { opacity: 1; background: #eef1f4 !important; color: #5d6b7b !important; border-color: #dfe4ea !important; box-shadow: none !important; }
 /* the film and the photos keep white words */
-html[data-look=light] :is(.hero, .network-photo, .network) { color: #fff; }
+html[data-look=light] body:not(.rr-dark):not(.rr-darksite) :is(.hero, .network-photo, .network) { color: #fff; }
 /* pictures that were cut to sit on the dark ground keep it */
 html[data-look=light] .rr-coach-card { color-scheme: dark; }
 """

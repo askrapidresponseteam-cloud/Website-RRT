@@ -275,26 +275,13 @@
 
   /* ================================================================= MONEY */
 
-  /** `123400` → `₹1,234`; `11719` → `₹117.19`. Indian digit grouping. */
+  /** `123400` → `₹1234`; `11719` → `₹117.19`. Plain digits, no commas (owner's rule for
+   *  every number on the site, 6 Dec 2026). */
   function formatPaise(paise) {
     var negative = paise < 0;
     var abs = Math.abs(paise);
-    var digits = String(Math.floor(abs / 100));
+    var grouped = String(Math.floor(abs / 100));
     var rem = abs % 100;
-    var grouped;
-    if (digits.length <= 3) {
-      grouped = digits;
-    } else {
-      var last3 = digits.slice(-3);
-      var rest = digits.slice(0, -3);
-      var parts = [];
-      while (rest.length > 2) {
-        parts.unshift(rest.slice(-2));
-        rest = rest.slice(0, -2);
-      }
-      parts.unshift(rest);
-      grouped = parts.join(',') + ',' + last3;
-    }
     var frac = rem === 0 ? '' : '.' + String(rem).padStart(2, '0');
     return (negative ? '-' : '') + '\u20b9' + grouped + frac;
   }

@@ -48,7 +48,7 @@ function scan() {
   const out = [];
   for (const e of document.querySelectorAll('body *')) {
     // On the film or a photo the words are white over the picture; a closed menu or dialog is not drawn.
-    if (e.closest('body:not(.rr-darksite):not(.rr-dark):not(:has(.menu.open)) .header:not(.scrolled),.menu,.leaflet-container,svg,iframe,.pv-phone,.hero,.network-photo,[hidden],dialog:not([open])')) continue;
+    if (e.closest('body:not(.rr-darksite):not(.rr-dark):not(:has(.menu.open)) .header:not(.scrolled),.menu,.leaflet-container,svg,iframe,.pv-phone,body:not(.rr-dark):not(.rr-darksite) .hero,.network-photo,[hidden],dialog:not([open])')) continue;
     const t = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(' ');
     if (!t) continue;
     const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;

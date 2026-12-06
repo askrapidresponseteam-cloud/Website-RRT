@@ -197,6 +197,7 @@ html.rr-themed:where([data-look=light]) body.rr-night, :where(html[data-look=lig
 :where(html[data-look=light]) body.rr-dark .crumb a:hover{color:var(--dk-ink)}
 :where(html[data-look=light]) body.rr-dark .crumb span:last-child{color:var(--dk-ink)}
 :where(html[data-look=light]) body.rr-dark .eyebrow{color:var(--dk-muted)}
+:where(html[data-look=light]) body.rr-dark .hero-description{color:var(--dk-muted)}
 :where(html[data-look=light]) body.rr-dark .underlink{border-bottom:1px solid #0606066b}
 :where(html[data-look=light]) body.rr-dark .photo-caption{color:#485362}
 :where(html[data-look=light]) body.rr-dark .shop-note{border-block:1px solid var(--dk-rule);color:var(--dk-muted)}
@@ -214,8 +215,6 @@ html.rr-themed:where([data-look=light]) body.rr-night, :where(html[data-look=lig
 :where(html[data-look=light]) body.rr-dark .sort{color:var(--dk-muted)}
 :where(html[data-look=light]) body.rr-dark .sort select{border:0;background:var(--dk-bg)}
 :where(html[data-look=light]) body.rr-dark .product-picture{background:var(--dk-paper)}
-:where(html[data-look=light]) body.rr-dark .save{color:#b2c1cb;background:#060606b3}
-:where(html[data-look=light]) body.rr-dark .save[aria-pressed=true] svg{fill:#9abbe2;stroke:#9abbe2}
 :where(html[data-look=light]) body.rr-dark .product-brand{color:#3b4754}
 :where(html[data-look=light]) body.rr-dark .product .variant{color:var(--dk-muted)}
 :where(html[data-look=light]) body.rr-dark .price del{color:#536070}
@@ -336,8 +335,9 @@ html:has(body.rr-dark):where([data-look=light]){background:#ffffff}
 :where(html[data-look=light]) body.rr-dark .header{background:#ffffff}
 :where(html[data-look=light]) :where(body.rr-dark) dialog::backdrop{background:#ffffffb8}
 :where(html[data-look=light]) body.rr-dark .bag-empty .underlink svg{color:currentColor}
-:where(html[data-look=light]) body.rr-dark :is(.variant-select, select){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23c3ccd6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-:where(html[data-look=light]) body.rr-dark label.sort select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23c3ccd6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:where(html[data-look=light]) body.rr-dark :is(.variant-select, select){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23222931' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;background-size:12px 8px}
+:where(html[data-look=light]) body.rr-dark label.sort select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23222931' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 2px center;background-size:10px 7px}
+:where(html[data-look=light]) body.rr-dark .gal .main, :where(html[data-look=light]) body.rr-dark .gal .thumbs button, :where(html[data-look=light]) body.rr-dark .gal .thumb{background:var(--dk-paper)}
 
 /* ---- hand-made ---- */
 html[data-look=light], html[data-look=light] body { background: #fff !important; color-scheme: light; }
@@ -352,7 +352,13 @@ html[data-look=light] body:not(.rr-darksite):not(.rr-dark):not(:has(.menu.open))
 html[data-look=light] body:not(.rr-darksite):not(.rr-dark):not(:has(.menu.open)) .header:not(.scrolled) .look-switch { color: #fff; }
 /* the app guide's notes: their bold words in the note's own ink */
 html[data-look=light] .callout p b { color: inherit !important; }
+/* product photos sit on white in both themes (their own white backgrounds meet it): no frame */
+html[data-look=light] body.rr-dark { --dk-paper: #fff !important; --plate: #fff !important; }
+/* lists (sizes, sort, state) on white, like the fields beside them */
+html[data-look=light] body.rr-dark :is(.variant-select, select) { background-color: #fff; }
+/* a button that cannot be pressed yet reads as resting, not as a grey slab */
+html[data-look=light] body.rr-dark .product-dialog .primary:disabled, html[data-look=light] body.rr-dark button.primary:disabled { opacity: 1; background: #eef1f4 !important; color: #5d6b7b !important; border-color: #dfe4ea !important; box-shadow: none !important; }
 /* the film and the photos keep white words */
-html[data-look=light] :is(.hero, .network-photo, .network) { color: #fff; }
+html[data-look=light] body:not(.rr-dark):not(.rr-darksite) :is(.hero, .network-photo, .network) { color: #fff; }
 /* pictures that were cut to sit on the dark ground keep it */
 html[data-look=light] .rr-coach-card { color-scheme: dark; }
