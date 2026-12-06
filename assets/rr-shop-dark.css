@@ -361,7 +361,7 @@ body.rr-dark .coupon-strip { padding: 12px 4.6%; background: var(--dk-panel); co
 body.rr-dark .coupon-strip b { color: var(--dk-ink); }
 
 /* The product cards (assets/shop-ui.js tile), clear of the light theme's card. */
-body.rr-dark :is(.grid, .product-grid) .product { display: block; background: none; box-shadow: none; padding: 0; border-radius: 0; }
+body.rr-dark :is(.grid, .product-grid) .product { display: flex; flex-direction: column; background: none; box-shadow: none; padding: 0; border-radius: 0; }
 body.rr-dark .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 38px 22px; padding: 40px 4.6% 50px; margin: 0; }
 body.rr-dark .product-brand { font-family: inherit; font-weight: 400; }
 body.rr-dark .product h3 a { display: block; }
@@ -500,3 +500,12 @@ body.rr-dark label.sort select { background-image: url("data:image/svg+xml,%3Csv
 body.rr-dark label.sort { align-items: center; }
 /* the product page's big photo sits on white like the grid's (no dark bars beside a tall photo) */
 body.rr-dark .gal .main, body.rr-dark .gal .thumbs button, body.rr-dark .gal .thumb { background: var(--dk-paper); }
+/* A card is a column: picture, brand, name, a short note only when it matters, then the
+   price and + on one line at the foot. The foot is pushed to the bottom of the card, so
+   every + in a row sits at the same height and the same place, however long the names. */
+body.rr-dark .grid { align-items: stretch; }
+body.rr-dark .product { display: flex; flex-direction: column; }
+body.rr-dark .product h3 { min-height: 0 !important; }
+body.rr-dark .product .variant { min-height: 0 !important; }
+body.rr-dark .product .product-bottom { margin-top: auto !important; padding-top: 12px; align-items: center; }
+body.rr-dark .product .price { margin: 0; line-height: 1.2; }

@@ -91,12 +91,13 @@
     var img = p.imageUrl
       ? '<img src="' + esc(S.sizedImage(p.imageUrl, 480)) + '" alt="' + esc(p.title) + '" width="800" height="800" loading="lazy">'
       : '<span class="no-shot" aria-hidden="true"></span>';
+    /* Only what changes the choice: sold out, prescription, veg. The store's own category
+     * ("Dogs- Dry Food") and "more sizes" (the price already says "From") were clutter
+     * (owner, 6 Dec 2026). */
     var line = [];
     if (!p.available) line.push('Sold out');
     else {
       if (p.isRx) line.push('Prescription');
-      if (p.productType) line.push(p.productType);
-      if (p.priceVaries) line.push('more sizes');
       if (p.isVeg && !p.isRx) line.push('Veg');
     }
     var was = cheapest.compareAtPaise && cheapest.compareAtPaise > cheapest.pricePaise
@@ -107,7 +108,7 @@
       'aria-label="Save ' + esc(p.title) + '">' + icon('heart') + '</button></div>' +
       (p.brand ? '<p class="product-brand">' + esc(p.brand) + '</p>' : '') +
       '<h3><a class="product-open" href="' + href + '" data-look="' + p.id + '">' + esc(p.title) + '</a></h3>' +
-      '<p class="variant">' + esc(line.join(' · ')) + '</p>' +
+      (line.length ? '<p class="variant">' + esc(line.join(' · ')) + '</p>' : '') +
       '<div class="product-bottom"><p class="price">' + (p.priceVaries && p.available ? '<span class="from">From </span>' : '') +
       money(cheapest.pricePaise) + was + '</p>' +
       (opts.noAdd ? '' : '<span class="p-act" data-act="' + p.id + '" data-sig="' + bagSig(p) + '">' + actionHtml(p) + '</span>') +
