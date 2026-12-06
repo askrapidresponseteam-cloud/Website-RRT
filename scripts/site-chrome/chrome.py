@@ -279,9 +279,16 @@ HOME_LOOK = '<link rel="stylesheet" href="/assets/rr-home.css">'
 # linked last; the menu, the bag and "A closer look" are dialogs opened by
 # assets/shop-ui.js. Every shop page (front, product, bag, saved, orders) wears it.
 DARK_MARK = '/assets/home/rr-mark.ee9a8078.svg'
+# The theme switch (dark, the new look; white, assets/rr-light.css made by make_light.py).
+LOOK_EARLY = ("<script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')"
+              "document.documentElement.setAttribute('data-look','light')}catch(e){}</script>")
+LOOK_FILES = '<link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script>'
+LOOK_SWITCH = ('<button class="look-switch" type="button" data-look-switch aria-label="Switch to the white theme" aria-pressed="false">'
+               '<svg class="lk-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
+               '<svg class="lk-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>')
 DARK_FONT = '/assets/fonts/home-marcellus.f4adbf35.woff2'
 DARK_LOOK = ('<link rel="preload" href="' + DARK_FONT + '" as="font" type="font/woff2" crossorigin>'
-             '<link rel="stylesheet" href="/assets/rr-shop-dark.css"><meta name="theme-color" content="#050a0e">')
+             '<link rel="stylesheet" href="/assets/rr-shop-dark.css"><meta name="theme-color" content="#050a0e">' + LOOK_EARLY + LOOK_FILES)
 DARK_ICONS = ('<svg class="rr-icons" style="display:none" aria-hidden="true"><defs>'
               '<symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>'
               '<symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></symbol>'
@@ -295,7 +302,7 @@ def dark_header(cur=''):
     bag = ' aria-current="page"' if cur == 'cart' else ''
     return ('<!-- rr:header -->\n' + DARK_ICONS +
             '<header class="header"><div class="header-left"><button class="menu-button" type="button" aria-label="Open navigation" '
-            'aria-haspopup="dialog" data-open="menu-dialog"><span></span><span></span></button><span class="shop-name">The shop</span></div>'
+            'aria-haspopup="dialog" data-open="menu-dialog"><span></span><span></span></button><span class="shop-name">The shop</span>' + LOOK_SWITCH + '</div>'
             '<a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt=""><b>rapid<small>RESPONSE</small></b></a>'
             '<nav class="header-actions" aria-label="Shop actions"><a class="saved-button" href="/shop/saved" aria-label="Saved products"' + saved + '>'
             '<svg aria-hidden="true"><use href="#i-heart"/></svg><span class="saved-label">Saved</span></a>'
@@ -335,31 +342,41 @@ def dark_footer():
 # the app), its full menu and its footer, the framed column, assets/rr-site-dark.css and
 # assets/rr-site-dark.js. heal.py DARK_PAGES lists the pages that wear it.
 DARKSITE_LOOK = ('<link rel="preload" href="' + DARK_FONT + '" as="font" type="font/woff2" crossorigin>'
-                 '<link rel="stylesheet" href="/assets/rr-site-dark.css"><meta name="theme-color" content="#050a0e">')
+                 '<link rel="stylesheet" href="/assets/rr-site-dark.css"><meta name="theme-color" content="#050a0e">' + LOOK_EARLY + LOOK_FILES)
 
 def darksite_header():
     return ('<!-- rr:header -->\n<a class="sr" href="#content">Skip to content</a>'
-            '<header class="header scrolled"><button class="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button>'
+            '<header class="header scrolled"><button class="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button>' + LOOK_SWITCH +
             '<a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt=""><b>rapid<small>RESPONSE</small></b></a>'
             '<nav class="header-actions" aria-label="Quick links"><a class="shop-link" href="/shop">Shop</a><a class="get-app" href="/#get-app">Get the app</a></nav></header>\n'
             '<div class="menu" id="navigation" inert><nav aria-label="Main navigation"><a href="/">Home</a><a href="/#about">The idea</a><a href="/#care">Ways to help</a>'
             '<a href="/#network">Your district</a><a href="/#get-app">Join the network</a><a href="/shop">Shop</a></nav>'
             '<div class="menu-bottom"><a href="/app">Raise an SOS</a><a href="mailto:ask@rapid-response.in">ask@rapid-response.in</a></div></div>\n'
-            '<div class="frame page-frame"><main class="page-body" id="content">\n<!-- /rr:header -->')
+            '<div class="frame page-frame"><__WRAP__ class="page-body" id="content">'
+            # The language switch (assets/rr-site.js hides it on a page with no Hindi).
+            '<div class="rr-lang ds-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button>'
+            '<span aria-hidden="true">|</span><button type="button" data-l="hi" aria-pressed="false" lang="hi">हिंदी</button></div>\n<!-- /rr:header -->')
 
 def darksite_footer():
-    return ('<!-- rr:footer -->\n</main>\n<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt="">'
+    return ('<!-- rr:footer -->\n</__WRAP__>\n<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt="">'
             '<b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/faq">Help</a>'
             '<a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div>'
             '<div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>A free network for animal welfare in India.</span></div></footer>\n'
             '</div>\n<script src="/assets/rr-site-dark.js" defer></script><script src="/assets/rr-site.js" defer></script>\n<!-- /rr:footer -->')
 
-def install_darksite(s, page, hindi=False):
+def install_darksite(s, page, hindi=False, keep=None):
+    """keep=None: only the fonts and the colour names the page's own styles use, none of the
+    light theme's sheets (app-guide, vet). keep='content' or 'plain': the page keeps the sheets
+    its layout was built on (rr-site, rr-theme for 'content', rr-page, rr-blue) and body.rr-night
+    in assets/rr-site-dark.css re-points their colour and type names to the homepage's."""
     s = strip_blocks(s)
-    # Only the fonts and the colour names the page's own styles use: none of the light theme's
-    # sheets (rr-site, rr-theme, rr-page, rr-blue), which would draw over the dark look.
-    head = '<!-- rr:head -->' + CRITICAL + fonts(True, hindi) + SIGNAL + APP + '<!-- /rr:head -->'
+    if keep:
+        head = head_block(keep == 'content', hindi).replace('<!-- /rr:head -->', '') + '<!-- /rr:head -->'
+    else:
+        head = '<!-- rr:head -->' + CRITICAL + fonts(True, hindi) + SIGNAL + APP + '<!-- /rr:head -->'
     s = s.replace('</head>', head + '<!-- rr:dark -->' + DARKSITE_LOOK + '<!-- /rr:dark -->\n</head>', 1)
-    s = re.sub(r'<body[^>]*>\n?', lambda m: '<body class="rr-darksite" data-page="%s">\n' % page + darksite_header() + '\n', s, count=1)
+    # A page with its own <main> (vet.html) is wrapped in a div; one without, in a main.
+    wrap = 'div' if '<main' in s else 'main'
+    s = re.sub(r'<body[^>]*>\n?', lambda m: '<body class="rr-darksite%s" data-page="%s">\n' % (' rr-night' if keep else '', page) + darksite_header().replace('__WRAP__', wrap) + '\n', s, count=1)
     i = s.rfind('</body>')
-    return s[:i] + darksite_footer() + '\n' + s[i:]
+    return s[:i] + darksite_footer().replace('__WRAP__', wrap) + '\n' + s[i:]

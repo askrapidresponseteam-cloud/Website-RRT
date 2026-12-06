@@ -46,7 +46,7 @@ const EMPTY = PN.view({ districts: {}, states: {}, built_at: NOW });
 const DELHI = PN.view({ districts: { west: 40, medchal_malkajgiri: 26 }, states: { west: { name: 'Delhi' }, medchal_malkajgiri: { name: 'Telangana' } }, built_at: NOW });
 /* Every number a line may say: the total, the number of districts, a
    district's count, or one more than it. */
-const TRUE_NUMBERS = new Set(['1,500+', '4']);
+const TRUE_NUMBERS = new Set(['1500+', '4']);
 ANSWER.list.forEach((r) => { TRUE_NUMBERS.add(r.people.toLocaleString('en-IN') + (r.approx ? '+' : '')); if (!r.approx) TRUE_NUMBERS.add((r.people + 1).toLocaleString('en-IN')); });
 const numbersIn = (t) => (t.match(/\d[\d,]*\+?/g) || []);
 
@@ -121,7 +121,7 @@ async function open(browser, size, opts = {}) {
     await page.waitForFunction(() => /\d/.test((document.querySelector('#nwNum strong') || {}).textContent || ''), null, { timeout: 8000 });
     await page.waitForTimeout(900);
     check(/People helping animals\. District by district\./.test(await text(page, 'h1')), 'desktop: the heading');
-    check(await text(page, '#nwPlace') === 'All of India' && await text(page, '#nwNum') === '1,500+ people', 'all of India first: 1,500+ people (' + await text(page, '#nwNum') + ')');
+    check(await text(page, '#nwPlace') === 'All of India' && await text(page, '#nwNum') === '1500+ people', 'all of India first: 1500+ people (' + await text(page, '#nwNum') + ')');
     check(/in 4 districts across 2 states/.test(await text(page, '#nwSub')), 'in how many districts and states (' + await text(page, '#nwSub') + ')');
     check(/^Updated at /.test(await text(page, '#nwStatus')), 'when it was counted (' + await text(page, '#nwStatus') + ')');
     const rows = async () => {
@@ -131,7 +131,7 @@ async function open(browser, size, opts = {}) {
       return out;
     };
     let r = await rows();
-    check(r.length === 3 && /^Pune Maharashtra 1,200\+$/.test(r[0]) && /Dakshina Kannada Karnataka 250\+/.test(r[1]) && /^Udupi Karnataka 48$/.test(r[2]), 'largest first, three at a time, "+" where rounded (' + r.join(' | ') + ')');
+    check(r.length === 3 && /^Pune Maharashtra 1200\+$/.test(r[0]) && /Dakshina Kannada Karnataka 250\+/.test(r[1]) && /^Udupi Karnataka 48$/.test(r[2]), 'largest first, three at a time, "+" where rounded (' + r.join(' | ') + ')');
     check(await text(page, '#nwPage') === '1-3 of 4 districts', 'which of how many');
     await page.click('#nwNext');
     r = await rows();
@@ -204,11 +204,12 @@ async function open(browser, size, opts = {}) {
     check(await text(page, '#nwPlace') === 'Lucknow' && await text(page, '#nwNum') === '0 people' && /Nobody here yet/.test(await text(page, '#nwSub')), 'a district with nobody yet says so (' + await text(page, '#nwPlace') + ')');
     await page.click('#nwAll');
     await page.waitForTimeout(800);
-    check(await page.$eval('.rr-ftr', (f) => !!f.querySelector('a[href="/network"]')), 'the footer links here');
+    check(await page.evaluate(() => !!document.querySelector('body.rr-darksite .header [data-look-switch]') && !!document.querySelector('.menu a[href="/#network"]')), 'the site\'s top bar and menu, with the theme switch');
+    check(/href="\/network"/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8')), 'the homepage links here');
     if (shots) await page.screenshot({ path: path.join(shots, 'network-desktop.png') });
 
-    // Hindi, from the header's switch.
-    await page.click('.rr-hdr .rr-lang button[data-l=hi]');
+    // Hindi, from the language switch at the top of the column.
+    await page.click('.ds-lang button[data-l=hi]');
     await page.waitForTimeout(400);
     check(/जानवरों की मदद करते लोग/.test(await text(page, 'h1')) && /लोग$/.test(await text(page, '#nwNum')) && await text(page, '#nwPlace') === 'पूरा भारत', 'Hindi');
     check(/2 राज्यों के 4 ज़िलों में/.test(await text(page, '#nwSub')) && /पर अपडेट$/.test(await text(page, '#nwStatus')), 'Hindi: districts, states, when (' + await text(page, '#nwSub').then((s) => s.slice(0, 30)) + ')');
@@ -242,13 +243,14 @@ async function open(browser, size, opts = {}) {
     check(lay.over <= 0 && lay.cut === 0, 'phone: nothing wider than the screen, nothing cut');
     await page.selectOption('#nwPick', 'pune');
     await page.waitForTimeout(800);
-    check(await text(page, '#nwPlace') === 'Pune' && await text(page, '#nwNum') === '1,200+ people' && await page.$eval('#nwMap', (m) => m.getAttribute('data-picked')) === 'pune', 'phone: a district picked, on the map too');
+    check(await text(page, '#nwPlace') === 'Pune' && await text(page, '#nwNum') === '1200+ people' && await page.$eval('#nwMap', (m) => m.getAttribute('data-picked')) === 'pune', 'phone: a district picked, on the map too');
     await page.selectOption('#nwPick', '');
     await page.waitForTimeout(800);
     check(await text(page, '#nwPlace') === 'All of India', 'phone: back to all of India');
     if (shots) await page.screenshot({ path: path.join(shots, 'network-phone.png'), fullPage: true });
-    await page.click('#rrMenuBtn');
-    check(await page.isVisible('#rrMob a[href="/network"]'), 'phone: the menu links here');
+    await page.click('.burger');
+    await page.waitForTimeout(600);
+    check(await page.isVisible('.menu a[href="/#network"]'), 'phone: the menu leads to the network');
     check(errors.length === 0, 'phone: no script errors ' + JSON.stringify(errors));
     await ctx.close();
   }
@@ -269,7 +271,7 @@ async function open(browser, size, opts = {}) {
     check(allTrue, 'and every number in every one is true');
     await r.page.goto(BASE + '/network?join=0', { waitUntil: 'domcontentloaded' });
     await r.page.waitForFunction(() => !document.getElementById('nwJoin').hidden, null, { timeout: 8000 });
-    check(await text(r.page, '#nwJoinLine') === '1,500+ people already said yes. The next yes could be yours.', 'a line can be shown on purpose (?join=0)');
+    check(await text(r.page, '#nwJoinLine') === '1500+ people already said yes. The next yes could be yours.', 'a line can be shown on purpose (?join=0)');
     await r.ctx.close();
 
     const p = await open(browser, { width: 390, height: 844 }, { ua: 'Mozilla/5.0 (Linux; Android 14; SM-A146B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Mobile Safari/537.36' });
@@ -310,7 +312,7 @@ async function open(browser, size, opts = {}) {
     check(await t.page.isVisible('#nwJoin') && !/\d/.test(await text(t.page, '#nwJoinLine')), 'today\'s line is still there, one without figures (' + await text(t.page, '#nwJoinLine') + ')');
     t.setMode('ok');
     await t.page.click('#nwStatus button');
-    await t.page.waitForFunction(() => /1,500\+/.test(document.getElementById('nwNum').textContent), null, { timeout: 8000 });
+    await t.page.waitForFunction(() => /1500\+/.test(document.getElementById('nwNum').textContent), null, { timeout: 8000 });
     check(!(await t.page.isVisible('#nwStatus button')), 'and trying again brings the figures');
     check(t.errors.length === 0, 'no script errors on failure');
     await t.ctx.close();

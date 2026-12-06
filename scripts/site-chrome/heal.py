@@ -20,14 +20,18 @@ from chrome import install, header, footer, strip_blocks, fonts, SIGNAL, SHOP_EA
 # page -> current nav item (pages with their own complete design are not listed:
 # index.html is self-contained, app-demo.html is the phone mockup, about and
 # how-it-works redirect to / in vercel.json)
-CONTENT = {'faq.html': '/faq', 'know-the-laws.html': '/know-the-laws',
-           'vet.html': '', 'report/index.html': '', 'report/manage.html': ''}
+CONTENT = {}
+# Every other content page is in the homepage's look too (owner, 6 Dec 2026: "every page needs
+# to align with the new theme"), keeping the sheets its layout was built on: page -> (data-page, keep).
+NIGHT = {'faq.html': ('faq', 'content'), 'know-the-laws.html': ('laws', 'content'),
+         'report/index.html': ('report', 'content'), 'report/manage.html': ('report-manage', 'content'),
+         'preview.html': ('preview', 'plain'), 'talk-to-a-vet.html': ('talk-to-a-vet', 'plain'),
+         'policy.html': ('policy', 'plain'), 'vet-terms.html': ('vet-terms', 'plain'),
+         'explainer.html': ('explainer', 'plain'), 'lab-animal-rules.html': ('lab-animal-rules', 'plain'),
+         'network.html': ('network', 'plain'), 'invite.html': ('invite', 'plain')}
 # Content pages in the homepage's look (chrome.install_darksite): page -> its data-page name.
-DARK_PAGES = {'app-guide.html': 'app-guide'}
-PLAIN = {'preview.html': '', 'talk-to-a-vet.html': '/talk-to-a-vet',
-         'policy.html': '', 'vet-terms.html': '',
-         'explainer.html': '', 'lab-animal-rules.html': '', 'network.html': '/network',
-         'invite.html': ''}   # shared chrome, own styling (no rr-theme.css)
+DARK_PAGES = {'app-guide.html': 'app-guide', 'vet.html': 'vet'}
+PLAIN = {}   # shared light chrome, own styling (none left: see NIGHT)
 SHOP = {'shop.html': ('shop', 'shop'), 'product.html': ('', 'product'), 'cart.html': ('', 'cart'),
         'saved.html': ('saved', 'saved'), 'track.html': ('track', 'track')}
 ARROW = ('<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 12h15M13.5 6l6 6-6 6" fill="none" '
@@ -83,6 +87,15 @@ def main():
         s = open(p, encoding='utf-8').read()
         if complete(s) and 'class="rr-darksite"' in s and '<!-- rr:dark -->' in s and not force: continue
         new = install_darksite(s, page, bilingual(s))
+        if new == s: continue
+        fixed.append(rel)
+        if not check: open(p, 'w', encoding='utf-8').write(new)
+    for rel, (page, keep) in NIGHT.items():
+        p = os.path.join(ROOT, rel)
+        if not os.path.exists(p): continue
+        s = open(p, encoding='utf-8').read()
+        if complete(s) and 'rr-night' in s and '<!-- rr:dark -->' in s and not force: continue
+        new = install_darksite(s, page, bilingual(s), keep)
         if new == s: continue
         fixed.append(rel)
         if not check: open(p, 'w', encoding='utf-8').write(new)

@@ -16,7 +16,7 @@
 (function (global) {
   'use strict';
 
-  function fmt(n) { return Number(n).toLocaleString('en-IN'); }
+  function fmt(n) { return String(Math.round(Number(n) || 0)); }  // plain, no commas
   function get(k) { try { return global.localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { global.localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
 
