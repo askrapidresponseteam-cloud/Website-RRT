@@ -47,7 +47,7 @@ const DELHI = PN.view({ districts: { west: 40, medchal_malkajgiri: 26 }, states:
 /* Every number a line may say: the total, the number of districts, a
    district's count, or one more than it. */
 const TRUE_NUMBERS = new Set(['1500+', '4']);
-ANSWER.list.forEach((r) => { TRUE_NUMBERS.add(r.people.toLocaleString('en-IN') + (r.approx ? '+' : '')); if (!r.approx) TRUE_NUMBERS.add((r.people + 1).toLocaleString('en-IN')); });
+ANSWER.list.forEach((r) => { TRUE_NUMBERS.add(String(r.people) + (r.approx ? '+' : '')); if (!r.approx) TRUE_NUMBERS.add(String(r.people + 1)); });
 const numbersIn = (t) => (t.match(/\d[\d,]*\+?/g) || []);
 
 // The map has every district the app and backend can name.
