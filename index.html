@@ -47,7 +47,7 @@
 }
 @media(max-width:380px){.shop-link{width:40px;font-size:11px}.header-actions .get-app{width:68px;font-size:11px}.join .store{padding-inline:7px}}
 /* A phone held upright: the film shows whole, the full width of the screen, above the words, never cropped to the tall screen. */
-@media (max-width:800px) and (orientation:portrait){.hero-video{object-fit:contain;object-position:50% 18%}}
+/* Phones held upright: the film fills the whole screen (owner, 7 Dec 2026), cropped at the sides rather than boxed in, with a shade at the foot so the words always read over it. */@media (max-width:800px) and (orientation:portrait){.hero{height:100svh;min-height:560px}.hero-video{object-fit:cover;object-position:50% 50%}.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#050a0e40 0%,#050a0e00 30%,#050a0e00 45%,#050a0e99 72%,#050a0ee6 100%)}}
 /* Very small phones (under 311 px): the logo, Shop and Get the app would overlap; a touch smaller, and they don't. */
 @media(max-width:310px){.header .brand{font-size:14px;gap:5px}.header .brand img{width:24px}.shop-link{width:36px;font-size:10.5px}.header-actions .get-app{width:58px;font-size:10px}}
 </style><!-- rr:look --><script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')document.documentElement.setAttribute('data-look','light')}catch(e){}</script><link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script><!-- /rr:look --></head><body>
