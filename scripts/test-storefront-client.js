@@ -318,6 +318,14 @@ eq(S.visibleProducts(listing, { sort: 'priceLow' }).map((p) => p.cheapestVariant
 eq(S.visibleProducts(listing, { sort: 'priceHigh' })[0].cheapestVariant.pricePaise, 300, 'sort price high');
 eq(S.visibleProducts(listing, { sort: 'featured' }).length, 4, 'everything listed is shown, sold out included');
 eq(S.visibleProducts(listing, { sort: 'newest' })[0].createdAtMs, 5, 'newest first; undated keep order after');
+// Clinic visits and other services the store lists as products: never shown (owner, 8 Dec 2026),
+// by their type or a clinic brand only; a post-surgery cone or a vet-recommended food stays.
+const svc = (id, productType, brand, title) => Object.assign(tileWith(id, { id, title: title || 'Item ' + id }), { productType, brand: brand || '' });
+const withServices = [svc(901, 'Services-Clinic'), svc(902, 'Clinic'), svc(903, 'Service'), svc(904, 'Consultation'),
+  svc(905, 'Grooming', 'Supertails Clinic'), svc(906, 'Dog Accessories', 'Petsafe', 'Post Surgery Recovery Cone'),
+  svc(907, 'Dog Food', 'Royal Canin', 'Vet recommended diet'), svc(908, 'Dog Toys', 'Servicemate')];
+eq(S.visibleProducts(withServices, { sort: 'featured' }).map((p) => p.id), [906, 907, 908], 'services and clinic items are left out; real products stay');
+eq([S.isServiceItem(withServices[0]), S.isServiceItem(withServices[5])], [true, false], 'isServiceItem');
 // Highest discount: the % off the tile shows, biggest first, then the rest,
 // sold out last (its tile shows no discount); equal ones keep the store's
 // order. The same cases as the app's store_models_test.

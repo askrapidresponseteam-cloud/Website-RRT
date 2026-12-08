@@ -400,10 +400,18 @@
   // Bounded like the veg-only fill: a listing that hides almost everything
   // never walks the whole store by itself; past that, a button asks.
   function capped() { return thinned() && state.products.length >= VEG_FILL_MAX_PAGES * 24; }
+  /* Never a page that grows without end: past 720 products (and each 480 after) the list
+   * waits for "Show more" instead of loading by itself, so a long scroll on a small phone or
+   * a crowded browser never builds a page heavy enough to stall (owner, 8 Dec 2026: "pls
+   * ensure page/shop never freezes whatsoever"). */
+  var PAGE_LIMIT = 720, PAGE_STEP = 480;
+  // Counted in products drawn on the page (a veg-only listing reads many it never shows).
+  function shownCount() { return (state.drawn || []).length; }
+  function atLimit() { return shownCount() >= (state.limit || PAGE_LIMIT); }
   function maybeMore(fromScroll) {
     // Products already read and still going onto the page come first: no reading further ahead of them.
     if (addQueue.length) return;
-    if (!state.hasMore || state.loading || state.paused || !nearEnd()) return;
+    if (!state.hasMore || state.loading || state.paused || atLimit() || !nearEnd()) return;
     // Past the fill limit the listing never reads on by itself; a real scroll
     // still brings the next page in, with no button to press.
     if (capped() && fromScroll !== true) return;
@@ -413,7 +421,7 @@
   function resetAndLoad() {
     gen++; ahead = null;
     state.products = []; state.cursor = null; state.hasMore = false; state.total = null;
-    state.clientSort = false; state.autoFills = 0; state.loading = false; state.drawn = []; state.paused = false;
+    state.clientSort = false; state.autoFills = 0; state.loading = false; state.drawn = []; state.paused = false; state.limit = PAGE_LIMIT;
     state.facetsRead = false; state.pagesRead = 0; state.serverInStock = false; state.marks = [];
     $('more').textContent = 'Load more'; $('more').hidden = true;
     $('grid').innerHTML = skeletons(8);
@@ -423,6 +431,7 @@
 
   function loadNext() {
     if (state.loading) return;
+    U.doing('reading page ' + ((state.pagesRead || 0) + 1) + (searching ? ' of a search' : ''));
     if (state.paused) { state.paused = false; $('more').textContent = 'Load more'; }
     started = true;
     state.loading = true;
@@ -517,6 +526,7 @@
   }
 
   function render() {
+    U.doing('drawing ' + state.products.length + ' products');
     var visible = S.visibleProducts(state.products, {
       vegOnly: cfgVegOnly,
       hideSoldOut: simple || stockOnly,
@@ -584,7 +594,7 @@
     // (it says so) or a thinned listing has read as far as it reads by itself.
     // A button only when a page failed, or when the fill limit was reached with
     // too little to scroll through; otherwise scrolling loads more.
-    var stuck = state.hasMore && !sorting && (state.paused || (capped() && visible.length < VEG_FILL_TARGET));
+    var stuck = state.hasMore && !sorting && (state.paused || atLimit() || (capped() && visible.length < VEG_FILL_TARGET));
     $('more').disabled = false;
     if (stuck && !state.paused) $('more').textContent = 'Show more';
     $('more').hidden = !stuck;
@@ -788,7 +798,10 @@
   });
   if (filtering) paintFilters();
 
-  $('more').addEventListener('click', loadNext);
+  $('more').addEventListener('click', function () {
+    if (atLimit()) state.limit = shownCount() + PAGE_STEP;
+    loadNext();
+  });
 
   /* Back from a product: the list as it was, where it was. The page keeps
    * what it has read (products, where the next page starts, the sort, the

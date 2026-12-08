@@ -137,9 +137,11 @@ const MEASURE = () => {
     ok(at.open && /Drools/.test(at.title) && /Loading sizes/.test(at.btn) && after.opts.length >= 2 && after.url === '/shop',
       'a card opens "A closer look" at once (photo, name, price), and its sizes fill in from the store' + (at.open ? '' : ' ' + JSON.stringify({ at, after })));
     await p.keyboard.press('Escape'); await sleep(200);
-    await p.click('#grid .product:nth-child(2) [data-add]'); await sleep(2600);
-    const st = await p.evaluate(() => ({ n: document.getElementById('bagCount').textContent, toast: document.getElementById('toast').textContent, dlg: !!document.querySelector('dialog[open]') }));
-    ok(st.n === '3' && /added to your bag/.test(st.toast) && !st.dlg, '+ on a one-size product puts it straight in the bag (count ' + st.n + ', "' + st.toast + '")');
+    // Already in the bag (one size): its card shows "- n +", and its + adds one more.
+    await p.click('#grid .product:nth-child(2) [data-add], #grid .product:nth-child(2) .tile-step [data-step="1"]'); await sleep(2600);
+    const st = await p.evaluate(() => ({ n: document.getElementById('bagCount').textContent, toast: document.getElementById('toast').textContent, dlg: !!document.querySelector('dialog[open]'),
+      card: (document.querySelector('#grid .product:nth-child(2) .tile-step span') || {}).textContent }));
+    ok(st.n === '3' && (/added to your bag/.test(st.toast) || st.card === '3') && !st.dlg, '+ on a one-size product puts it straight in the bag, and the card says how many (count ' + st.n + ', card ' + st.card + ', "' + st.toast + '")');
     await p.click('#bag-button'); await sleep(400);
     const bag = await p.evaluate(() => ({ lines: document.querySelectorAll('#bag-items .bag-item').length, total: document.getElementById('subtotal').textContent, go: document.getElementById('checkout-go').getAttribute('href') }));
     await p.click('#bag-items .bag-item:first-child [data-change="1"]'); await sleep(300);

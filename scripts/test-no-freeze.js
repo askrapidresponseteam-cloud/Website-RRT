@@ -100,17 +100,22 @@ async function longest(page, run, settleMs) {
     await page.goto(BASE + '/shop', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.querySelectorAll('#grid .product').length >= 24, null, { timeout: 15000 });
 
-    // Scroll like a reader until 1200 products are on the page.
+    // Scroll like a reader until 1200 products are on the page. Past 720 the list waits for
+    // "Show more" (never a page that grows without end); the reader presses it.
     const TARGET = 1200;
+    let stoppedAt = 0;
     const growing = await longest(page, async () => {
       for (let i = 0; i < 400; i++) {
-        const n = await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); return document.querySelectorAll('#grid .product').length; });
-        if (n >= TARGET) break;
+        const st = await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight);
+          const m = document.getElementById('more'); return { n: document.querySelectorAll('#grid .product').length, more: !!m && !m.hidden && !m.disabled }; });
+        if (st.n >= TARGET) break;
+        if (st.more) { if (!stoppedAt) stoppedAt = st.n; await page.click('#more'); }
         await sleep(120);
       }
     }, 1500);
     const tiles = await page.evaluate(() => document.querySelectorAll('#grid .product').length);
     judge(tiles >= TARGET, 'scrolling keeps loading: ' + tiles + ' products on the page', 'only ' + tiles + ' products loaded');
+    judge(stoppedAt >= 600 && stoppedAt <= 720 + SIZE, 'the list rests at ' + stoppedAt + ' products and waits for "Show more"', 'the list did not rest near 720 (' + stoppedAt + ')');
     judge(growing.max <= 600, 'loading while scrolling: longest block ' + growing.max + ' ms',
       'loading while scrolling blocks the page for ' + growing.max + ' ms');
 
@@ -128,8 +133,9 @@ async function longest(page, run, settleMs) {
     }));
     judge(bag.max <= 300, 'adding to the bag on the long page: longest block ' + bag.max + ' ms',
       'adding to the bag freezes the long page for ' + bag.max + ' ms');
-    // The shop design's + stays a +; the tile whose product is in the bag is marked, the others untouched.
-    const marked = await page.evaluate(() => document.querySelectorAll('#grid .add.in').length);
+    // The tile whose product is in the bag shows it (a "- 1 +" for one size, a filled + with the
+    // count for several); the others are untouched.
+    const marked = await page.evaluate(() => document.querySelectorAll('#grid .add.in, #grid .tile-step').length);
     judge(marked === 1, 'the tile added is marked as in the bag, the others are untouched', marked + ' tiles are marked after one add');
 
     // Another tab writes something of the shop's that is not the bag: nothing is redrawn.

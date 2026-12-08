@@ -67,6 +67,41 @@
     });
   })();
 
+  /* A page that never closed: the page writes where it is and what it is doing every two
+   * seconds (this tab only), and marks it closed when it is left. If the next shop page in
+   * the tab finds it not closed, the page before was killed or hung ("Page Unresponsive",
+   * then Exit or a reload) or the browser crashed: that is written in the black box with
+   * what the page was doing, how many tiles it had and how many things were in the bag.
+   * Added 8 Dec 2026 after a freeze on a search page that did not happen here. */
+  var doing = 'opening';
+  var ALIVE_KEY = 'rrt_alive';
+  (function lastSeen() {
+    try {
+      var prev = JSON.parse(global.sessionStorage.getItem(ALIVE_KEY) || 'null');
+      if (prev && !prev.closed && Date.now() - prev.t < 30 * 60 * 1000) {
+        diag('page-lost', { was: prev.p, ago_s: Math.round((Date.now() - prev.t) / 1000), doing: prev.d, tiles: prev.n, bag: prev.b, heap_mb: prev.m });
+      }
+    } catch (e) { /* storage blocked */ }
+  })();
+  function beat() {
+    try {
+      var mem = global.performance && global.performance.memory ? Math.round(global.performance.memory.usedJSHeapSize / 1e6) : null;
+      global.sessionStorage.setItem(ALIVE_KEY, JSON.stringify({ p: global.location.pathname + global.location.search.slice(0, 60), t: Date.now(), d: doing,
+        n: global.document.querySelectorAll('[data-act]').length, b: S.cart().count, m: mem }));
+    } catch (e) { /* storage blocked */ }
+  }
+  function setDoing(what) { doing = String(what || '').slice(0, 60); beat(); }
+  beat();
+  setInterval(beat, 2000);
+  global.addEventListener('pagehide', function () {
+    try {
+      var v = JSON.parse(global.sessionStorage.getItem(ALIVE_KEY) || '{}');
+      v.closed = true;
+      global.sessionStorage.setItem(ALIVE_KEY, JSON.stringify(v));
+    } catch (e) { /* storage blocked */ }
+  });
+  global.addEventListener('pageshow', function (e) { if (e.persisted) beat(); });
+
   /* Rendered tiles keep their product objects here so the heart and ADD
    * buttons act on real models, not on data scraped back out of the DOM. */
   var registry = {};
@@ -89,7 +124,7 @@
     var cheapest = p.cheapestVariant;
     var href = '/shop/p/' + encodeURIComponent(p.handle);
     var img = p.imageUrl
-      ? '<img src="' + esc(S.sizedImage(p.imageUrl, 480)) + '" alt="' + esc(p.title) + '" width="800" height="800" loading="lazy">'
+      ? '<img src="' + esc(S.sizedImage(p.imageUrl, 480)) + '" alt="' + esc(p.title) + '" width="800" height="800" loading="lazy" decoding="async">'
       : '<span class="no-shot" aria-hidden="true"></span>';
     /* Only what changes the choice: sold out, prescription, veg. The store's own category
      * ("Dogs- Dry Food") and "more sizes" (the price already says "From") were clutter
@@ -139,15 +174,34 @@
    *  this changes, so one ADD never rewrites every tile on a long page. */
   function bagSig(p) {
     var lines = bagNow().by[p.id] || [];
-    return lines.map(function (l) { return l.variantId + ':' + l.qty; }).join(',');
+    return lines.map(function (l) { return l.variantId + ':' + l.qty; }).join(',') + (adding[p.id] ? '|adding' : '');
   }
+
+  /* Products whose + is waiting for the store (product id -> true): their buy row shows a
+   * spinner, and a second tap does nothing. */
+  var adding = {};
 
   function actionHtml(p) {
     var lines = bagNow().by[p.id] || [];
     var n = lines.reduce(function (a, l) { return a + l.qty; }, 0);
+    if (adding[p.id]) {
+      return '<button type="button" class="add' + (n ? ' in' : '') + '" data-add="' + p.id + '" aria-busy="true" aria-label="Adding ' + esc(p.title) + '">' +
+        (n ? '<b class="in-n">' + n + '</b>' : '') + icon('plus') + '</button>';
+    }
     if (!p.available) return '<button type="button" class="add" data-add="' + p.id + '" disabled aria-label="' + esc(p.title) + ' is sold out">' + icon('plus') + '</button>';
+    // In the bag (one size): the + becomes a filled "- n +" right on the card, so it is plain
+    // that it went in and how many, and the count changes in place (owner, 8 Dec 2026:
+    // "when something gets added to cart ... nothing changes").
+    if (n && lines.length === 1) {
+      return '<div class="step tile-step" data-vid="' + lines[0].variantId + '" role="group" aria-label="' + esc(p.title) + ' in your bag">' +
+        '<button type="button" data-step="-1" aria-label="One less">\u2212</button>' +
+        '<span aria-live="polite">' + n + '</span>' +
+        '<button type="button" data-step="1" aria-label="One more">+</button></div>';
+    }
+    // In the bag in more than one size: how many, and + still offers another size.
     return '<button type="button" class="add' + (n ? ' in' : '') + '" data-add="' + p.id + '" aria-label="' +
-      (n ? n + ' in your bag. Add one more ' : 'Add ') + esc(p.title) + (n ? '' : ' to bag') + '">' + icon('plus') + '</button>';
+      (n ? n + ' in your bag. Add one more ' : 'Add ') + esc(p.title) + (n ? '' : ' to bag') + '">' +
+      (n ? '<b class="in-n">' + n + '</b>' : '') + icon('plus') + '</button>';
   }
 
   function repaintActions(root) {
@@ -217,14 +271,30 @@
       var add = e.target.closest ? e.target.closest('[data-add]') : null;
       if (add) {
         e.preventDefault();
-        if (add.getAttribute('aria-disabled') === 'true' || add.getAttribute('aria-busy') === 'true') return;
+        if (add.getAttribute('aria-disabled') === 'true' || add.disabled) return;
         var tp = registry[parseInt(add.getAttribute('data-add'), 10)];
-        if (!tp) return;
-        add.setAttribute('aria-busy', 'true');
-        // Tiles are partial (a price range, no variant ids): read the live
-        // product before anything can go in the cart.
+        if (!tp || adding[tp.id]) return;   // already on its way: a second tap adds nothing
+        setDoing('add ' + tp.handle);
+        // One size only, known from the tile: into the bag at once, then checked with the
+        // store in the background (owner, 8 Dec 2026: "when something gets added to cart
+        // ... nothing changes"). Before, every + waited for the whole product from the
+        // store, one to three seconds with little to show, and people pressed again.
+        var one = tp.oneVariant;
+        if (one && one.available && !vegBlock(tp)) {
+          S.add(tp, { id: one.id, title: one.title, pricePaise: one.pricePaise, compareAtPaise: one.compareAtPaise,
+            available: true, imageUrl: tp.imageUrl, maxQty: null }, 1);
+          toast(tp.title + ' added to your bag', viewBag());
+          if (onChange) onChange('cart', tp, true);
+          confirmAdded(tp, one.id);
+          return;
+        }
+        // A size to choose, or a tile without its sizes: the whole product first, with the
+        // + turning into a small spinner until it is here (kept through any redraw).
+        adding[tp.id] = true;
+        repaintActions();
+        var done = function () { delete adding[tp.id]; repaintActions(); };
         S.product(tp.handle).then(function (live) {
-          add.removeAttribute('aria-busy');
+          done();
           // Something else was opened while the store answered (the bag, the menu, another
           // product): nothing pops up over it. The + can simply be pressed again.
           if (document.querySelector('dialog[open]')) return;
@@ -235,22 +305,49 @@
           // A size or flavour to choose: pick it right here, on top of the
           // grid, instead of leaving the page. The product page stays one
           // tap away inside the picker.
-          // One size only: straight into the bag, nothing to choose.
           if (live.hasChoices) {
-            if (!openQuickAdd(live, add, onChange)) {
+            var opener = container.querySelector('[data-add="' + tp.id + '"]') || add;
+            if (!openQuickAdd(live, opener, onChange)) {
               global.location.href = '/shop/p/' + encodeURIComponent(live.handle);
             }
             return;
           }
+          // One size only: straight into the bag, nothing to choose.
           S.add(live, live.defaultVariant, 1);
-          toast(live.title + ' added to your bag');
+          toast(live.title + ' added to your bag', viewBag());
           if (onChange) onChange('cart', live, true);
         }).catch(function (err) {
-          add.removeAttribute('aria-busy');
+          done();
           toast(err && err.message ? err.message : 'Something went wrong. Try again.');
         });
       }
     });
+  }
+
+  /** After an instant add: the store's own word on the product. Gone, sold out, kept out by
+   *  the veg-only switch, or that size no longer sold: the one just added comes out again,
+   *  and the message says why. No answer (offline, slow store): it stays; the bag reads every
+   *  line again before checkout anyway. */
+  function confirmAdded(tp, variantId) {
+    S.product(tp.handle).then(function (live) {
+      var v = live && live.variantById ? live.variantById(variantId) : null;
+      var why = !live ? 'The seller no longer lists this' :
+        (!v || !v.available) ? 'Out of stock' : vegBlock(live);
+      if (!why) return;
+      var line = S.cart().lines.filter(function (l) { return l.variantId === variantId; })[0];
+      if (line) S.setQuantity(variantId, line.qty - 1);
+      toast(tp.title + ': ' + why + '. Taken out of your bag.');
+    }).catch(function () { /* kept: checked again in the bag */ });
+  }
+
+  /** The "View bag" button for an "added" message: opens the bag (the drawer in the shop
+   *  design, the bag page otherwise). None on the bag page itself. */
+  function viewBag() {
+    if (document.body.getAttribute('data-page') === 'cart') return null;
+    return { label: 'View bag', run: function () {
+      var bb = document.getElementById('bag-button');
+      if (bb) bb.click(); else global.location.href = '/shop/cart';
+    } };
   }
 
   /** Why the admin's veg-only switch keeps [p] out of the bag, or null. */
@@ -397,6 +494,8 @@
   }
 
   function qaChoose(oi, value) {
+    // A late change from a list on a picker that was just closed: nothing to do.
+    if (!qa || !qa.product) return;
     var p = qa.product;
     qa.sel[oi] = value;
     // A combination the seller never made: keep this choice, clear the others.
@@ -426,6 +525,7 @@
     return best;
   }
   function qaPaint() {
+    if (!qa || !qa.product) return;
     var p = qa.product, v = qaVariant();
     var html = '';
     for (var oi = 0; oi < p.optionCount; oi++) {
@@ -481,14 +581,14 @@
 
   function qaAdd() {
     var v = qaVariant(), p = qa.product;
-    if (!v || !v.available) return;
+    if (!p || !v || !v.available) return;
     var why = vegBlock(p);
     if (why) { toast(why); return; }
     var before = qaLine(v);
     S.add(p, v, 1);
     var after = qaLine(v);
     var label = v.title && v.title.trim().toLowerCase() !== 'default title' ? ' · ' + v.title : '';
-    toast(p.title + label + (before ? ': one more added' : ' added to your bag') + (after && after.qty > 1 ? ' (' + after.qty + ' in bag)' : ''));
+    toast(p.title + label + (before ? ': one more added' : ' added to your bag') + (after && after.qty > 1 ? ' (' + after.qty + ' in bag)' : ''), viewBag());
     if (qa.onChange) qa.onChange('cart', p, true);
     qaPaint();
   }
@@ -666,10 +766,14 @@
   function bindHeader() {
     var badge = document.getElementById('bagCount');
     var dark = document.body.classList.contains('rr-dark');
+    var shown = null;
     function paint(state) {
       if (!badge) return;
       var n = state ? state.count : S.cart().count;
       badge.textContent = n > 99 ? '99+' : String(n);
+      // The count in the top bar gives a small jump when something goes in.
+      if (shown != null && n > shown) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
+      shown = n;
       // The design shows the count always, 0 included.
       badge.hidden = !dark && n === 0;
       var bb = document.getElementById('bag-button');
@@ -745,10 +849,18 @@
   }
 
   var toastTimer = null, toastGone = null;
-  function toast(message) {
+  /** A short message at the foot of the screen. [action] {label, run} adds one button
+   *  to it (after an ADD: "View bag"), and the message then stays a little longer. */
+  function toast(message, action) {
     var el = document.getElementById('toast');
     if (!el) return;
     el.textContent = message;
+    if (action && action.label) {
+      var go = document.createElement('button');
+      go.type = 'button'; go.className = 'toast-act'; go.textContent = action.label;
+      go.addEventListener('click', function () { el.classList.remove('visible'); el.hidden = true; action.run(); });
+      el.appendChild(go);
+    }
     clearTimeout(toastTimer); clearTimeout(toastGone);
     // An open dialog (the bag, "A closer look") sits above the page and blurs it: the
     // message goes inside it, so it shows on top; back on the page afterwards.
@@ -761,7 +873,7 @@
     toastTimer = setTimeout(function () {
       el.classList.remove('visible');
       toastGone = setTimeout(function () { el.hidden = true; }, 260);
-    }, 2600);
+    }, action ? 4200 : 2600);
   }
 
   /* ------------------------------------------------ the shop design's dialogs */
@@ -987,6 +1099,8 @@
   }
 
   global.RRTUI = {
+    /** What the page is doing now, for the black box's "page-lost" note. */
+    doing: setDoing,
     tile: tile,
     repaintActions: repaintActions,
     bindTiles: bindTiles,

@@ -748,8 +748,18 @@
         node.availableForSale !== false
       ),
       partial: true,
-      createdAtMs: node.publishedAt ? Date.parse(node.publishedAt) || null : null
+      createdAtMs: node.publishedAt ? Date.parse(node.publishedAt) || null : null,
+      oneVariant: oneVariantOf(node)
     });
+  }
+  /** The tile's only size, when the store says it has exactly one (null otherwise): enough
+   *  to put it in the bag at once. The bag and checkout read it again from the store before
+   *  any money is involved, as for every line. */
+  function oneVariantOf(node) {
+    var list = node && node.variants && Array.isArray(node.variants.nodes) ? node.variants.nodes : null;
+    if (!list || list.length !== 1) return null;
+    var v = variantFromGraph(list[0], null);
+    return v && v.id ? { id: v.id, title: v.title, pricePaise: v.pricePaise, compareAtPaise: v.compareAtPaise, available: v.available } : null;
   }
 
   /** The full product from a Storefront API product node with variants. */
@@ -1174,9 +1184,23 @@
    *  are testable without a screen.
    *  The simplified display (flags.store_simple) also passes hideSoldOut,
    *  and an animal ('dog', 'cat', 'small', 'farm') when one is chosen. */
+  /** A clinic visit or other service the store sells as a "product" (its type says so:
+   *  "Services-Clinic", "Clinic", "Service"; or a clinic brand): never on RRT's shelves, in
+   *  every display and for every store. It cannot be delivered, and RRT has its own vet
+   *  consultations (owner, 8 Dec 2026). Only the type and brand decide, so a "post-surgery
+   *  cone" or a "vet-recommended" food stays. */
+  function isServiceItem(p) {
+    if (!p) return false;
+    var type = String(p.productType || '').toLowerCase();
+    var brand = String(p.brand || '').toLowerCase();
+    return /(^|[^a-z])(services?|clinics?|consultations?|appointments?)([^a-z]|$)/.test(type) ||
+      /(^|[^a-z])clinic([^a-z]|$)/.test(brand);
+  }
+
   function visibleProducts(products, opts) {
     opts = opts || {};
     var visible = products.filter(function (p) {
+      if (isServiceItem(p)) return false;
       if (opts.vegOnly && Rules.hideWhenVegOnly(p)) return false;
       if (opts.hideSoldOut && p.available === false) return false;
       if (opts.live && liveExcluded(p)) return false;
@@ -1814,7 +1838,10 @@
     'id handle title vendor productType availableForSale publishedAt ' +
     'featuredImage { url } ' +
     'priceRange { minVariantPrice { amount } maxVariantPrice { amount } } ' +
-    'compareAtPriceRange { maxVariantPrice { amount } }';
+    'compareAtPriceRange { maxVariantPrice { amount } } ' +
+    // The first two sizes: a tile with exactly one goes in the bag the moment + is
+    // pressed, without waiting for the whole product (owner, 8 Dec 2026).
+    'variants(first: 2) { nodes { id title availableForSale price { amount } compareAtPrice { amount } } }';
 
   /* What a listing tile carries besides price and picture: the store's tags
    * (the VEG label and the veg-only switch read them first; Supertails marks
@@ -4585,6 +4612,7 @@
     filtersOn: filtersOn,
     liveOn: liveOn,
     liveExcluded: liveExcluded,
+    isServiceItem: isServiceItem,
     liveMenu: LIVE ? { source: LIVE.source, readAt: LIVE.readAt } : null,
     previewCollection: previewCollection,
     previewFace: previewFace,
