@@ -162,6 +162,7 @@ html:root body .cart-wrap.rr-page h1,html:root body .trk.rr-page h1{
   margin:0 0 18px;font-family:var(--sg-display);font-weight:800;font-size:clamp(30px,3.6vw,40px);
   line-height:1.1;letter-spacing:var(--sg-track-display,-.04em);
 }
-html:root body .cart-wrap.rr-page .state,html:root body .trk.rr-page .state{padding:28px 0;text-align:left}
+html:root body .cart-wrap.rr-page .state,html:root body .trk.rr-page .state{padding:28px 28px;text-align:left}
+@media (max-width:540px){html:root body .cart-wrap.rr-page .state,html:root body .trk.rr-page .state{padding:24px 20px}}
 
 }
