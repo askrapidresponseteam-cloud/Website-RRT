@@ -48,7 +48,9 @@ const hrefs = Array.from(new Set((home.match(/(?:href|src|data-src)="([^"]+)"/g)
 const local = hrefs.filter((h) => h.startsWith('/'));
 // RRT's own copy of the reel is added on the owner's machine before a deploy; without it the
 // page shows Instagram's player in its place (scripts/test-hero-reel.js checks both).
-const lost = local.filter((h) => !known(h) && h !== '/assets/home/rrt-reel.mp4');
+// Instagram's own glyph (from Meta's brand resources) is added the same way; without it the
+// link shows its words alone.
+const lost = local.filter((h) => !known(h) && h !== '/assets/home/rrt-reel.mp4' && h !== '/assets/home/instagram-glyph.png');
 ok(local.length >= 15 && !lost.length, 'all ' + local.length + ' links and files on the page exist' + (lost.length ? ': missing ' + lost.join(', ') : ''));
 const ids = (home.match(/href="#([a-z-]+)"/g) || []).map((x) => x.slice(7, -1));
 ok(ids.every((id) => home.includes('id="' + id + '"')), 'every in-page link has its section (' + Array.from(new Set(ids)).join(', ') + ')');
