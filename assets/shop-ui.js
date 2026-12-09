@@ -46,7 +46,9 @@
       if (types.indexOf('resource') !== -1) {
         new PO(function (l) {
           l.getEntries().forEach(function (e) {
-            if (e.duration >= 5000 && /fetch|xmlhttprequest|other/.test(e.initiatorType)) diag('slow-request', { ms: Math.round(e.duration), u: short(e.name) });
+            // The live settings' channel (Firestore "Listen") is held open by design and
+            // answers every minute or so: not slow, and it was filling the box.
+            if (e.duration >= 5000 && /fetch|xmlhttprequest|other/.test(e.initiatorType) && !/firestore\.googleapis\.com/.test(e.name)) diag('slow-request', { ms: Math.round(e.duration), u: short(e.name) });
           });
         }).observe({ type: 'resource', buffered: true });
       }
@@ -79,7 +81,10 @@
     try {
       var prev = JSON.parse(global.sessionStorage.getItem(ALIVE_KEY) || 'null');
       if (prev && !prev.closed && Date.now() - prev.t < 30 * 60 * 1000) {
-        diag('page-lost', { was: prev.p, ago_s: Math.round((Date.now() - prev.t) / 1000), doing: prev.d, tiles: prev.n, bag: prev.b, heap_mb: prev.m });
+        var before = [];
+        try { before = JSON.parse(global.sessionStorage.getItem('rrt_trail') || '[]'); } catch (e2) { /* none */ }
+        diag('page-lost', { was: prev.p, ago_s: Math.round((Date.now() - prev.t) / 1000), doing: prev.d, tiles: prev.n, bag: prev.b, heap_mb: prev.m,
+          trail: (Array.isArray(before) ? before : []).slice(-10) });
       }
     } catch (e) { /* storage blocked */ }
   })();
@@ -90,9 +95,48 @@
         n: global.document.querySelectorAll('[data-act]').length, b: S.cart().count, m: mem }));
     } catch (e) { /* storage blocked */ }
   }
-  function setDoing(what) { doing = String(what || '').slice(0, 60); beat(); }
+  /* The trail: the last few things the shopper did and the page did, each with the time
+   * (this tab only; no words typed, only where). A freeze then reads back as the exact
+   * steps that led to it, in the "page-lost" and "stall" notes. */
+  var TRAIL_KEY = 'rrt_trail', trail = [];
+  try { trail = JSON.parse(global.sessionStorage.getItem(TRAIL_KEY) || '[]'); if (!Array.isArray(trail)) trail = []; } catch (e) { trail = []; }
+  function mark(what) {
+    var d = new Date();
+    trail.push(('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2) + ' ' + String(what).slice(0, 70));
+    if (trail.length > 14) trail = trail.slice(-14);
+    try { global.sessionStorage.setItem(TRAIL_KEY, JSON.stringify(trail)); } catch (e) { /* storage blocked */ }
+  }
+  mark('open ' + global.location.pathname + global.location.search.slice(0, 40));
+  function where(el) {
+    var t = el && el.closest ? el.closest('[data-look],[data-add],[data-step],[data-heart],[data-act],a,button,select,input,textarea,summary,label,dialog') : null;
+    if (!t) return el && el.tagName ? el.tagName.toLowerCase() : '?';
+    var name = t.getAttribute('data-look') ? 'look' : t.getAttribute('data-add') ? '+' : t.getAttribute('data-step') ? 'step ' + t.getAttribute('data-step') :
+      t.getAttribute('data-heart') ? 'heart' : (t.id || (typeof t.className === 'string' ? t.className.split(/\s+/)[0] : '') || '');
+    var words = (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') ? '' : String(t.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+    return t.tagName.toLowerCase() + (name ? '.' + name : '') + (words ? ' "' + words + '"' : '');
+  }
+  global.addEventListener('click', function (e) { mark('click ' + where(e.target)); }, true);
+  global.addEventListener('keydown', function (e) { if (/^(Enter|Escape|Tab)$/.test(e.key)) mark('key ' + e.key + ' on ' + where(e.target)); }, true);
+  global.addEventListener('change', function (e) { mark('change ' + where(e.target)); }, true);
+  global.addEventListener('submit', function (e) { mark('submit ' + where(e.target)); }, true);
+  var typedAt = 0;
+  global.addEventListener('input', function (e) { if (Date.now() - typedAt > 1500) { typedAt = Date.now(); mark('typing in ' + where(e.target)); } }, true);
+  var scrolledAt = 0;
+  global.addEventListener('scroll', function () { if (Date.now() - scrolledAt > 2000) { scrolledAt = Date.now(); mark('scroll to ' + Math.round(global.scrollY)); } }, { passive: true, capture: true });
+  global.document.addEventListener('visibilitychange', function () { mark('tab ' + global.document.visibilityState); });
+
+  function setDoing(what) { doing = String(what || '').slice(0, 60); mark('page: ' + doing); beat(); }
   beat();
   setInterval(beat, 2000);
+  /* A stall that ends: the page could not run anything for over 2.5 s while in view (a
+   * freeze the shopper sat through). Noted with what it was doing and the trail. */
+  var tickAt = Date.now();
+  setInterval(function () {
+    var now = Date.now(), late = now - tickAt - 1000;
+    tickAt = now;
+    if (late > 2500 && global.document.visibilityState === 'visible') diag('stall', { ms: late, doing: doing, trail: trail.slice(-8) });
+  }, 1000);
+  global.document.addEventListener('visibilitychange', function () { tickAt = Date.now(); });
   global.addEventListener('pagehide', function () {
     try {
       var v = JSON.parse(global.sessionStorage.getItem(ALIVE_KEY) || '{}');
@@ -230,6 +274,7 @@
           e.preventDefault();
           if (look.getAttribute('aria-busy') === 'true') return;
           // Open at once with what the card knows; the sizes fill in when the store answers.
+          setDoing('closer look ' + lp.handle);
           if (!openLookLoading(lp, look)) { global.location.href = look.getAttribute('href'); return; }
           look.setAttribute('aria-busy', 'true');
           var asked = lp.handle;
@@ -237,6 +282,7 @@
             look.removeAttribute('aria-busy');
             if (!qa || !qa.dlg.open || qa.loading !== asked) return;   // closed, or another product opened meanwhile
             if (!live) { lookFailed('The seller no longer lists this.'); return; }
+            setDoing('closer look filled ' + live.handle);
             openQuickAdd(live, look, onChange);
           }).catch(function () {
             look.removeAttribute('aria-busy');

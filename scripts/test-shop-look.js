@@ -120,6 +120,14 @@ const MEASURE = () => {
       await p.click(sel); await sleep(350);
       const d = await p.evaluate(MEASURE); if (d.side) report.push(w + ' ' + what + ': sideways scroll'); d.bad.forEach((x) => report.push(w + ' ' + what + ': ' + x));
       await p.keyboard.press('Escape'); await sleep(200);
+    // The black box: the trail of steps is kept, and a page that cannot run for 3 s is noted
+    // with what it was doing and the steps before it (the next freeze reads back exactly).
+    const trail = await p.evaluate(() => JSON.parse(sessionStorage.getItem('rrt_trail') || '[]'));
+    ok(trail.some((t) => / click button\.\+| click .*"\+"| click button.bag-button| click /.test(t)) && trail.some((t) => /page: /.test(t)), 'the trail keeps the steps (' + trail.slice(-3).join(' | ') + ')');
+    await p.evaluate(() => { const t = Date.now(); while (Date.now() - t < 3600) { /* a frozen page */ } });
+    await sleep(1600);
+    const stall = await p.evaluate(() => JSON.parse(localStorage.getItem('rrt_diag') || '[]').filter((x) => x.k === 'stall').pop());
+    ok(!!stall && stall.ms >= 2500 && Array.isArray(stall.trail) && stall.trail.length > 0, 'a 3.6 s freeze is noted with the steps before it (' + (stall ? stall.ms + ' ms, ' + stall.doing : 'none') + ')');
     }
     await p.click('#grid .product:nth-child(2) h3 a'); await sleep(2600);
     const d = await p.evaluate(MEASURE); d.bad.forEach((x) => report.push(w + ' closer look: ' + x));
