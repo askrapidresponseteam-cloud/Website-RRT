@@ -46,12 +46,14 @@ const known = (href) => {
 };
 const hrefs = Array.from(new Set((home.match(/(?:href|src|data-src)="([^"]+)"/g) || []).map((x) => x.replace(/^[a-z-]+="|"$/g, ''))));
 const local = hrefs.filter((h) => h.startsWith('/'));
-const lost = local.filter((h) => !known(h));
+// RRT's own copy of the reel is added on the owner's machine before a deploy; without it the
+// page shows Instagram's player in its place (scripts/test-hero-reel.js checks both).
+const lost = local.filter((h) => !known(h) && h !== '/assets/home/rrt-reel.mp4');
 ok(local.length >= 15 && !lost.length, 'all ' + local.length + ' links and files on the page exist' + (lost.length ? ': missing ' + lost.join(', ') : ''));
 const ids = (home.match(/href="#([a-z-]+)"/g) || []).map((x) => x.slice(7, -1));
 ok(ids.every((id) => home.includes('id="' + id + '"')), 'every in-page link has its section (' + Array.from(new Set(ids)).join(', ') + ')');
 const outside = hrefs.filter((h) => /^https?:/.test(h));
-ok(outside.every((h) => /^https:\/\/(play\.google\.com|apps\.apple\.com|www\.pexels\.com)\//.test(h)), 'the only links off the site are the two app stores and the film and photo credits');
+ok(outside.every((h) => /^https:\/\/(play\.google\.com|apps\.apple\.com|www\.pexels\.com)\//.test(h) || h === 'https://www.instagram.com/reel/DgakVh9z5af/'), 'the only links off the site are the two app stores, the film and photo credits and RRT\u2019s reel on Instagram');
 
 function playwright() {
   for (const p of ['playwright', '/opt/npm-tools/node_modules/playwright']) { try { return require(p); } catch (e) { /* next */ } }

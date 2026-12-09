@@ -50,12 +50,30 @@
 /* Phones held upright: the film fills the whole screen (owner, 7 Dec 2026), cropped at the sides rather than boxed in, with a shade at the foot so the words always read over it. */@media (max-width:800px) and (orientation:portrait){.hero{height:100svh;min-height:560px}.hero-video{object-fit:cover;object-position:50% 50%}.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#050a0e40 0%,#050a0e00 30%,#050a0e00 45%,#050a0e99 72%,#050a0ee6 100%)}}
 /* Very small phones (under 311 px): the logo, Shop and Get the app would overlap; a touch smaller, and they don't. */
 @media(max-width:310px){.header .brand{font-size:14px;gap:5px}.header .brand img{width:24px}.shop-link{width:36px;font-size:10.5px}.header-actions .get-app{width:56px;font-size:0;position:relative}.header-actions .get-app::after{content:"Get app" / "";font-size:10px;position:absolute;inset:0;display:grid;place-items:center}}
+
+/* "Know more" and the film it plays (owner, 9 Dec 2026). */
+.hero-more{margin-top:26px;display:inline-flex;align-items:center;gap:12px;padding:13px 22px 13px 18px;background:#0008;color:#fff;border:1px solid #ffffffa6;font:inherit;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;cursor:pointer;transition:background .25s,border-color .25s}.hero-more:hover{background:#000b;border-color:#fff}.hero-more:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.hero-more-play{width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:10px solid currentColor}
+.hero-reel{padding:0;border:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;color:#fff}.hero-reel::backdrop{background:#020509f2}
+.hero-reel-box{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:56px 20px 24px}
+.hero-reel-stage{position:relative;height:min(78svh,calc((100vw - 40px) * 16 / 9));aspect-ratio:9/16;background:#000;overflow:hidden}
+.hero-reel-stage video,.hero-reel-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;background:#000}.hero-reel-stage iframe{background:#fff}
+.hero-reel-tap{position:absolute;inset:0;background:transparent;border:0;cursor:pointer;display:grid;place-items:center}.hero-reel-tap span{width:76px;height:76px;border-radius:50%;background:#000a;display:none;place-items:center}.hero-reel-tap span::before{content:"";border-top:14px solid transparent;border-bottom:14px solid transparent;border-left:22px solid #fff;margin-left:6px}.hero-reel.paused .hero-reel-tap span{display:grid}.hero-reel.ig .hero-reel-tap,.hero-reel.ig .hero-reel-bar,.hero-reel.ig .hero-reel-sound,.hero-reel.ig .hero-reel-again{display:none}
+.hero-reel-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff33}.hero-reel-bar span{display:block;height:100%;width:0;background:#fff}
+.hero-reel-ctrl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px}
+.hero-reel-ctrl button,.hero-reel-ig-link{display:inline-flex;align-items:center;min-height:42px;padding:10px 16px;background:#ffffff14;border:1px solid #ffffff55;color:#fff;font:inherit;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;text-decoration:none}.hero-reel-ctrl button:hover,.hero-reel-ig-link:hover{background:#ffffff26}
+.hero-reel-x{position:absolute;top:12px;right:12px;width:44px;height:44px;display:grid;place-items:center;background:#ffffff14;border:1px solid #ffffff55;color:#fff;font-size:26px;line-height:1;cursor:pointer}.hero-reel-x:hover{background:#ffffff26}
+.hero-reel :focus-visible{outline:2px solid #fff;outline-offset:3px}.hero-reel-ctrl [hidden]{display:none}.hero-reel-ig-link span{margin-left:6px}
+@media (max-width:600px){.hero-reel-box{padding:0;justify-content:flex-start;gap:0}.hero-reel-stage{height:auto;width:100%;flex:1;aspect-ratio:auto}.hero-reel-ctrl{padding:12px 12px calc(12px + env(safe-area-inset-bottom))}.hero-more{margin-top:20px}}
+@media (prefers-reduced-motion:reduce){.hero-more{transition:none}}
 </style><!-- rr:look --><script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')document.documentElement.setAttribute('data-look','light')}catch(e){}</script><link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script><!-- /rr:look --></head><body>
 <a class="sr" href="#about">Skip to content</a><header class="header"><button class="burger" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button><button class="look-switch" type="button" data-look-switch aria-label="Switch to the white theme" aria-pressed="false"><svg class="lk-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="lk-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button><a class="brand" href="#home" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav class="header-actions" aria-label="Quick links"><a class="shop-link" href="/shop">Shop</a><a class="get-app" href="#get-app">Get the app</a></nav></header>
 <div class="menu" id="navigation" inert><nav aria-label="Main navigation"><a href="#home">Home</a><a href="#about">The idea</a><a href="#care">Ways to help</a><a href="#network">Your district</a><a href="#get-app">Join the network</a><a href="/shop">Shop</a></nav><div class="menu-bottom"><a href="/app">Raise an SOS</a><a href="mailto:ask@rapid-response.in">ask@rapid-response.in</a></div></div>
 <nav class="rail" aria-label="Page sections"><a class="active" href="#home" aria-label="Hero">I</a><a href="#about" aria-label="About Rapid Response">II</a><a href="#care" aria-label="Ways to help">III</a><a href="#network" aria-label="Join your district">IV</a></nav>
 <main><section class="hero" id="home" aria-label="Animal rescue and care"><!-- Real stock-footage edit; illustrative scenes, not RRT case documentation. Credits in footer. No captions or titles baked into the video. -->
-<video class="hero-video" id="hero-video" muted autoplay loop playsinline preload="metadata" poster="/assets/home/film-poster.5b688307.jpg" aria-label="Real Indian footage of everyday care and life with animals"><source type="video/mp4" src="/assets/home/film.a9a89530.mp4"></video><div class="frame"></div><div class="hero-copy"><h1><span>Every life.</span><span>A reason</span><span>to act.</span></h1><p>Good humans. Greater together.</p></div><div class="hero-progress" aria-hidden="true"><span></span></div><p class="video-error" role="status" hidden></p><div class="hero-bottom"><span>Local people. Shared care.</span><div class="slideshow" aria-label="Video chapters"><button aria-label="Go to dogs in the neighbourhood" aria-pressed="true" data-slide="0"><span></span></button><button aria-label="Go to community care" aria-pressed="false" data-slide="1"><span></span></button><button aria-label="Go to people and animals" aria-pressed="false" data-slide="2"><span></span></button><button class="pause" aria-label="Pause video">Pause</button></div></div></section>
+<video class="hero-video" id="hero-video" muted autoplay loop playsinline preload="metadata" poster="/assets/home/film-poster.5b688307.jpg" aria-label="Real Indian footage of everyday care and life with animals"><source type="video/mp4" src="/assets/home/film.a9a89530.mp4"></video><div class="frame"></div><div class="hero-copy"><h1><span>Every life.</span><span>A reason</span><span>to act.</span></h1><p>Good humans. Greater together.</p><button class="hero-more" id="hero-more" type="button" aria-haspopup="dialog" aria-controls="hero-reel"><span class="hero-more-play" aria-hidden="true"></span>Know more</button></div><div class="hero-progress" aria-hidden="true"><span></span></div><p class="video-error" role="status" hidden></p><div class="hero-bottom"><span>Local people. Shared care.</span><div class="slideshow" aria-label="Video chapters"><button aria-label="Go to dogs in the neighbourhood" aria-pressed="true" data-slide="0"><span></span></button><button aria-label="Go to community care" aria-pressed="false" data-slide="1"><span></span></button><button aria-label="Go to people and animals" aria-pressed="false" data-slide="2"><span></span></button><button class="pause" aria-label="Pause video">Pause</button></div></div></section>
+<!-- "Know more": RRT's reel, played right here with sound (owner, 9 Dec 2026). Instagram only opens from its own link. Our copy of the film plays at the tap; until that file is in place, Instagram's own player shows here instead. -->
+<dialog class="hero-reel" id="hero-reel" aria-label="Rapid Response, the film"><div class="hero-reel-box"><div class="hero-reel-stage"><video id="hero-reel-video" playsinline preload="none" data-src="/assets/home/rrt-reel.mp4"></video><iframe id="hero-reel-ig" title="Rapid Response on Instagram" hidden loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="hero-reel-tap" id="hero-reel-tap" type="button" aria-label="Pause"><span aria-hidden="true"></span></button><div class="hero-reel-bar" aria-hidden="true"><span></span></div></div><div class="hero-reel-ctrl"><button class="hero-reel-sound" id="hero-reel-sound" type="button" aria-pressed="false">Sound on</button><button class="hero-reel-again" id="hero-reel-again" type="button" hidden>Watch again</button><a class="hero-reel-ig-link" href="https://www.instagram.com/reel/DgakVh9z5af/" target="_blank" rel="noopener">Watch on Instagram<span aria-hidden="true"> ↗</span></a></div><button class="hero-reel-x" id="hero-reel-x" type="button" aria-label="Close the film"><span aria-hidden="true">×</span></button></div></dialog>
 <div class="frame"><section class="section intro" id="about"><div class="reveal"><div class="eyebrow">Rapid Response · India</div><h2>You don’t have to<br>do <em>everything.</em><br>Just your part.</h2><p>A ride. A vet contact. A little room to recover.<br>Rapid Response connects people within their districts so they can help one another help animals. There is no central rescue team. The help comes from people like you.</p><a class="text-link" href="/app-guide">See how the app works</a></div></section>
 <section class="care section" id="care"><div class="section-head reveal"><div><p class="eyebrow">Care takes many forms</p><h2>Find your way<br>to make a difference.</h2></div><a class="text-link" href="/preview">Explore the app</a></div><div class="cards"><a class="card reveal" href="/app"><div class="card-picture"><img style="object-position:50% 72%" src="/assets/home/be-there.d256daf5.jpg" loading="lazy" alt="A man with community dogs in Kollam, Kerala"></div><h3>Be there.</h3><p>A member needs a ride or an extra pair of hands. You’re nearby. Connect and help with the part you can.</p><span class="text-link">Help with an SOS</span></a><a class="card reveal" href="/talk-to-a-vet"><div class="card-picture"><img style="object-position:50% 47%" src="/assets/home/care-connected.855e6e58.jpg" loading="lazy" alt="A person holding a tabby cat in Udupi, Karnataka"></div><h3>Care, connected.</h3><p>Find veterinary guidance for an animal you’re helping. Get advice on the next step and arrange local care.</p><span class="text-link">Talk to a vet</span></a><a class="card reveal" href="/network"><div class="card-picture"><img style="object-position:50% 42%" src="/assets/home/everyday-good.44c70d25.jpg" loading="lazy" alt="A woman petting a community dog in Puducherry"></div><h3>The everyday good.</h3><p>Offer a temporary foster space, share a trusted contact or stand beside a neighbour helping an animal.</p><span class="text-link">Find your people</span></a></div></section>
 <section class="network section" id="network"><div class="network-photo"><img style="object-position:50% 90%" src="/assets/home/district.27728c8a.jpg" loading="lazy" alt="A woman and dog on a hill in Idukki, Kerala"><p>Small acts.<br>A stronger community.</p></div><div class="network-copy reveal"><div class="eyebrow">Your district. Your people.</div><h2>Someone nearby.<br>Something<br>you can do.</h2><p>You don’t need to be a rescuer to belong. Offer one kind of help: a ride, a local contact, funds, vet guidance or a temporary foster space. When a member in your district asks, choose how you can contribute.</p><div class="roles" aria-label="Ways to contribute"><span>Transport</span><span>Vet help</span><span>Foster care</span><span>Funds</span><span>Local contacts</span><span>Ground support</span></div><a class="solid" href="#get-app">Join your district</a><a class="text-link" href="/app">Raise an SOS</a></div></section>
@@ -68,4 +86,62 @@
 (function(){var ua=navigator.userAgent||'';var ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 var href=/Android/i.test(ua)?'https://play.google.com/store/apps/details?id=com.rrt.sos':ios?'https://apps.apple.com/in/app/rapid-response/id6758672498':null;
 if(href)document.querySelectorAll('a.get-app').forEach(function(a){a.setAttribute('href',href)})})();
-</script></body></html>
+</script><script>
+/* "Know more": the film plays here, with sound, at the tap (a tap lets a page start sound).
+   Instagram opens only from "Watch on Instagram". If our copy of the film is not on the
+   site, Instagram's own player shows in its place (it starts at a tap inside it). */
+(function () {
+  'use strict';
+  var btn = document.getElementById('hero-more'), dlg = document.getElementById('hero-reel');
+  if (!btn || !dlg || typeof dlg.showModal !== 'function') return;
+  var v = document.getElementById('hero-reel-video'), ig = document.getElementById('hero-reel-ig');
+  var tap = document.getElementById('hero-reel-tap'), sound = document.getElementById('hero-reel-sound');
+  var again = document.getElementById('hero-reel-again'), bar = dlg.querySelector('.hero-reel-bar span');
+  var hero = document.getElementById('hero-video'), heroWas = false, useIg = false;
+  var IG = 'https://www.instagram.com/reel/DgakVh9z5af/embed/';
+  function paintSound() { var on = !v.muted; sound.setAttribute('aria-pressed', on ? 'true' : 'false'); sound.textContent = on ? 'Mute' : 'Sound on'; }
+  function paused(p) { dlg.classList.toggle('paused', p); tap.setAttribute('aria-label', p ? 'Play' : 'Pause'); }
+  function toInstagram() {
+    useIg = true; dlg.classList.add('ig');
+    try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* gone */ }
+    v.hidden = true; ig.hidden = false;
+    if (!ig.src) ig.src = IG;
+  }
+  function play(fromStart, withSound) {
+    if (useIg) return;
+    if (!v.getAttribute('src')) v.src = v.getAttribute('data-src');
+    if (fromStart) { try { v.currentTime = 0; } catch (e) { /* not yet */ } }
+    if (withSound) v.muted = false;
+    paintSound(); again.hidden = true;
+    var p = v.play();
+    if (p && p.catch) p.catch(function (err) {
+      if (err && err.name === 'NotAllowedError') { v.muted = true; paintSound(); v.play().catch(function () { paused(true); }); }
+      else if (err && err.name !== 'AbortError') toInstagram();
+    });
+  }
+  v.addEventListener('error', function () { if (dlg.open) toInstagram(); });
+  v.addEventListener('playing', function () { paused(false); });
+  v.addEventListener('pause', function () { paused(true); });
+  v.addEventListener('ended', function () { paused(true); again.hidden = false; });
+  v.addEventListener('timeupdate', function () { if (v.duration) bar.style.width = (100 * v.currentTime / v.duration) + '%'; });
+  tap.addEventListener('click', function () { if (v.paused) play(v.ended, false); else v.pause(); });
+  sound.addEventListener('click', function () { v.muted = !v.muted; paintSound(); if (!v.muted && v.paused) play(false, false); });
+  again.addEventListener('click', function () { play(true, true); });
+  btn.addEventListener('click', function () {
+    heroWas = !!(hero && !hero.paused);
+    if (hero) hero.pause();
+    dlg.showModal();
+    if (useIg) { if (!ig.src) ig.src = IG; } else play(true, true);
+  });
+  function close() { if (dlg.open) dlg.close(); }
+  document.getElementById('hero-reel-x').addEventListener('click', close);
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) close(); });
+  dlg.addEventListener('close', function () {
+    try { v.pause(); } catch (e) { /* gone */ }
+    if (useIg) ig.src = 'about:blank', ig.removeAttribute('src');   // stops Instagram's sound too
+    if (hero && heroWas) { var p = hero.play(); if (p && p.catch) p.catch(function () {}); }
+    btn.focus();
+  });
+})();
+</script>
+</body></html>
