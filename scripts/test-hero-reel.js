@@ -48,6 +48,10 @@ async function run(b, withFile, w, phone) {
       link: (() => { const a = d.querySelector('.hero-reel-ig-link'); return a.getAttribute('href') + ' ' + a.target + ' ' + a.rel; })() }; });
   if (withFile) ok(st.open && st.playing && !st.muted && st.t > 0.3 && !st.ig, w + ' px: the tap plays the film here, with sound (' + JSON.stringify(st) + ')');
   else ok(st.open && st.ig && !st.playing, w + ' px: without our copy, Instagram’s player shows in its place (' + JSON.stringify(st) + ')');
+  if (!withFile) {
+    const clear = await p.evaluate(() => { const x = document.getElementById('hero-reel-x').getBoundingClientRect(), f = document.getElementById('hero-reel-ig').getBoundingClientRect(); return { x: Math.round(x.bottom), frame: Math.round(f.top) }; });
+    ok(clear.x <= clear.frame, w + ' px: the close button sits clear of Instagram\u2019s player (' + JSON.stringify(clear) + ')');
+  }
   if (phone && withFile) {
     const fit = await p.evaluate(() => { const v = document.getElementById('hero-reel-video'), r = v.getBoundingClientRect(), x = document.getElementById('hero-reel-x').getBoundingClientRect();
       const ctrl = document.querySelector('.hero-reel-ctrl').getBoundingClientRect();

@@ -64,7 +64,7 @@
 .hero-reel-ctrl button,.hero-reel-ig-link{display:inline-flex;align-items:center;min-height:42px;padding:10px 16px;background:#ffffff14;border:1px solid #ffffff55;color:#fff;font:inherit;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;text-decoration:none}.hero-reel-ctrl button:hover,.hero-reel-ig-link:hover{background:#ffffff26}
 .hero-reel-x{position:absolute;top:12px;right:12px;width:44px;height:44px;display:grid;place-items:center;background:#ffffff14;border:1px solid #ffffff55;color:#fff;font-size:26px;line-height:1;cursor:pointer}.hero-reel-x:hover{background:#ffffff26}
 .hero-reel :focus-visible{outline:2px solid #fff;outline-offset:3px}.hero-reel-ctrl [hidden]{display:none}.hero-reel-ig-link{gap:10px}.hero-reel-ig-icon{width:18px;height:18px;object-fit:contain;flex:none}
-html:has(.hero-reel[open]){overflow:hidden}.hero-reel{height:100dvh}@media (max-width:600px){.hero-reel-box{padding:0;justify-content:flex-start;gap:0}.hero-reel-stage{height:auto;width:100%;flex:1;aspect-ratio:auto}.hero-reel-stage video{object-fit:contain}.hero-reel-x{top:calc(12px + env(safe-area-inset-top))}.hero-reel-ctrl{padding:12px 12px calc(12px + env(safe-area-inset-bottom))}.hero-more{margin-top:20px}}
+html:has(.hero-reel[open]){overflow:hidden}.hero-reel{height:100dvh}@media (max-width:600px){.hero-reel-box{padding:0;justify-content:flex-start;gap:0}.hero-reel-stage{height:auto;width:100%;flex:1;aspect-ratio:auto}.hero-reel-stage video{object-fit:contain}.hero-reel.ig .hero-reel-box{padding-top:calc(68px + env(safe-area-inset-top))}.hero-reel-x{top:calc(12px + env(safe-area-inset-top))}.hero-reel-ctrl{padding:12px 12px calc(12px + env(safe-area-inset-bottom))}.hero-more{margin-top:20px}}
 @media (prefers-reduced-motion:reduce){.hero-more{transition:none}}
 </style><!-- rr:look --><script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')document.documentElement.setAttribute('data-look','light')}catch(e){}</script><link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script><!-- /rr:look --></head><body>
 <a class="sr" href="#about">Skip to content</a><header class="header"><button class="burger" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button><button class="look-switch" type="button" data-look-switch aria-label="Switch to the white theme" aria-pressed="false"><svg class="lk-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="lk-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button><a class="brand" href="#home" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav class="header-actions" aria-label="Quick links"><a class="shop-link" href="/shop">Shop</a><a class="get-app" href="#get-app">Get the app</a></nav></header>
@@ -142,6 +142,24 @@ if(href)document.querySelectorAll('a.get-app').forEach(function(a){a.setAttribut
     if (hero && heroWas) { var p = hero.play(); if (p && p.catch) p.catch(function () {}); }
     btn.focus();
   });
+})();
+</script>
+<script>
+/* No right-click menu on the site (standing rule; the same as assets/rr-site.js, which the
+   other pages load). It deters casual copying; it is not a security control. Kept: text
+   fields, and a long-press on a phone (how people copy a number or share a link). */
+(function () {
+  var lastTouch = 0, noteTouch = function () { lastTouch = Date.now(); };
+  document.addEventListener('touchstart', noteTouch, { capture: true, passive: true });
+  document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch' || e.pointerType === 'pen') noteTouch(); }, { capture: true, passive: true });
+  document.addEventListener('contextmenu', function (e) {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
+    if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+    if (e.mozInputSource === 5 || Date.now() - lastTouch < 1500) return;
+    var t = e.target;
+    if (t && t.closest && t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+    e.preventDefault();
+  }, true);
 })();
 </script>
 </body></html>
