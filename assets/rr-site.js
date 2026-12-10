@@ -158,36 +158,7 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu.classList.remove('rr-open'); });
     }
 
-    /* The shop switch (flags.store in app_config/flags, set in the admin
-       panel; the same switch the app reads). When the shop is off, every way
-       into it disappears from the site (header, phone menu, home page and its
-       search), exactly as the app hides its shop tab; shop pages send a
-       visitor home (assets/shop-ui.js). Only an explicit "off" hides it: no
-       answer, an error or a missing field keeps the shop. The answer is kept
-       on this device, so the next page hides the links before it paints
-       (the line in rr:head), and asked again at most every few minutes.
-       The document is public to read (Firestore rules), so the read needs
-       no sign-in. */
-    var SHOP_KEY = 'rrt_store_open', SHOP_AT = 'rrt_store_open_at';
-    var FLAGS_DOC = 'https://firestore.googleapis.com/v1/projects/rrt-new-backend/databases/(default)/documents/app_config/flags';
-    var shopFlag = function (open) {
-      document.documentElement.classList.toggle('rr-shop-off', !open);
-      set(SHOP_KEY, open ? 'true' : 'false');
-      set(SHOP_AT, String(Date.now()));
-      try { window.dispatchEvent(new CustomEvent('rr-shop', { detail: { open: open } })); } catch (e) { /* old browser */ }
-    };
-    if (window.RRTStoreConfig) {
-      window.RRTStoreConfig.subscribe(function (sc) { if (sc.ready) shopFlag(sc.storeOpen !== false); });
-    } else if (window.fetch && Date.now() - (Number(get(SHOP_AT)) || 0) > 3 * 60 * 1000) {
-      fetch(FLAGS_DOC, { credentials: 'omit' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) {
-          if (!d || !d.fields) return;
-          var f = d.fields['flags.store'];
-          shopFlag(!(f && f.booleanValue === false));
-        })
-        .catch(function () { /* offline: keep what this device last knew */ });
-    }
+    /* The shop switch (flags.store) lives in assets/rr-shop-switch.js, on every page. */
 
     var badge = document.getElementById('bagCount');
     if (badge && !window.RRTShop) {

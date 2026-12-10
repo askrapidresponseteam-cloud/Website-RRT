@@ -286,6 +286,13 @@ function headlessTests() {
   }).then(function (p) {
     eq(p.variants[0].id, 77, 'the product page reads the API, not /products/x.js');
     eq(p.variants[0].maxQty, 5, 'with the store’s quantity rule');
+    // "A closer look" said "Not available" while the bag sold it (10 Dec 2026): the API's
+    // "Title: Default Title" is no choice at all.
+    eq(p.optionCount, 0, 'a product with no choices has no pickers');
+    eq(p.options, [], 'and no options');
+    eq(p.variants[0].optionValues, [], 'its only variant has no option values');
+    eq(p.variantMatching([]) && p.variantMatching([]).id, 77, 'nothing chosen finds that variant (the quick look can sell it)');
+    eq(p.brand, 'Bayer', 'a real brand from the store stays');
     return S.suggest('dew');
   }).then(function (r) {
     eq(r.collections[0].handle, 'deworming', 'suggestions from predictive search');

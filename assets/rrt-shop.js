@@ -333,6 +333,63 @@
     return url + sep + 'width=' + width;
   }
 
+  /* Product photos that fail (10 Dec 2026, "all shopify stores get stuck": a product page with an
+   * empty picture). A shop photo that cannot load is asked for once more as the store's original
+   * file (no resize, a fresh request), and if that fails too it shows a tidy "Photo not
+   * available" picture instead of an empty box. One listener covers every page and every photo
+   * drawn later (tiles, gallery, quick look, bag), because image errors do not bubble but can be
+   * caught on the way down. A photo still loading after 12 seconds is asked for again the same way. */
+  var MISSING_PHOTO = 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#eeece6"/>' +
+    '<g fill="#8a8780"><circle cx="160" cy="150" r="18"/><circle cx="240" cy="150" r="18"/><circle cx="128" cy="196" r="16"/>' +
+    '<circle cx="272" cy="196" r="16"/><ellipse cx="200" cy="232" rx="50" ry="40"/></g>' +
+    '<text x="200" y="318" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="#5f5d57">Photo not available</text></svg>');
+  function isShopPhoto(img) {
+    var src = img && img.getAttribute && img.getAttribute('src');
+    return !!src && src.indexOf('data:') !== 0 && /shopify|\/cdn\/shop\/|\/wp-content\/|cdn\./i.test(src);
+  }
+  function photoRetry(img) {
+    if (!isShopPhoto(img)) return;
+    var tries = +(img.getAttribute('data-rr-photo') || 0);
+    if (tries >= 1) {
+      img.setAttribute('data-rr-photo', 'missing');
+      img.removeAttribute('srcset');
+      img.src = MISSING_PHOTO;
+      return;
+    }
+    img.setAttribute('data-rr-photo', '1');
+    var src = img.getAttribute('src').replace(/([?&])width=\d+&?/, '$1').replace(/[?&]$/, '');
+    img.removeAttribute('srcset');
+    img.src = src + (src.indexOf('?') < 0 ? '?' : '&') + 'rr=' + Date.now().toString(36);
+  }
+  function guardPhotos(doc) {
+    if (!doc || !doc.addEventListener || doc.__rrPhotos) return;
+    doc.__rrPhotos = true;
+    doc.addEventListener('error', function (e) {
+      var t = e.target;
+      if (t && t.tagName === 'IMG') photoRetry(t);
+    }, true);
+    // Stalled, not failed: a photo that is still loading after 12 seconds.
+    doc.addEventListener('load', function (e) {
+      var t = e.target;
+      if (t && t.tagName === 'IMG') t.removeAttribute('data-rr-wait');
+    }, true);
+    setInterval(function () {
+      var now = Date.now();
+      var list = doc.querySelectorAll('img');
+      for (var i = 0; i < list.length; i++) {
+        var img = list[i];
+        if (img.complete || !isShopPhoto(img) || img.getAttribute('data-rr-photo') === 'missing') { img.removeAttribute('data-rr-wait'); continue; }
+        var r = img.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > (global.innerHeight || 800) * 1.5) continue;
+        var since = +(img.getAttribute('data-rr-wait') || 0);
+        if (!since) { img.setAttribute('data-rr-wait', String(now)); continue; }
+        if (now - since > 12000) { img.removeAttribute('data-rr-wait'); photoRetry(img); }
+      }
+    }, 3000);
+  }
+  if (typeof document !== 'undefined') guardPhotos(document);
+
   /* ============================================== LABELS FROM THEIR WORDS */
   /* Whole-word matches only. Substring matching is how "shampoo" becomes
    * ham, "delivery" becomes liver and "veggie" becomes egg. */
@@ -772,6 +829,12 @@
     var variants = variantNodes.map(function (v) { return variantFromGraph(v, optionNames); })
       .filter(Boolean);
     if (!variants.length) return null;
+    // A product with no choices comes back as one variant whose only option is
+    // "Title: Default Title". Read it as no options at all, as the public feed does.
+    if (variants.length === 1 && variants[0].title.trim().toLowerCase() === 'default title') {
+      variants[0].optionValues = [];
+      optionNames = [];
+    }
     var images = (node.images && node.images.nodes ? node.images.nodes : [])
       .map(function (i) { return absoluteImageUrl(i.url); })
       .filter(Boolean);
@@ -796,8 +859,44 @@
     });
   }
 
+  /* The brand a product shows. Some partner stores put their own name in every product's brand
+   * field (Paws & Tails writes "Paws & Tails" on Drools, Virbac and VetPlus products; such stores
+   * are listed in shared/store-brands.json). For them, the
+   * brand is the first known brand (shared/store-brands.json) that the title starts with (one
+   * leading word allowed); none found means no brand line, never the store's name. A product
+   * whose title names the store (its own brand) keeps it. Cases: shared/store-brands-cases.json. */
+  /* rr:store-brands GENERATED from shared/store-brands.json by scripts/sync-shared.js - do not edit */
+  var STORE_BRANDS = {"brands":["Royal Canin","Pedigree","Drools","Farmina","N&D","Whiskas","Sheba","Purina","Pro Plan","Supercoat","Felix","Friskies","Acana","Orijen","Fabled","Me-O","Meo","IAMS","Eukanuba","Hill's","Arden Grange","Canine Creek","Kennel Kitchen","Henlo","Chappi","SmartHeart","Smart Heart","Kitcat","Purepet","Choostix","Gnawlers","Chip Chops","JerHigh","Captain Zack","Wiggles","Basil","Bark Out Loud","Dogsee","Goodies","Applod","Fofos","Trixie","Kong","Zee.Dog","HUFT","Heads Up For Tails","Himalaya","Virbac","Zoetis","Intas","Vivaldis","Savavet","MSD","Boehringer Ingelheim","Elanco","Bravecto","NexGard","Simparica","Frontline","Advocate","Revolution","Drontal","Credelio","Seresto","Fiprofort","Beaphar","VetPlus","Wellcon","Toss","OriHeal","Corise","Assurem","Ayurvet","Indian Immunologicals","Venky's","Bayer","Cipla","Mankind","Sun Pharma","Zydus","Alembic","Neovet","Petcare","Pet Care","Glenmark","Nutri-Vet","Nutrivet","Bio-Groom","Wahl","Andis","Forbis","Skye","Sniff Trip","Petvit","Pet Vit","Kiwi Kiss","Taste of the Wild","Schesir","Monge","Brit","Josera","Purina Pro Plan","Hills","Signature","Bellotta","Lara","Catit","Petstages","Nylabone","Ruffwear","Flexi","Kurgo"],"storesNamingEveryProduct":["pawsandtails"]};
+  /* /rr:store-brands */
+  function brandKey(s) {
+    return String(s || '').toLowerCase().replace(/[™®©]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '');
+  }
+  var brandPatterns = null;
+  function displayBrand(vendorBrand, title, storeName, storeId) {
+    var v = String(vendorBrand || '').trim();
+    if (!v) return '';
+    var store = brandKey(storeName);
+    if ((STORE_BRANDS.storesNamingEveryProduct || []).indexOf(storeId) < 0) return v;
+    if (!store || brandKey(v) !== store) return v;
+    if (brandKey(title).indexOf(store) >= 0) return v;
+    if (!brandPatterns) {
+      brandPatterns = (STORE_BRANDS.brands || []).slice().sort(function (a, b) { return b.length - a.length; }).map(function (b) {
+        var body = b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+        return { name: b, re: new RegExp('^(?:([^\\s]+)\\s+)?' + body + '(?![A-Za-z0-9])', 'i') };
+      });
+    }
+    var t = String(title || '').trim(), best = null, at = 1e9;
+    brandPatterns.forEach(function (b) {
+      var m = b.re.exec(t);
+      if (!m) return;
+      var pos = m[1] ? 1 : 0;   // the brand is the first word, or the second
+      if (pos < at) { at = pos; best = b.name; }
+    });
+    return best || '';
+  }
   /** Attach the app's derived accessors so pages read one shape. */
   function wrapProduct(p) {
+    p.brand = displayBrand(p.brand, p.title, Vendor.displayName, Vendor.key);
     p.imageUrl = p.images.length ? p.images[0] : null;
     p.available = p.variants.some(function (v) { return v.available; });
     p.hasChoices = p.variants.length > 1;
@@ -844,6 +943,10 @@
       return n;
     })();
     p.variantMatching = function (selection) {
+      // A product with no choices (one "Default Title" variant) matches the empty selection:
+      // some stores (Paws & Tails) send that variant with the option value "Default Title",
+      // which no picker ever selects ("A closer look" said "Not available" for it).
+      if (p.optionCount === 0 && (!selection || !selection.length) && p.variants.length) return p.variants[0];
       outer: for (var i = 0; i < p.variants.length; i++) {
         var v = p.variants[i];
         if (v.optionValues.length !== selection.length) continue;
@@ -4591,6 +4694,7 @@
     paiseFromSubunits: paiseFromSubunits,
     imageUrl: absoluteImageUrl,
     sizedImage: sizedImageUrl,
+    missingPhoto: MISSING_PHOTO,
     rules: Rules,
     decodeEntities: decodeHtmlEntities,
     descriptionBlocks: descriptionBlocks,

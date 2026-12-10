@@ -174,8 +174,8 @@ FONTS = fonts()  # index.html carries this same block in its <head> (heal.py doe
 EARLY = ("<script>/* rr: one light theme site-wide */try{['rr-mode','theme'].forEach(function(k){localStorage.setItem(k,'l')});}catch(e){}"
          "document.documentElement.classList.add('light','rr-themed');</script>")
 
-# The admin's shop switch, as this device last read it (assets/rr-site.js keeps
-# it fresh): when the shop is off its links are hidden before the first paint.
+# The admin's shop switch, as this device last read it (see below): when the shop is off its links are hidden before the first paint.
+# assets/rr-shop-switch.js (in every page's head) keeps it fresh and sends a visit to a shop page home.
 SHOP_EARLY = ("<script>/* rr: shop switch as last read */try{if(localStorage.getItem('rrt_store_open')==='false')"
               "document.documentElement.classList.add('rr-shop-off')}catch(e){}</script>")
 
