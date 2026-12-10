@@ -422,6 +422,150 @@ html:has(body.rr-dark):where([data-look=light]){background:#ffffff}
 :where(html[data-look=light]) .ra-medal.m2{color:#1c232f;border-color:#1c232f88;background:#1c232f14}
 :where(html[data-look=light]) .ra-medal.m3{color:#5f3108;border-color:#5f310888;background:#5f310816}
 
+/* ---- from assets/rr-network.css ---- */
+:where(html[data-look=light]) .nwx{--nx-mint:#00371d;--nx-blue:#253b8d;--nx-amber:#472400;--nx-gold:#3a2000;--nx-silver:#1c232f;--nx-bronze:#5f3108;--nx-ink:#0a0c10;--nx-soft:#323c4c;--nx-dim:#4b5973;--nx-line:#0606061a;--nx-card:#ffffff;color:var(--nx-ink)}
+:where(html[data-look=light]) :where(.nwx) :where(button,input,select){color:inherit}
+:where(html[data-look=light]) .nwx :is(button,a,input,select,summary):focus-visible{outline:2px solid #142b59}
+:where(html[data-look=light]) .nwx-eye{color:#303847}
+:where(html[data-look=light]) .nwx-eye i{background:var(--nx-mint);box-shadow:0 0 14px var(--nx-mint)}
+:where(html[data-look=light]) .nwx h1{color:#0a0b0d}
+:where(html[data-look=light]) .nwx h1 em{color:#203475}
+:where(html[data-look=light]) .nwx-lead{color:var(--nx-soft)}
+:where(html[data-look=light]) .nwx-counts{border-block:1px solid var(--nx-line)}
+:where(html[data-look=light]) .nwx-count+.nwx-count{border-left:1px solid var(--nx-line)}
+:where(html[data-look=light]) .nwx-count strong{color:#0a0b0d}
+:where(html[data-look=light]) .nwx-count.lit strong{color:var(--nx-mint)}
+:where(html[data-look=light]) .nwx-count.wait strong{color:var(--nx-amber)}
+:where(html[data-look=light]) .nwx-count>span{color:#414c5d}
+:where(html[data-look=light]) .nwx-status{color:#3c4a60}
+:where(html[data-look=light]) .nwx-status i{background:#4f5a70}
+:where(html[data-look=light]) .nwx-status.live i{background:var(--nx-mint);box-shadow:0 0 10px var(--nx-mint)}
+:where(html[data-look=light]) .nwx-status button{background:#152144;color:#cee1ff;border:0}
+:where(html[data-look=light]) .nwx-ring circle{fill:none;stroke:#06060617}
+:where(html[data-look=light]) .nwx-ring circle.on{stroke:var(--c,var(--nx-mint))}
+:where(html[data-look=light]) .nwx-goal{border:1px solid #00371d33;background:radial-gradient(ellipse at 0 0,#00371d14,transparent 70%),var(--nx-card)}
+:where(html[data-look=light]) .nwx-goal-k{color:#0a0b0d}
+:where(html[data-look=light]) .nwx-goal-t{color:var(--nx-soft)}
+:where(html[data-look=light]) .nwx-today{border:1px solid #0606061f;background:var(--nx-card)}
+:where(html[data-look=light]) .nwx-today-k{color:var(--nx-amber)}
+:where(html[data-look=light]) .nwx-today-line{color:#0a0b0d}
+:where(html[data-look=light]) .nwx-small{color:#435065}
+:where(html[data-look=light]) .nwx-btn{background:#152144;color:#cee1ff!important;text-decoration:none}
+:where(html[data-look=light]) .nwx-btn:hover{background:#10182e}
+:where(html[data-look=light]) .nwx-btn.alt{background:transparent;color:#0f1426!important;border:1px solid #15214466}
+:where(html[data-look=light]) .nwx-btn.ghost{background:transparent;color:var(--nx-mint)!important;border:1px solid #00371d66}
+:where(html[data-look=light]) .nwx-legend button{background:transparent;border:1px solid transparent;color:#333e4f}
+:where(html[data-look=light]) .nwx-legend button[aria-pressed=true]{border-color:#58688666;background:#c0d2f0;color:#060606}
+:where(html[data-look=light]) .nwx-legend .strong{background:var(--nx-mint)}
+:where(html[data-look=light]) .nwx-legend .growing{background:var(--nx-blue)}
+:where(html[data-look=light]) .nwx-legend .early{background:var(--nx-amber)}
+:where(html[data-look=light]) .nwx-motion{background:none;border:0;border-bottom:1px solid #0606062a;color:#3e4b5e}
+:where(html[data-look=light]) .nwx-universe{background:radial-gradient(ellipse at 50% 48%,#c6daff40,transparent 68%)}
+:where(html[data-look=light]) .nwx-universe:before{border:1px solid #3c5b9a10}
+:where(html[data-look=light]) .nwx-d{fill:var(--c,#253b8d);stroke:#395d8d4d}
+:where(html[data-look=light]) .nwx-d[data-band=none]{fill:#253b8d}
+:where(html[data-look=light]) .nwx-d:hover{stroke:#201300}
+:where(html[data-look=light]) .nwx-d.picked{stroke:#130a00}
+:where(html[data-look=light]) .nwx-geo.focus .nwx-d.in-state{stroke:#121c3899}
+:where(html[data-look=light]) .nwx-st{fill:none;stroke:#273a5e33}
+:where(html[data-look=light]) .nwx-star{fill:var(--c)}
+:where(html[data-look=light]) .nwx-bg, :where(html[data-look=light]) .nwx-bd{fill:var(--c)}
+:where(html[data-look=light]) .nwx-pulse, :where(html[data-look=light]) .nwx-bl{stroke:var(--c)}
+:where(html[data-look=light]) .nwx-map text{fill:#141c29}
+:where(html[data-look=light]) .nwx-map .nwx-count-t{fill:#2d3c51}
+:where(html[data-look=light]) .nwx-tip{background:#d0dff6f5;border:1px solid #6f84a6;box-shadow:0 12px 40px #ffffff66}
+:where(html[data-look=light]) .nwx-tip b{color:#060606}
+:where(html[data-look=light]) .nwx-tip small{color:#323d4e}
+:where(html[data-look=light]) .nwx-map-error{color:#313b4b}
+:where(html[data-look=light]) .nwx-zoom-out{background:#d0dff6ee;border:1px solid #6f84a6;color:#0f1426}
+:where(html[data-look=light]) .nwx-find{border:1px solid #0606062a;background:#06060605}
+:where(html[data-look=light]) .nwx-find svg{fill:none;stroke:#293a56}
+:where(html[data-look=light]) .nwx-find input{border:0;background:none;outline:none;color:#060606}
+:where(html[data-look=light]) .nwx-find input::placeholder{color:#4b5973}
+:where(html[data-look=light]) .nwx-results{border:1px solid #0606061f;background:var(--nx-card)}
+:where(html[data-look=light]) .nwx-res{background:none;border:0;border-bottom:1px solid #0606060f}
+:where(html[data-look=light]) .nwx-res:last-child{border-bottom:0}
+:where(html[data-look=light]) .nwx-res:hover, :where(html[data-look=light]) .nwx-res:focus-visible{background:#21367c12}
+:where(html[data-look=light]) .nwx-res small{color:#3e4d66}
+:where(html[data-look=light]) .nwx-res[data-band=early] small{color:var(--nx-amber)}
+:where(html[data-look=light]) .nwx-card{border:1px solid color-mix(in srgb,var(--c) 38%,transparent);background:radial-gradient(ellipse at 100% 0,#9cbaf855,transparent 75%),var(--nx-card)}
+:where(html[data-look=light]) .nwx-card-k{color:#274071}
+:where(html[data-look=light]) .nwx-card[data-band=strong] .nwx-card-k{color:var(--nx-mint)}
+:where(html[data-look=light]) .nwx-card[data-band=early] .nwx-card-k{color:var(--nx-amber)}
+:where(html[data-look=light]) .nwx-card-t{color:#0a0b0d}
+:where(html[data-look=light]) .nwx-card-st{color:#3e4d66}
+:where(html[data-look=light]) .nwx-card-n strong{color:var(--c)}
+:where(html[data-look=light]) .nwx-card-n span{color:var(--nx-soft)}
+:where(html[data-look=light]) .nwx-card-n.zero strong{color:var(--nx-amber)}
+:where(html[data-look=light]) .nwx-card-sub{color:#212833}
+:where(html[data-look=light]) .nwx-card-hint{color:var(--nx-soft)}
+:where(html[data-look=light]) .nwx-badge{border:1px solid #06060626;color:#131a25}
+:where(html[data-look=light]) .nwx-badge.m1{border-color:#3a200088;color:var(--nx-gold);background:#3a200014}
+:where(html[data-look=light]) .nwx-badge.m2{border-color:#1c232f88;color:var(--nx-silver)}
+:where(html[data-look=light]) .nwx-badge.m3{border-color:#5f310888;color:var(--nx-bronze)}
+:where(html[data-look=light]) .nwx-goal.in-card{border-color:color-mix(in srgb,var(--c) 30%,transparent);background:#06060605}
+:where(html[data-look=light]) .nwx-mini{border-top:1px solid #06060612}
+:where(html[data-look=light]) .nwx-mini-k{color:#3e4d66}
+:where(html[data-look=light]) .nwx-mini-row{background:none;border:0;border-bottom:1px solid #0606060d}
+:where(html[data-look=light]) .nwx-mini-row:hover{background:#21367c0c}
+:where(html[data-look=light]) .nwx-mini-n{color:#16244b}
+:where(html[data-look=light]) .nwx-chip{background:#47240012;border:1px solid #47240055;color:#271600}
+:where(html[data-look=light]) .nwx-chip:hover{background:#47240026}
+:where(html[data-look=light]) .nwx-chip-more{color:#3e4d66}
+:where(html[data-look=light]) .nwx-wa{color:var(--nx-mint)!important;text-decoration:none;border-bottom:1px solid #00371d66}
+:where(html[data-look=light]) .nwx-copy{background:none;border:0;border-bottom:1px solid #06060633;color:#212833}
+:where(html[data-look=light]) .nwx-said{color:var(--nx-mint)}
+:where(html[data-look=light]) .nwx-back{background:none;border:1px solid #06060626;color:#212833}
+:where(html[data-look=light]) .nwx-empty{color:#35445d}
+:where(html[data-look=light]) .nwx-medal{border:1px solid}
+:where(html[data-look=light]) .nwx-medal.m1{color:var(--nx-gold);border-color:#3a200099;background:#3a20001c}
+:where(html[data-look=light]) .nwx-medal.m2{color:var(--nx-silver);border-color:#1c232f99;background:#1c232f16}
+:where(html[data-look=light]) .nwx-medal.m3{color:var(--nx-bronze);border-color:#5f310899;background:#5f310818}
+:where(html[data-look=light]) .nwx-boards h2{color:#0a0b0d}
+:where(html[data-look=light]) .nwx-boards-head p{color:var(--nx-soft)}
+:where(html[data-look=light]) .nwx-tabs{border-bottom:1px solid var(--nx-line)}
+:where(html[data-look=light]) .nwx-tabs button{background:transparent;border:1px solid #06060622;color:#2f3a4c}
+:where(html[data-look=light]) .nwx-tabs button[aria-selected=true]{background:#152144;border-color:#152144;color:#cee1ff}
+:where(html[data-look=light]) .nwx-board-note{color:#3e4d66}
+:where(html[data-look=light]) .nwx-pod{border:1px solid #0606061c;background:var(--nx-card)}
+:where(html[data-look=light]) .nwx-pod.p1{border-color:#3a200066;background:radial-gradient(ellipse at 50% 0,#3a200022,transparent 70%),var(--nx-card)}
+:where(html[data-look=light]) .nwx-pod.p2{border-color:#1c232f44}
+:where(html[data-look=light]) .nwx-pod.p3{border-color:#5f310844}
+:where(html[data-look=light]) .nwx-pod small{color:#3e4d66}
+:where(html[data-look=light]) .nwx-pod strong{color:#0a0b0d}
+:where(html[data-look=light]) .nwx-pod.p1 strong{color:var(--nx-gold)}
+:where(html[data-look=light]) .nwx-row{background:none;border:0;border-bottom:1px solid #06060610}
+:where(html[data-look=light]) .nwx-row:hover{background:#21367c0c}
+:where(html[data-look=light]) .nwx-rank{color:#495b7b}
+:where(html[data-look=light]) .nwx-row-name small{color:#3e4d66}
+:where(html[data-look=light]) .nwx-row-n{color:var(--c,#16244b)}
+:where(html[data-look=light]) .nwx-more{background:none;border:1px solid #0606062a;color:#212833}
+:where(html[data-look=light]) .nwx-wait-pick{color:#3e4d66}
+:where(html[data-look=light]) .nwx-wait-pick select{background:var(--nx-card);border:1px solid #0606062a;color:#0a0c10}
+:where(html[data-look=light]) .nwx-wait-d{border:1px solid #47240033;background:#47240008}
+:where(html[data-look=light]) .nwx-wait-d:hover{border-color:#47240088;background:#47240014}
+:where(html[data-look=light]) .nwx-wait-d i{background:var(--nx-amber);box-shadow:0 0 12px var(--nx-amber)}
+:where(html[data-look=light]) .nwx-wait-d small{color:#3e4d66}
+:where(html[data-look=light]) .nwx-wait-d span{color:var(--nx-amber)}
+:where(html[data-look=light]) .nwx-fame{border:1px solid #3a200055;background:radial-gradient(ellipse at 0 0,#3a200018,transparent 70%),var(--nx-card)}
+:where(html[data-look=light]) .nwx-fame-k{color:var(--nx-gold)}
+:where(html[data-look=light]) .nwx-fame-chip{background:#3a200012;border:1px solid #3a200055;color:#201300}
+:where(html[data-look=light]) .nwx-fame-chip:hover{background:#3a200026}
+:where(html[data-look=light]) .nwx-race-k{color:#3e4d66}
+:where(html[data-look=light]) .nwx-call{border:1px solid #00371d33;background:radial-gradient(ellipse at 0 100%,#00371d1c,transparent 60%),radial-gradient(ellipse at 100% 0,#1553ca22,transparent 60%),var(--nx-card)}
+:where(html[data-look=light]) .nwx-call h2{color:#0a0b0d}
+:where(html[data-look=light]) .nwx-call p{color:#212833}
+:where(html[data-look=light]) .nwx-faq{border-top:1px solid var(--nx-line)}
+:where(html[data-look=light]) .nwx-faq details{border-bottom:1px solid var(--nx-line)}
+:where(html[data-look=light]) .nwx-faq summary{color:#0d1016}
+:where(html[data-look=light]) .nwx-faq summary:after{color:#203475}
+:where(html[data-look=light]) .nwx-faq p{color:var(--nx-soft)}
+@media (max-width:640px){
+:where(html[data-look=light]) .nwx-count:nth-child(3){border-left:0}
+:where(html[data-look=light]) .nwx-count:nth-child(n+3){border-top:1px solid var(--nx-line)}
+}
+:where(html[data-look=light]) .nwx-d[data-band=strong], :where(html[data-look=light]) .nwx-d[data-band=growing], :where(html[data-look=light]) .nwx-d[data-band=early]{fill:var(--c)}
+
 /* ---- hand-made ---- */
 html[data-look=light], html[data-look=light] body { background: #fff !important; color-scheme: light; }
 /* the paw: black on white */
@@ -446,5 +590,8 @@ html[data-look=light] body:not(.rr-dark):not(.rr-darksite) :is(.hero, .network-p
 /* the district atlas: its colours deepened by hand, so the map stays bright and every key reads on white */
 html[data-look=light] .rr-atlas { --ra-blue: #3d68d8; --ra-mint: #0f9a72; --ra-amber: #c27d12; }
 html[data-look=light] .rr-atlas .ra-district { stroke: #6f87a866; }
+html[data-look=light] .nwx { --nx-blue: #3d68d8; --nx-mint: #0f9a72; --nx-amber: #b8730c; --nx-gold: #a8741c; --nx-silver: #5f6f86; --nx-bronze: #a0582a; }
+html[data-look=light] .nwx .nwx-d { stroke: #6f87a866; }
+html[data-look=light] .nwx .nwx-st { stroke: #3d5c8c55; }
 /* pictures that were cut to sit on the dark ground keep it */
 html[data-look=light] .rr-coach-card { color-scheme: dark; }

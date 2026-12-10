@@ -10,125 +10,14 @@
 <link href="/assets/favicon-32.png" rel="icon" sizes="32x32" type="image/png">
 <link href="/assets/apple-touch-icon.png" rel="apple-touch-icon">
 <link href="https://rapid-response.in/network" rel="canonical">
-<meta content="How big the Rapid Response network is: people helping animals in every district across India, on a map. District totals only." name="description">
+<meta content="The Rapid Response network on a live map of India: people helping animals in every district, leaderboards of districts and states, and the districts waiting for their first member. District totals only." name="description">
 <meta content="Rapid Response Network - Animal Helpers by District, India" property="og:title">
 <meta content="People helping animals, district by district, across India." property="og:description">
 <meta content="https://rapid-response.in/network" property="og:url">
 <meta content="https://rapid-response.in/assets/og-cover.jpg" property="og:image">
 <meta content="website" property="og:type">
-<link rel="stylesheet" href="/assets/vendor/leaflet-1.9.4/leaflet.css">
 <link rel="preload" href="/assets/network/india-districts.json" as="fetch" type="application/json" crossorigin>
-<style>
-/* The network (rapid-response.in/network): how many people there are in each
-   district and in all of India, on a map of India's districts. Page styles
-   only; the header and footer are the shared site chrome (assets/rr-site.css),
-   the tokens assets/rr-signal.css. Figures: GET /public/network (backend
-   public_network.js), district totals only. The map: Leaflet (vendored) over
-   assets/network/india-districts.json (scripts/build-network-map.js); no map
-   tiles, so no other server is asked for anything. */
-*,*:before,*:after{box-sizing:border-box}
-html,body{margin:0;background:var(--sg-paper);color:var(--sg-ink)}
-body{font-family:var(--sg-sans);-webkit-font-smoothing:antialiased;line-height:1.55;font-size:16px;font-weight:500}
-html[lang=hi] body{font-family:var(--sg-hindi)}
-[data-lang]{display:none}
-html[lang=en] [data-lang=en],html[lang=hi] [data-lang=hi]{display:revert}
-button,input,select{font:inherit;color:inherit}
-
-.nw{display:grid;row-gap:22px}
-.nw-head{grid-area:head;min-width:0}
-.nw-fig{grid-area:fig;min-width:0}
-.nw-tools{grid-area:tools;min-width:0}
-.nw-join{grid-area:join;min-width:0}
-.nw-mapbox{grid-area:map;min-width:0}
-.nw h1 em{font-style:normal;color:var(--sg-accent)}
-.nw .rr-ph-lead{text-wrap:pretty}
-
-/* the figure: all of India, or the district chosen */
-.nw-detail{border-top:1px solid var(--sg-line);padding-top:16px}
-.nw-detail h2{margin:0;font-family:var(--sg-display);font-weight:800;font-size:18px;letter-spacing:var(--sg-track-title);line-height:1.25;overflow-wrap:anywhere}
-html[lang=hi] .nw-detail h2{font-family:var(--sg-hindi);font-weight:700;letter-spacing:0}
-.nw-num{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:6px 0 4px;min-height:52px}
-.nw-num strong{font-family:var(--sg-display);font-weight:800;font-size:clamp(40px,4.4vw,56px);line-height:1;letter-spacing:var(--sg-track-display);color:var(--sg-accent);font-variant-numeric:tabular-nums}
-.nw-num span{font-size:14px;color:var(--sg-slate)}
-.nw-num .nw-wait{display:block;width:150px;height:44px;background:var(--sg-mist)}
-.nw-sub{margin:0;font-size:14px;color:var(--sg-graphite);overflow-wrap:anywhere}
-.nw-all{margin:10px 0 0;padding:0;border:0;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--sg-link);text-decoration:underline;text-underline-offset:2px}
-
-.nw-status{display:flex;align-items:center;gap:8px;margin:16px 0 0;font-size:12px;color:var(--sg-slate)}
-.nw-status i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--sg-disabled)}
-.nw-status.live i{background:var(--sg-go)}
-.nw-status button{padding:0;border:0;background:none;cursor:pointer;font-size:12px;font-weight:700;color:var(--sg-link);text-decoration:underline;text-underline-offset:2px}
-
-.nw-find{display:block;margin:0}
-.nw-find input,.nw-pick{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--sg-line-strong);border-radius:0;background:var(--sg-paper);font-size:14px}
-.nw-find input:focus,.nw-pick:focus{outline:none;box-shadow:var(--sg-focus)}
-.nw-pick{display:none}
-
-.nw-list{margin-top:6px}
-.nw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 4px;border:0;border-bottom:1px solid var(--sg-fog);background:none;text-align:left;cursor:pointer}
-.nw-row:hover,.nw-row[aria-pressed=true]{background:var(--sg-mist)}
-.nw-row:focus-visible{outline:none;box-shadow:var(--sg-focus)}
-.nw-row span{min-width:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
-.nw-row small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--sg-slate)}
-.nw-row strong{flex:none;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-.nw-empty{padding:14px 0;font-size:14px;color:var(--sg-slate)}
-.nw-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:12px;color:var(--sg-slate)}
-.nw-pager button{min-height:34px;padding:6px 14px;border:1px solid var(--sg-line-strong);background:var(--sg-paper);cursor:pointer;font-size:12px;font-weight:600}
-.nw-pager button:disabled{opacity:.35;cursor:default}
-.nw-note{margin:16px 0 0;font-size:12px;line-height:1.5;color:var(--sg-slate)}
-
-/* the map: India's districts, a red dot per person, the district picked
-   highlighted */
-.nw-mapbox{position:relative}
-.nw-map{position:relative;width:100%;height:clamp(460px,calc(100svh - 72px - var(--rr-top) - 48px),860px);background:#FBFBFA;box-shadow:inset 0 0 0 1px var(--sg-line);z-index:0}
-.nw-map.leaflet-container{background:#FBFBFA;font-family:var(--sg-sans)}
-.nw-map .leaflet-control-zoom{border:0;box-shadow:0 0 0 1px var(--sg-line-strong);border-radius:0}
-.nw-map .leaflet-control-zoom a{border-radius:0!important;color:var(--sg-ink);width:34px;height:34px;line-height:32px}
-.nw-map .leaflet-control-attribution{font-family:var(--sg-mono);font-size:10px;background:rgba(255,255,255,.85);color:var(--sg-slate)}
-.nw-map .leaflet-control-attribution a{color:var(--sg-slate)}
-.nw-map .leaflet-tooltip{border-radius:0;border:0;box-shadow:0 0 0 1px var(--sg-line-strong);font-family:var(--sg-sans);font-size:13px;font-weight:600;color:var(--sg-ink);padding:6px 9px}
-.nw-map .leaflet-tooltip small{display:block;font-weight:500;color:var(--sg-slate);font-size:12px}
-.nw-legend{position:absolute;left:12px;bottom:12px;z-index:500;display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);margin:0;padding:6px 10px;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px var(--sg-line);font-size:12px;color:var(--sg-graphite);pointer-events:none}
-.nw-legend i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--sg-accent)}
-.nw-legend[hidden],.nw-mapbox[hidden],.nw-join[hidden]{display:none}
-
-/* today's line: a different one on every visit (assets/rr-join.js), then the
-   way in */
-.nw-join{border-top:1px solid var(--sg-line);padding-top:18px}
-.nw-join-k{margin:0 0 8px;font-family:var(--sg-mono);font-size:11px;font-weight:500;letter-spacing:var(--sg-track-label);text-transform:none;color:var(--sg-accent)}
-html[lang=hi] .nw-join-k{font-family:var(--sg-hindi);letter-spacing:0;font-size:13px}
-.nw-join-line{margin:0;font-family:var(--sg-display);font-weight:800;font-size:clamp(22px,2.2vw,30px);line-height:1.14;letter-spacing:var(--sg-track-title);color:var(--sg-ink);text-wrap:balance;overflow-wrap:anywhere}
-html[lang=hi] .nw-join-line{font-family:var(--sg-hindi);font-weight:700;letter-spacing:0;line-height:1.35}
-.nw-join:not([hidden]) .nw-join-line{animation:nwIn .45s ease-out both}
-@keyframes nwIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.nw-join-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-.nw-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;background:var(--sg-ink);color:#fff;text-decoration:none;font-family:var(--sg-display);font-weight:700;font-size:13px;letter-spacing:var(--sg-track-button);text-transform:none}
-html[lang=hi] .nw-btn{font-family:var(--sg-hindi);letter-spacing:0;text-transform:none;font-size:15px}
-.nw-btn:hover{background:var(--sg-ink-hover)}
-.nw-btn.alt{background:var(--sg-paper);color:var(--sg-ink);box-shadow:inset 0 0 0 1.5px var(--sg-ink)}
-.nw-btn.alt:hover{background:var(--sg-mist)}
-.nw-btn[hidden]{display:none}
-.nw-btn:focus-visible{outline:2px solid var(--sg-ink);outline-offset:2px}
-.nw-join-small{margin:10px 0 0;font-size:12px;color:var(--sg-slate)}
-
-@media (min-width:900px){
-  .nw{grid-template-columns:minmax(300px,480px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"head map" "fig map" "join map" "tools map";column-gap:clamp(32px,5vw,88px);align-items:start}
-  .nw-mapbox{position:sticky;top:96px}
-}
-@media (max-width:899px){
-  .nw{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "fig" "join" "map" "tools";row-gap:18px}
-  .nw-map{height:min(112vw,520px)}
-}
-@media (max-width:640px){
-  .nw-num{min-height:40px}
-  .nw-num strong{font-size:40px}
-  .nw-find,.nw-list,.nw-pager{display:none}
-  .nw-pick{display:block;font-size:14px}
-  .nw-legend{left:8px;bottom:30px;font-size:11px;padding:5px 8px}
-  .nw-note{font-size:11px}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style>
+<link rel="stylesheet" href="/assets/rr-network.css">
 <!-- rr:head --><style>/* rr: sizes before any stylesheet */.rr-mark{width:32px;height:32px;flex:none}:where(.rr-chrome svg){max-width:48px;max-height:48px}.rr-chrome .rr-scrim,.rr-chrome .rr-mob[hidden]{display:none}@media (min-width:900px){.rr-chrome .rr-tabs{display:none}}</style><link rel="preload" href="/assets/fonts/marcellus-latin-400.8a539799.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/manrope-latin-500.19874318.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/archivo-latin-800.c26cda24.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/noto-sans-devanagari-devanagari-400.f86f14cb.woff2" as="font" type="font/woff2" crossorigin><script>/* rr: Hindi fonts before first paint */try{if((localStorage.getItem('lang')||localStorage.getItem('rr-lang'))==='hi')['noto-sans-devanagari-latin-400.1ea6a2f0.woff2','noto-sans-devanagari-latin-500.18745d03.woff2','noto-sans-devanagari-devanagari-500.c9e45ff2.woff2','noto-sans-devanagari-devanagari-600.fcfcaacd.woff2'].forEach(function(f){var l=document.createElement('link');l.rel='preload';l.as='font';l.type='font/woff2';l.crossOrigin='anonymous';l.href='/assets/fonts/'+f;document.head.appendChild(l)})}catch(e){}</script><link rel="stylesheet" href="/assets/rr-fonts.css"><link rel="stylesheet" href="/assets/rr-fonts-devanagari.css"><link rel="stylesheet" href="/assets/rr-signal.css"><link rel="stylesheet" href="/assets/rr-site.css"><link rel="stylesheet" href="/assets/rr-page.css"><link rel="preload" href="/assets/fonts/bricolage-800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-blue.css"><script>/* rr: shop switch as last read */try{if(localStorage.getItem('rrt_store_open')==='false')document.documentElement.classList.add('rr-shop-off')}catch(e){}</script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/app/*"}}]},"eagerness":"moderate"}]}</script><!-- /rr:head --><!-- rr:dark --><link rel="preload" href="/assets/fonts/home-marcellus.f4adbf35.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-site-dark.css"><meta name="theme-color" content="#050a0e"><script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')document.documentElement.setAttribute('data-look','light')}catch(e){}</script><link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script><!-- /rr:dark -->
 </head>
 <body class="rr-darksite rr-night" data-page="network">
@@ -137,477 +26,60 @@ html[lang=hi] .nw-btn{font-family:var(--sg-hindi);letter-spacing:0;text-transfor
 <div class="menu" id="navigation" inert><nav aria-label="Main navigation"><a href="/">Home</a><a href="/#about">The idea</a><a href="/#care">Ways to help</a><a href="/#network">Your district</a><a href="/#get-app">Join the network</a><a href="/shop">Shop</a></nav><div class="menu-bottom"><a href="/app">Raise an SOS</a><a href="mailto:ask@rapid-response.in">ask@rapid-response.in</a></div></div>
 <div class="frame page-frame"><div class="page-body" id="content"><div class="rr-lang ds-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><span aria-hidden="true">|</span><button type="button" data-l="hi" aria-pressed="false" lang="hi">हिंदी</button></div>
 <!-- /rr:header -->
-<main class="nw rr-page rr-wide" id="nw">
-  <div class="nw-head"><p class="rr-ph-eye"><span data-lang="en">Our community, across India</span><span data-lang="hi">पूरे भारत में हमारा समुदाय</span></p><h1 class="rr-ph-h1"><span data-lang="en">People helping animals.<br><em>District by district.</em></span><span data-lang="hi">जानवरों की मदद करते लोग।<br><em>ज़िला दर ज़िला।</em></span></h1><p class="rr-ph-lead"><span data-lang="en">People coming together for animals. See how big the Rapid Response network is, across India and in your district.</span><span data-lang="hi">जानवरों के लिए साथ आते लोग। देखिए रैपिड रिस्पॉन्स नेटवर्क पूरे भारत में और आपके ज़िले में कितना बड़ा है।</span></p>
-    
-    
-    
-  </div>
+<main class="nwx" id="nw">
+<section class="nwx-hero" aria-labelledby="nwx-title">
+<div class="nwx-hero-copy">
+<p class="nwx-eye"><i aria-hidden="true"></i><span data-lang="en">Our community, across India</span><span data-lang="hi">पूरे भारत में हमारा समुदाय</span></p>
+<h1 id="nwx-title"><span data-lang="en">People helping animals.<br><em>District by district.</em></span><span data-lang="hi">जानवरों की मदद करते लोग।<br><em>ज़िला दर ज़िला।</em></span></h1>
+<p class="nwx-lead"><span data-lang="en">Every light on the map is a district with people ready to help. Find yours, cheer the leaders, and light up the next one.</span><span data-lang="hi">नक्शे की हर रोशनी एक ज़िला है, जहाँ लोग मदद को तैयार हैं। अपना ज़िला खोजिए, आगे चल रहे ज़िलों का हौसला बढ़ाइए, और अगला ज़िला रोशन कीजिए।</span></p>
+</div>
+<div class="nwx-counts" aria-live="polite">
+<div class="nwx-count"><strong data-n="people">0</strong><span><span data-lang="en">people who care</span><span data-lang="hi">लोग जो परवाह करते हैं</span></span></div>
+<div class="nwx-count lit"><strong data-n="lit">0</strong><span><span data-lang="en">districts lit up</span><span data-lang="hi">ज़िले रोशन</span></span></div>
+<div class="nwx-count wait"><strong data-n="waiting">0</strong><span><span data-lang="en">districts waiting for their first member</span><span data-lang="hi">ज़िले अपने पहले सदस्य के इंतज़ार में</span></span></div>
+<div class="nwx-count"><strong data-n="states">0</strong><span><span data-lang="en">states and union territories</span><span data-lang="hi">राज्य और केंद्र शासित प्रदेश</span></span></div>
+</div>
+<div class="nwx-hero-act">
+<div class="nwx-goal" id="nwGoal" hidden><svg class="nwx-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27"/><circle class="on" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="0 100"/></svg><div><p class="nwx-goal-k" id="nwGoalK"></p><p class="nwx-goal-t" id="nwGoalT"></p></div></div>
+<div class="nwx-today" id="nwJoin" hidden><p class="nwx-today-k" id="nwJoinK"></p><p class="nwx-today-line" id="nwJoinLine"></p><div class="nwx-go"><a class="nwx-btn" id="nwJoinA" href="https://play.google.com/store/apps/details?id=com.rrt.sos" rel="noopener"></a><a class="nwx-btn alt" id="nwJoinB" href="https://apps.apple.com/in/app/rapid-response/id6758672498" rel="noopener"></a></div><p class="nwx-small" id="nwJoinSmall"></p></div>
+</div>
+<p class="nwx-status" id="nwStatus" role="status"><i aria-hidden="true"></i><span></span></p>
+</section>
 
-  <div class="nw-fig">
-    <section class="nw-detail" aria-live="polite">
-      <h2 id="nwPlace"></h2>
-      <div class="nw-num" id="nwNum"><i class="nw-wait" aria-hidden="true"></i></div>
-      <p class="nw-sub" id="nwSub"></p>
-      <button class="nw-all" id="nwAll" type="button" hidden></button>
-    </section>
-    <p class="nw-status" id="nwStatus" role="status"><i aria-hidden="true"></i><span></span></p>
-  </div>
+<section class="nwx-atlas" id="map" aria-label="Map of India's districts">
+<div class="nwx-world">
+<div class="nwx-world-top"><div class="nwx-legend" role="group" aria-label="Colour key"><button type="button" data-band="all" aria-pressed="true"><span data-lang="en">All</span><span data-lang="hi">सभी</span></button><button type="button" data-band="strong" aria-pressed="false"><i class="strong"></i><span data-lang="en">100+ people</span><span data-lang="hi">100+ लोग</span></button><button type="button" data-band="growing" aria-pressed="false"><i class="growing"></i><span data-lang="en">1 to 99</span><span data-lang="hi">1 से 99</span></button><button type="button" data-band="early" aria-pressed="false"><i class="early"></i><span data-lang="en">Waiting for you</span><span data-lang="hi">आपके इंतज़ार में</span></button></div><button class="nwx-motion" type="button" aria-pressed="true"></button></div>
+<div class="nwx-universe"><svg class="nwx-map" id="nwMap" viewBox="40 40 760 800" role="group"><defs><filter id="nwx-glow"><feGaussianBlur stdDeviation="4"/></filter><radialGradient id="nwx-halo"><stop stop-color="#4484ff" stop-opacity=".2"/><stop offset="1" stop-color="#4484ff" stop-opacity="0"/></radialGradient></defs><ellipse cx="420" cy="445" rx="350" ry="370" fill="url(#nwx-halo)"/><g class="nwx-geo"></g><g class="nwx-states" aria-hidden="true"></g><g class="nwx-stars" aria-hidden="true"></g><g class="nwx-beacons" aria-hidden="true"></g><g class="nwx-labels" aria-hidden="true"></g></svg><div class="nwx-tip" hidden></div><p class="nwx-map-error" id="nwMapErr" hidden></p><button class="nwx-zoom-out" id="nwZoomOut" type="button" hidden></button></div>
+</div>
+<aside class="nwx-panel">
+<label class="nwx-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="nwSearch" type="search" autocomplete="off" enterkeyhint="search"></label>
+<div class="nwx-results" id="nwResults" hidden></div>
+<div class="nwx-card" id="nwCard" aria-live="polite"></div>
+</aside>
+</section>
 
-  <div class="nw-join" id="nwJoin" hidden>
-    <p class="nw-join-k" id="nwJoinK"></p>
-    <p class="nw-join-line" id="nwJoinLine"></p>
-    <div class="nw-join-go"><a class="nw-btn" id="nwJoinA" href="https://play.google.com/store/apps/details?id=com.rrt.sos" rel="noopener"></a><a class="nw-btn alt" id="nwJoinB" href="https://apps.apple.com/in/app/rapid-response/id6758672498" rel="noopener"></a></div>
-    <p class="nw-join-small" id="nwJoinSmall"></p>
-  </div>
+<section class="nwx-boards" id="leaderboards" aria-labelledby="nwx-boards-title">
+<div class="nwx-boards-head"><h2 id="nwx-boards-title"><span data-lang="en">The leaderboard</span><span data-lang="hi">लीडरबोर्ड</span></h2><p><span data-lang="en">A big thank you to the districts and states leading the way, and a place for the ones about to begin.</span><span data-lang="hi">आगे चल रहे ज़िलों और राज्यों को बहुत धन्यवाद, और उनके लिए जगह जो अभी शुरुआत करने वाले हैं।</span></p></div>
+<div class="nwx-tabs" role="tablist"><button type="button" role="tab" data-board="districts" aria-selected="true"><span data-lang="en">Top districts</span><span data-lang="hi">टॉप ज़िले</span></button><button type="button" role="tab" data-board="states" aria-selected="false"><span data-lang="en">Top states</span><span data-lang="hi">टॉप राज्य</span></button><button type="button" role="tab" data-board="reach" aria-selected="false"><span data-lang="en">Most connected</span><span data-lang="hi">सबसे जुड़े राज्य</span></button><button type="button" role="tab" data-board="waiting" aria-selected="false"><span data-lang="en">Be the first</span><span data-lang="hi">पहले बनिए</span></button></div>
+<p class="nwx-board-note" id="nwBoardNote"></p>
+<div class="nwx-board" id="nwBoard" role="tabpanel"></div>
+<button class="nwx-more" id="nwMore" type="button" hidden></button>
+</section>
 
-  <div class="nw-mapbox" id="nwMapBox">
-    <div class="nw-map" id="nwMap" role="region" aria-label="Map of India's districts: a red dot for each person"></div>
-    <p class="nw-legend" id="nwLegend" hidden><i aria-hidden="true"></i><span id="nwLegendT"></span></p>
-  </div>
+<section class="nwx-call" aria-labelledby="nwx-call-title">
+<div><h2 id="nwx-call-title"><span data-lang="en">One person can light up a district.</span><span data-lang="hi">एक इंसान पूरे ज़िले को रोशन कर सकता है।</span></h2><p><span data-lang="en">Offer one kind of help when you can: a ride, a few days of foster space, some money, a vet you trust, or the right contact. Then bring one friend.</span><span data-lang="hi">जब हो सके, एक तरह की मदद दीजिए: गाड़ी, कुछ दिन की फ़ॉस्टर जगह, कुछ पैसे, भरोसे का वेट, या सही संपर्क। फिर एक दोस्त को साथ लाइए।</span></p></div>
+<div class="nwx-call-go"><a class="nwx-btn" id="nwCallA" href="https://play.google.com/store/apps/details?id=com.rrt.sos" rel="noopener"></a><a class="nwx-btn alt" id="nwCallB" href="https://apps.apple.com/in/app/rapid-response/id6758672498" rel="noopener"></a><a class="nwx-btn ghost" id="nwCallShare" href="https://wa.me/" rel="noopener" target="_blank"></a></div>
+</section>
 
-  <div class="nw-tools">
-    <label class="nw-find"><input id="nwSearch" type="search" autocomplete="off" enterkeyhint="search"></label>
-    <select class="nw-pick" id="nwPick"></select>
-    <div class="nw-list" id="nwList"></div>
-    <div class="nw-pager"><button id="nwPrev" type="button" disabled></button><span id="nwPage"></span><button id="nwNext" type="button" disabled></button></div>
-    <p class="nw-note"><span data-lang="en">District totals only. Each dot is a person, placed at random inside their district, never where they live. Names, phone numbers and locations are never shown. A number with + means at least that many.</span><span data-lang="hi">सिर्फ़ ज़िलों के कुल आँकड़े। हर बिंदु एक व्यक्ति है, जिसे उसके ज़िले के अंदर किसी भी जगह रखा गया है, उसके घर पर कभी नहीं। नाम, फ़ोन नंबर और लोकेशन कभी नहीं दिखाए जाते। + वाले आँकड़े का मतलब है कम से कम इतने।</span></p>
-  </div>
+<section class="nwx-faq" aria-label="Questions">
+<details><summary><span data-lang="en">What do the colours mean?</span><span data-lang="hi">रंगों का मतलब क्या है?</span></summary><p><span data-lang="en">Mint: 100 or more people in the district. Blue: 1 to 99. Amber sparks: nobody yet, so the first person to join lights it up. The six brightest districts carry their name on the map.</span><span data-lang="hi">हरा: ज़िले में 100 या ज़्यादा लोग। नीला: 1 से 99। एम्बर चमक: अभी कोई नहीं, तो जुड़ने वाला पहला इंसान उसे रोशन करेगा। सबसे रोशन छह ज़िलों के नाम नक्शे पर लिखे हैं।</span></p></details>
+<details><summary><span data-lang="en">Is anyone's location shown?</span><span data-lang="hi">क्या किसी की लोकेशन दिखती है?</span></summary><p><span data-lang="en">No. District totals only. Each light is placed at random inside its district, never where anyone lives. Names, phone numbers and locations are never shown. A number with + means at least that many.</span><span data-lang="hi">नहीं। सिर्फ़ ज़िलों के कुल आँकड़े। हर रोशनी उसके ज़िले के अंदर किसी भी जगह रखी गई है, किसी के घर पर कभी नहीं। नाम, फ़ोन नंबर और लोकेशन कभी नहीं दिखाए जाते। + वाले आँकड़े का मतलब है कम से कम इतने।</span></p></details>
+<details><summary><span data-lang="en">My district is not on the map by its name. Why?</span><span data-lang="hi">मेरा ज़िला नक्शे पर अपने नाम से क्यों नहीं है?</span></summary><p><span data-lang="en">The map uses the Census of India 2011 district boundaries. A district made after 2011 is drawn inside the district it came from, and it still has its own place in the lists and in search.</span><span data-lang="hi">नक्शा भारत की 2011 की जनगणना की ज़िला सीमाओं पर बना है। 2011 के बाद बना ज़िला उसी ज़िले के अंदर दिखता है जिससे वह बना, और सूची और खोज में उसकी अपनी जगह है।</span></p></details>
+<details><summary><span data-lang="en">Who can join, and what does it cost?</span><span data-lang="hi">कौन जुड़ सकता है, और इसका खर्च क्या है?</span></summary><p><span data-lang="en">Anyone who can offer at least one kind of help for animals in their district. Rapid Response (RRT, the Rapid Response Team) is free: no fees of any kind. It is a network of neighbours, not a helpline.</span><span data-lang="hi">हर वो इंसान जो अपने ज़िले में जानवरों के लिए कम से कम एक तरह की मदद दे सकता है। रैपिड रिस्पॉन्स (RRT, रैपिड रिस्पॉन्स टीम) मुफ़्त है: कोई फ़ीस नहीं। यह पड़ोसियों का नेटवर्क है, हेल्पलाइन नहीं।</span></p></details>
+</section>
 </main>
-<script src="/assets/vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="/assets/rr-join.js"></script>
-<script>
-/* The network: figures from GET /public/network (backend public_network.js),
- * district totals only, and a map of India's districts with a red dot for
- * each person. A dot is placed at random inside its district (the same place
- * on every visit), never where anyone is. Nothing is sent from this page. */
-(function () {
-  'use strict';
-  var API = 'https://asia-south1-rrt-new-backend.cloudfunctions.net/api/public/network';
-  var MAP_DATA = '/assets/network/india-districts.json';
-  var PER_PAGE = 3;
-  var MAX_DOTS = 6000;
-  var $ = function (id) { return document.getElementById(id); };
-  var data = null, rows = [], picked = '', page = 0, failed = false, anim = 0;
-  var geo = null, map = null, distLayer = null, dotLayer = null, shapes = {}, layerById = {}, india = null, dotsPer = 1;
-  var PLAY = 'https://play.google.com/store/apps/details?id=com.rrt.sos';
-  var IOS = 'https://apps.apple.com/in/app/rapid-response/id6758672498';
-  var joinLine = null;
-
-  function lang() { return document.documentElement.lang === 'hi' ? 'hi' : 'en'; }
-  function T(en, hi) { return lang() === 'hi' ? hi : en; }
-  /* Numbers are written plain, with no commas (10800+, not 10,800+), as everywhere on the site. */
-  function num(n, approx) { return String(Math.round(Number(n) || 0)) + (approx ? '+' : ''); }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function when(ms) {
-    var d = new Date(ms), now = new Date();
-    var t = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-    if (d.toDateString() === now.toDateString()) return t;
-    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + t;
-  }
-  function rowOf(key) { for (var i = 0; i < rows.length; i++) if (rows[i].key === key) return rows[i]; return null; }
-  /* A district picked on the map may have nobody yet ("@" and its map id):
-     its name and state from the map. */
-  function placeOf(key) {
-    var r = rowOf(key);
-    if (r) return r;
-    if (key && key.charAt(0) === '@') {
-      var l = layerById[key.slice(1)];
-      if (l) return { key: key, name: l.feature.properties.n, state: l.feature.properties.s, people: 0, approx: false, layer: l };
-    }
-    return null;
-  }
-
-  function status(text, live, retry) {
-    var s = $('nwStatus');
-    s.classList.toggle('live', !!live);
-    s.querySelector('span').textContent = text;
-    var b = s.querySelector('button');
-    if (retry && !b) { b = document.createElement('button'); b.type = 'button'; b.onclick = load; s.appendChild(b); }
-    if (b) { b.hidden = !retry; b.textContent = T('Try again', 'फिर कोशिश करें'); }
-  }
-
-  /* The big figure: all of India, or the district picked. Counts up once. */
-  function figure(n, approx, unit, animate) {
-    cancelAnimationFrame(anim);
-    var box = $('nwNum'), strong = box.querySelector('strong'), label = box.querySelector('span');
-    if (!strong || !label) {
-      strong = document.createElement('strong'); label = document.createElement('span');
-      box.replaceChildren(strong, label);
-    }
-    label.textContent = unit;
-    var still = !animate || !window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var start = performance.now();
-    (function tick(t) {
-      var p = still ? 1 : Math.min(((t || start) - start) / 700, 1);
-      strong.textContent = num(Math.round(n * (1 - Math.pow(1 - p, 3))), approx && p === 1);
-      if (p < 1) anim = requestAnimationFrame(tick);
-    })(start);
-  }
-
-  function showDetail(animate) {
-    var r = picked ? placeOf(picked) : null;
-    $('nwAll').hidden = !r;
-    $('nwAll').textContent = T('← All of India', '← पूरा भारत');
-    if (!data) {
-      $('nwPlace').textContent = T('All of India', 'पूरा भारत');
-      if (failed) $('nwNum').replaceChildren();
-      $('nwSub').textContent = failed ? '' : T('Counting the network…', 'नेटवर्क गिना जा रहा है…');
-      return;
-    }
-    var unit = T('people', 'लोग');
-    if (r) {
-      $('nwPlace').textContent = r.name;
-      $('nwSub').textContent = r.people ? (r.state || '') : (r.state ? r.state + '. ' : '') + T('Nobody here yet. Be the first.', 'यहाँ अभी कोई नहीं। पहले आप बनिए।');
-      figure(r.people, r.approx, unit, animate);
-    } else {
-      $('nwPlace').textContent = T('All of India', 'पूरा भारत');
-      $('nwSub').textContent = rows.length
-        ? T('in ' + num(data.districts) + (data.districts === 1 ? ' district' : ' districts') + (data.states ? ' across ' + num(data.states) + (data.states === 1 ? ' state' : ' states') : '') + '. Choose a district to see its people.',
-            (data.states ? num(data.states) + ' राज्यों के ' : '') + num(data.districts) + ' ज़िलों में। किसी ज़िले को चुनें और देखें वहाँ कितने लोग हैं।')
-        : T('Counting starts as people join. Be the first in your district.', 'लोगों के जुड़ने के साथ गिनती शुरू होती है। अपने ज़िले में पहले बनिए।');
-      figure(data.people, data.approx, unit, animate);
-    }
-  }
-
-  function pick(key, fromMap) {
-    picked = key || '';
-    renderList();
-    showDetail(true);
-    highlight(!fromMap);
-  }
-
-  function renderList() {
-    var q = $('nwSearch').value.trim().toLowerCase();
-    var shown = rows.filter(function (r) { return !q || (r.name + ' ' + r.state).toLowerCase().indexOf(q) >= 0; });
-    var pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
-    page = Math.max(0, Math.min(page, pages - 1));
-    var list = $('nwList');
-    list.replaceChildren();
-    shown.slice(page * PER_PAGE, (page + 1) * PER_PAGE).forEach(function (r) {
-      var b = document.createElement('button'), name = document.createElement('span'), sub = document.createElement('small'), n = document.createElement('strong');
-      b.type = 'button'; b.className = 'nw-row';
-      b.setAttribute('aria-pressed', String(r.key === picked));
-      name.textContent = r.name;
-      sub.textContent = r.state || '';
-      if (r.state) name.appendChild(sub);
-      n.textContent = num(r.people, r.approx);
-      b.append(name, n);
-      b.onclick = function () { pick(r.key === picked ? '' : r.key); };
-      list.appendChild(b);
-    });
-    if (!shown.length && data) {
-      var e = document.createElement('div');
-      e.className = 'nw-empty';
-      e.textContent = rows.length ? T('No district matches that.', 'ऐसा कोई ज़िला नहीं मिला।') : T('No districts yet.', 'अभी कोई ज़िला नहीं।');
-      list.appendChild(e);
-    }
-    $('nwPrev').disabled = page === 0;
-    $('nwNext').disabled = (page + 1) * PER_PAGE >= shown.length;
-    $('nwPrev').textContent = T('Previous', 'पिछले');
-    $('nwNext').textContent = T('Next', 'अगले');
-    $('nwPage').textContent = shown.length
-      ? T((page * PER_PAGE + 1) + '-' + Math.min((page + 1) * PER_PAGE, shown.length) + ' of ' + num(shown.length) + (shown.length === 1 ? ' district' : ' districts'),
-          num(shown.length) + ' में से ' + (page * PER_PAGE + 1) + '-' + Math.min((page + 1) * PER_PAGE, shown.length))
-      : T('Districts', 'ज़िले');
-
-    var sel = $('nwPick');
-    sel.replaceChildren(new Option(picked ? T('All of India', 'पूरा भारत') : T('Choose a district', 'ज़िला चुनें'), ''));
-    rows.forEach(function (r) { sel.add(new Option(r.name + ' · ' + num(r.people, r.approx), r.key)); });
-    if (picked && !rowOf(picked)) { var p = placeOf(picked); if (p) sel.add(new Option(p.name + ' · 0', picked)); }
-    sel.value = picked;
-  }
-
-  /* ---- the map ----------------------------------------------------------- */
-  /* The map in the site's two themes (assets/rr-look.js): dark, the homepage's ground with
-     blue dots; white, a pale map with deep blue dots. */
-  var LOOKS = {
-    dark: { none: { color: '#1C2733', weight: 0.6, fillColor: '#0A1219', fillOpacity: 1 },
-            some: { color: '#1C2733', weight: 0.6, fillColor: '#0F1E30', fillOpacity: 1 },
-            picked: { color: '#A6CAFF', weight: 2.2, fillColor: '#1E3A66', fillOpacity: 1 },
-            hover: '#8F9FB2', states: '#3A4756', dot: '#8CBAFF' },
-    light: { none: { color: '#DCE1E7', weight: 0.6, fillColor: '#F6F8FA', fillOpacity: 1 },
-             some: { color: '#DCE1E7', weight: 0.6, fillColor: '#E6EEF9', fillOpacity: 1 },
-             picked: { color: '#123A7A', weight: 2.2, fillColor: '#C9DAF5', fillOpacity: 1 },
-             hover: '#4A5868', states: '#A9B3BF', dot: '#1D4F9E' },
-  };
-  function lookNow() { return document.documentElement.getAttribute('data-look') === 'light' ? LOOKS.light : LOOKS.dark; }
-  var STYLE = lookNow(), stateLayer = null;
-  window.addEventListener('rr-look', function () {
-    STYLE = lookNow();
-    if (distLayer) distLayer.eachLayer(function (l) { l.setStyle(styleFor(l)); });
-    if (stateLayer) stateLayer.setStyle({ color: STYLE.states });
-    if (dotLayer) dotLayer.eachLayer(function (d) { d.setStyle({ fillColor: STYLE.dot }); });
-  });
-  /* Where a district's people are drawn: its Census district (`m`: a
-     renamed one is the same district, one made after 2011 is drawn in the
-     one it came from), in its own state where the name is in two (West:
-     Delhi and Sikkim). */
-  function layersFor(r) {
-    if (!r) return [];
-    if (r.layer) return [r.layer];
-    var s = r.m && shapes[r.m];
-    if (!s) return [];
-    var same = r.state ? s.layers.filter(function (l) { return l.feature.properties.s === r.state; }) : [];
-    return same.length ? same : s.layers;
-  }
-  function pickedLayers() { return picked ? layersFor(placeOf(picked)) : []; }
-  /* Which districts of the list each shape on the map shows. */
-  function linkRows() {
-    if (!distLayer) return;
-    distLayer.eachLayer(function (l) { l._nwRows = []; });
-    rows.forEach(function (r) { layersFor(r).forEach(function (l) { l._nwRows.push(r); }); });
-  }
-  function styleFor(layer) {
-    if (pickedLayers().indexOf(layer) >= 0) return STYLE.picked;
-    return layer._nwRows && layer._nwRows.length ? STYLE.some : STYLE.none;
-  }
-
-  function buildMap() {
-    if (!geo || !window.L || map) return;
-    var canvas = L.canvas({ padding: 0.4 });
-    map = L.map('nwMap', {
-      renderer: canvas, preferCanvas: true, zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 3, maxZoom: 10,
-      scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false, attributionControl: true,
-    });
-    map.attributionControl.setPrefix(false);
-    map.attributionControl.addAttribution('Census of India 2011 districts · <a href="https://leafletjs.com" rel="noopener">Leaflet</a>');
-    distLayer = L.geoJSON(geo.districts, {
-      renderer: canvas,
-      style: function () { return STYLE.none; },
-      onEachFeature: function (f, layer) {
-        var k = f.properties.k;
-        (shapes[k] = shapes[k] || { layers: [] }).layers.push(layer);
-        layerById[L.stamp(layer)] = layer;
-        layer.bindTooltip(function () {
-          var rs = layer._nwRows || [], p = f.properties;
-          var line = function (name, n, approx, st) { return '<b>' + esc(name) + '</b><small>' + esc(num(n, approx) + ' ' + T('people', 'लोग') + (st ? ' · ' + st : '')) + '</small>'; };
-          return rs.length ? rs.map(function (r) { return line(r.name, r.people, r.approx, r.state); }).join('') : line(p.n, 0, false, p.s);
-        }, { sticky: true, direction: 'top', offset: [0, -6], opacity: 1 });
-        layer.on('click', function () {
-          var rs = layer._nwRows || [];
-          var own = rs.filter(function (r) { return r.key === k; })[0] || rs[0];
-          var id = own ? own.key : '@' + L.stamp(layer);
-          pick(id === picked ? '' : id, true);
-        });
-        layer.on('mouseover', function () { if (pickedLayers().indexOf(layer) < 0) layer.setStyle({ weight: 1.4, color: STYLE.hover }); });
-        layer.on('mouseout', function () { layer.setStyle(styleFor(layer)); });
-      },
-    }).addTo(map);
-    stateLayer = L.geoJSON(geo.states, { renderer: canvas, interactive: false, style: { color: STYLE.states, weight: 1, fill: false } }).addTo(map);
-    india = distLayer.getBounds();
-    map.fitBounds(india, { padding: [8, 8] });
-    map.setMinZoom(Math.max(3, map.getZoom() - 0.5));
-    map.setMaxBounds(india.pad(0.3));
-    dotLayer = L.layerGroup().addTo(map);
-    map.on('zoomend', sizeDots);
-    window.__nwMap = map;   // for scripts/test-network.js
-    linkRows();
-    drawDots();
-  }
-
-  /* The same random places on every visit: a generator seeded by the district. */
-  function seeded(key) {
-    var h = 2166136261;
-    for (var i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return function () {
-      h = (h + 0x6D2B79F5) | 0;
-      var t = h;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  function outerRings(layer) {
-    var g = layer.feature.geometry, out = [];
-    (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).forEach(function (poly) { if (poly[0] && poly[0].length > 3) out.push(poly[0]); });
-    return out;
-  }
-  function inside(x, y, ring) {
-    var c = false;
-    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
-      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
-    }
-    return c;
-  }
-  function area(ring) {
-    var a = 0;
-    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) a += (ring[j][0] + ring[i][0]) * (ring[j][1] - ring[i][1]);
-    return Math.abs(a / 2);
-  }
-  function dotsIn(row, count) {
-    var ls = layersFor(row);
-    if (!ls.length) return [];
-    var polys = [];
-    ls.forEach(function (l) {
-      outerRings(l).forEach(function (r) {
-        var b = [Infinity, Infinity, -Infinity, -Infinity];
-        r.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); });
-        polys.push({ ring: r, box: b, area: area(r) });
-      });
-    });
-    var total = polys.reduce(function (t, p) { return t + p.area; }, 0);
-    if (!total) return [];
-    var rnd = seeded(row.key), out = [];
-    for (var n = 0; n < count; n++) {
-      var w = rnd() * total, poly = polys[polys.length - 1];
-      for (var i = 0; i < polys.length; i++) { w -= polys[i].area; if (w <= 0) { poly = polys[i]; break; } }
-      var b = poly.box;
-      for (var tries = 0; tries < 80; tries++) {
-        var x = b[0] + rnd() * (b[2] - b[0]), y = b[1] + rnd() * (b[3] - b[1]);
-        if (inside(x, y, poly.ring)) { out.push([y, x]); break; }
-      }
-    }
-    return out;
-  }
-  /* Small and light when all of India is in view (so a busy district reads
-     as many dots, not one blot), larger closer in. */
-  function dotStyle() {
-    var z = map ? map.getZoom() : 4.5;
-    return { radius: Math.max(1.2, Math.min(3.4, 1.2 + (z - 4.5) * 0.55)), fillOpacity: z < 6 ? 0.6 : 0.82 };
-  }
-  function sizeDots() {
-    if (!dotLayer) return;
-    var st = dotStyle();
-    dotLayer.eachLayer(function (d) { d.setRadius(st.radius); d.setStyle({ fillOpacity: st.fillOpacity }); });
-  }
-  function drawDots() {
-    if (!map || !dotLayer || !data) return;
-    dotLayer.clearLayers();
-    var sum = rows.reduce(function (t, r) { return t + r.people; }, 0);
-    dotsPer = Math.max(1, Math.ceil(sum / MAX_DOTS));
-    var drawn = 0, st = dotStyle();
-    rows.forEach(function (r) {
-      dotsIn(r, Math.max(1, Math.round(r.people / dotsPer))).forEach(function (ll) {
-        L.circleMarker(ll, { radius: st.radius, stroke: false, fillColor: STYLE.dot, fillOpacity: st.fillOpacity, interactive: false }).addTo(dotLayer);
-        drawn++;
-      });
-    });
-    $('nwMap').setAttribute('data-dots', String(drawn));
-    legend();
-  }
-  function legend() {
-    if (!map || !data || !rows.length) { $('nwLegend').hidden = true; return; }
-    $('nwLegend').hidden = false;
-    $('nwLegendT').textContent = dotsPer === 1
-      ? T('One dot, one person, somewhere in their district', 'एक बिंदु, एक व्यक्ति, उसके ज़िले में कहीं')
-      : T('One dot, about ' + num(dotsPer) + ' people', 'एक बिंदु, लगभग ' + num(dotsPer) + ' लोग');
-  }
-  function highlight(move) {
-    if (!distLayer) return;
-    distLayer.eachLayer(function (l) { l.setStyle(styleFor(l)); });
-    var ls = pickedLayers();
-    if (ls.length) {
-      ls.forEach(function (l) { l.bringToFront(); });
-      if (move) {
-        var b = L.latLngBounds([]);
-        ls.forEach(function (l) { b.extend(l.getBounds()); });
-        map.flyToBounds(b, { padding: [40, 40], maxZoom: 8, duration: 0.6 });
-      }
-    } else if (move && india) {
-      map.flyToBounds(india, { padding: [8, 8], duration: 0.6 });
-    }
-    if (dotLayer) dotLayer.eachLayer(function (d) { d.bringToFront(); });
-    $('nwMap').setAttribute('data-picked', picked);
-  }
-
-  /* Today's line: picked once per visit (rr-join.js), redrawn in the other
-     language when it is switched. The button goes to this phone's store. */
-  function renderJoin() {
-    if (!joinLine) return;
-    var ua = navigator.userAgent || '', and = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
-    $('nwJoinK').textContent = T('Today', 'आज');
-    $('nwJoinLine').textContent = lang() === 'hi' ? joinLine.hi : joinLine.en;
-    var a = $('nwJoinA'), b = $('nwJoinB');
-    a.href = ios ? IOS : PLAY;
-    a.textContent = and || ios ? T('Join today', 'आज ही जुड़िए') : T('Join on Android', 'एंड्रॉयड पर जुड़िए');
-    b.hidden = and || ios;
-    b.textContent = T('iPhone', 'आईफ़ोन');
-    $('nwJoinSmall').textContent = T('Free. Join if you can offer at least one kind of help.', 'मुफ़्त। जुड़िए, अगर आप कम से कम एक तरह की मदद दे सकते हैं।');
-    $('nwJoin').hidden = false;
-  }
-  function chooseJoin(d) {
-    if (joinLine || !window.RRTJoin) return;
-    joinLine = window.RRTJoin.pick('long', d);
-    $('nwJoin').setAttribute('data-line', joinLine ? String(joinLine.i) : '');
-    renderJoin();
-  }
-
-  function paint() {
-    $('nwSearch').placeholder = T('Find your district', 'अपना ज़िला खोजें');
-    $('nwSearch').setAttribute('aria-label', T('Find your district', 'अपना ज़िला खोजें'));
-    $('nwPick').setAttribute('aria-label', T('Choose a district', 'ज़िला चुनें'));
-    $('nwMap').setAttribute('aria-label', T("Map of India's districts: a red dot for each person", 'भारत के ज़िलों का नक्शा: हर व्यक्ति के लिए एक लाल बिंदु'));
-    renderList();
-    showDetail(false);
-    legend();
-    renderJoin();
-    if (data) status(T('Updated at ', '') + when(data.updated_at) + T('', ' पर अपडेट'), true);
-    else if (failed) status(navigator.onLine === false ? T('You are offline.', 'आप ऑफ़लाइन हैं।') : T('The numbers could not be loaded.', 'आँकड़े लोड नहीं हो सके।'), false, true);
-    else status(T('Loading the latest numbers', 'ताज़ा आँकड़े आ रहे हैं'), false);
-  }
-
-  function clean(d) {
-    if (!d || d.ok !== true || !Number.isSafeInteger(d.people) || d.people < 0 || !Array.isArray(d.list)) return null;
-    var list = d.list.filter(function (r) {
-      return r && typeof r.key === 'string' && typeof r.name === 'string' && r.name && Number.isSafeInteger(r.people) && r.people > 0;
-    }).map(function (r) { return { key: r.key, name: r.name, state: typeof r.state === 'string' ? r.state : '', people: r.people, approx: r.approx === true, m: typeof r.m === 'string' ? r.m : r.key }; });
-    return { people: d.people, approx: d.approx === true, districts: list.length, states: Number(d.states) || 0, list: list, updated_at: Number(d.updated_at) || Date.now() };
-  }
-
-  function load() {
-    failed = false;
-    paint();
-    var ctl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
-    fetch(API, { signal: ctl ? ctl.signal : undefined, credentials: 'omit' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) {
-        clearTimeout(timer);
-        var c = clean(d);
-        if (!c) throw new Error('bad data');
-        data = c; rows = c.list;
-        if (picked && !placeOf(picked)) picked = '';
-        chooseJoin(data);
-        linkRows();
-        paint();
-        showDetail(true);
-        highlight(false);
-        drawDots();
-      })
-      .catch(function () { clearTimeout(timer); if (!data) failed = true; paint(); chooseJoin(null); });
-  }
-  function loadMap() {
-    if (!window.L) { $('nwMapBox').hidden = true; return; }
-    fetch(MAP_DATA, { credentials: 'omit' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (g) {
-        if (!g || !g.districts || !g.states) throw new Error('bad map');
-        geo = g;
-        buildMap();
-        highlight(false);
-        legend();
-      })
-      .catch(function () { $('nwMapBox').hidden = true; });
-  }
-
-  $('nwSearch').addEventListener('input', function () { page = 0; renderList(); });
-  $('nwPrev').onclick = function () { page--; renderList(); };
-  $('nwNext').onclick = function () { page++; renderList(); };
-  $('nwPick').onchange = function (e) { pick(e.target.value); };
-  $('nwAll').onclick = function () { pick(''); };
-  window.addEventListener('offline', function () { if (data) status(T('Offline. The numbers may be out of date.', 'ऑफ़लाइन। आँकड़े पुराने हो सकते हैं।'), false); });
-  window.addEventListener('online', function () { if (failed) load(); else paint(); });
-
-  /* The shared header's EN | हिंदी switch (assets/rr-site.js) calls this. */
-  window.setLang = function (l) { document.documentElement.lang = l === 'hi' ? 'hi' : 'en'; paint(); };
-  try { var l = localStorage.getItem('lang') || localStorage.getItem('rr-lang'); if (l === 'hi') document.documentElement.lang = 'hi'; } catch (e) { /* private mode */ }
-  if (/[?&]lang=hi\b/.test(location.search)) document.documentElement.lang = 'hi';
-  loadMap();
-  load();
-})();
-</script>
+<script src="/assets/rr-network.js"></script>
 <!-- rr:footer -->
 </div>
 <footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/faq">Help</a><a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div><div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>A free network for animal welfare in India.</span></div></footer>
