@@ -26,7 +26,7 @@ OUT = os.path.join(ROOT, 'assets', 'rr-light.css')
 P = 'html[data-look=light]'
 
 # Rules whose selector names one of these sit on a photo or the film: not turned.
-KEEP = re.compile(r'\.hero\b|\.hero-|\.network\b|\.network-(copy|photo)|\.roles\b|\.solid\b|\.slideshow|\.video-error|'
+KEEP = re.compile(r'\.why-film|\.hero\b|\.hero-|\.network\b|\.network-(copy|photo)|\.roles\b|\.solid\b|\.slideshow|\.video-error|'
                   r'\.card-picture|\.shop-hero-photo|\.rr-coach|\.vg-card|::selection')
 
 KEEP_SHEETS = re.compile(r'\.save\b|\.network-photo|\.shop-hero-photo|\.rr-coach|\.vg-card|::selection')

@@ -32,7 +32,8 @@ ok(/<video class="hero-video"[^>]*muted[^>]*autoplay[^>]*playsinline[^>]*poster=
 ok(['Every life.', 'A reason', 'to act.', 'Good humans. Greater together.', 'Find your way<br>to make a difference.', 'Be there.', 'Care, connected.', 'The everyday good.',
   'Someone nearby.<br>Something<br>you can do.', 'Be the someone<br>they need.'].every((t) => home.includes(t)), 'the design’s words, all there');
 ok(!/base64,/.test(home), 'pictures, fonts and the film are files, not built into the page');
-ok(home.length < 40000, 'the page itself is small (' + Math.round(home.length / 1024) + ' KB)');
+// 44 KB since "Why RRT today" (10 Dec 2026); before it, 40 KB
+ok(home.length < 44000, 'the page itself is small (' + Math.round(home.length / 1024) + ' KB)');
 ok(!new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(home), 'no long dashes');
 
 // Every link on the page leads somewhere this site has.
@@ -55,7 +56,7 @@ ok(local.length >= 15 && !lost.length, 'all ' + local.length + ' links and files
 const ids = (home.match(/href="#([a-z-]+)"/g) || []).map((x) => x.slice(7, -1));
 ok(ids.every((id) => home.includes('id="' + id + '"')), 'every in-page link has its section (' + Array.from(new Set(ids)).join(', ') + ')');
 const outside = hrefs.filter((h) => /^https?:/.test(h));
-ok(outside.every((h) => /^https:\/\/(play\.google\.com|apps\.apple\.com|www\.pexels\.com)\//.test(h) || h === 'https://www.instagram.com/reel/DgakVh9z5af/'), 'the only links off the site are the two app stores, the film and photo credits and RRT\u2019s reel on Instagram');
+ok(outside.every((h) => /^https:\/\/(play\.google\.com|apps\.apple\.com|www\.pexels\.com)\//.test(h) || h === 'https://www.instagram.com/reel/DgakVh9z5af/' || h === 'https://i.ytimg.com/vi/_vttKohpF-U/hqdefault.jpg'), 'the only links off the site are the two app stores, the film and photo credits, RRT\u2019s reel on Instagram and the NDTV feature\u2019s picture');
 
 function playwright() {
   for (const p of ['playwright', '/opt/npm-tools/node_modules/playwright']) { try { return require(p); } catch (e) { /* next */ } }
