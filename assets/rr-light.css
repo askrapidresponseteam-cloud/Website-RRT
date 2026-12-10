@@ -350,6 +350,78 @@ html:has(body.rr-dark):where([data-look=light]){background:#ffffff}
 :where(html[data-look=light]) body.rr-dark .product .tile-step button:focus-visible{outline:2px solid #0b356f}
 :where(html[data-look=light]) body.rr-dark .toast .toast-act{background:none;border:0;color:inherit;text-decoration:underline}
 
+/* ---- from assets/rr-atlas.css ---- */
+:where(html[data-look=light]) .rr-atlas{--ra-blue:#253b8d;--ra-mint:#00371d;--ra-amber:#472400;--ra-grey:#6a7993;background:#ffffff!important;color:#0a0c10!important;border-top:1px solid #06060612}
+:where(html[data-look=light]) .rr-atlas button{color:inherit}
+:where(html[data-look=light]) .rr-atlas button:focus-visible, :where(html[data-look=light]) .rr-atlas a:focus-visible, :where(html[data-look=light]) .rr-atlas input:focus-visible{outline:2px solid #142b59}
+:where(html[data-look=light]) .ra-kicker{color:#303847}
+:where(html[data-look=light]) .ra-kicker span{background:var(--ra-mint);box-shadow:0 0 14px #00371d}
+:where(html[data-look=light]) .rr-atlas h2{color:#0a0b0d!important}
+:where(html[data-look=light]) .rr-atlas h2 em{color:#203475}
+:where(html[data-look=light]) .ra-intro p{color:#323c4c}
+:where(html[data-look=light]) .ra-link{border-bottom:1px solid #99a7c1}
+:where(html[data-look=light]) .ra-link span{color:#1c2c60}
+:where(html[data-look=light]) .ra-stats{border-block:1px solid #0606061a}
+:where(html[data-look=light]) .ra-stats span{color:#414c5d}
+:where(html[data-look=light]) .ra-status{color:#3c4a60!important}
+:where(html[data-look=light]) .ra-status:before{background:#4f5a70}
+:where(html[data-look=light]) .ra-status[data-state=live]:before{background:var(--ra-mint);box-shadow:0 0 10px #00371d}
+:where(html[data-look=light]) .ra-refresh{background:transparent;border:1px solid #06060624}
+:where(html[data-look=light]) .ra-world-top>span{color:#4f6079}
+:where(html[data-look=light]) .ra-motion{background:none;border:0;border-bottom:1px solid #06060625;color:#3e4b5e!important}
+:where(html[data-look=light]) .ra-universe{background:radial-gradient(ellipse at 48% 49%,#c6daff29,transparent 65%)}
+:where(html[data-look=light]) .ra-universe:before, :where(html[data-look=light]) .ra-universe:after{border:1px solid #3c5b9a0c}
+:where(html[data-look=light]) .ra-district{stroke:#395d8d4d}
+:where(html[data-look=light]) .ra-district:hover, :where(html[data-look=light]) .ra-district.selected{stroke:#201300}
+:where(html[data-look=light]) .ra-map text{fill:#182132}
+:where(html[data-look=light]) .ra-map .ra-city-count{fill:#314157}
+:where(html[data-look=light]) .ra-tooltip{background:#d0dff6f5;border:1px solid #6f84a6;box-shadow:0 12px 40px #ffffff55}
+:where(html[data-look=light]) .ra-tooltip small{color:#323d4e}
+:where(html[data-look=light]) .ra-map-error{color:#313b4b}
+:where(html[data-look=light]) .ra-legend button{background:transparent;border:1px solid transparent;color:#3c485d}
+:where(html[data-look=light]) .ra-legend button[aria-pressed=true]{border-color:#58688650;color:#060606;background:#c0d2f0}
+:where(html[data-look=light]) .ra-legend .early{background:var(--ra-amber)}
+:where(html[data-look=light]) .ra-legend .growing{background:var(--ra-blue)}
+:where(html[data-look=light]) .ra-legend .strong{background:var(--ra-mint)}
+:where(html[data-look=light]) .ra-map-bottom>p{color:#586a86}
+:where(html[data-look=light]) .ra-sidebar{border-left:1px solid #06060616}
+:where(html[data-look=light]) .ra-search{border:1px solid #06060624;background:#06060603}
+:where(html[data-look=light]) .ra-search>span{color:#293a56}
+:where(html[data-look=light]) .ra-search input{border:0;background:none;outline:none;color:#060606}
+:where(html[data-look=light]) .ra-search input::placeholder{color:#4b5973}
+:where(html[data-look=light]) .ra-tabs{border-bottom:1px solid #0606061a}
+:where(html[data-look=light]) .ra-tabs button{background:none;border:0;color:#485770}
+:where(html[data-look=light]) .ra-tabs button[aria-pressed=true]{color:#060606;border-bottom:2px solid #203272}
+:where(html[data-look=light]) .ra-list-heading{color:#3c4a5f}
+:where(html[data-look=light]) .ra-row{background:none;border:0;border-bottom:1px solid #0606060f}
+:where(html[data-look=light]) .ra-row:hover, :where(html[data-look=light]) .ra-row[aria-pressed=true]{background:#21367c0c}
+:where(html[data-look=light]) .ra-rank{color:#495b7b}
+:where(html[data-look=light]) .ra-name small{color:#4a5c78}
+:where(html[data-look=light]) .ra-number{color:#16244b}
+:where(html[data-look=light]) .ra-number.early{color:var(--ra-amber)}
+:where(html[data-look=light]) .ra-pagination{color:#4a5c78}
+:where(html[data-look=light]) .ra-pagination button{background:none;border:1px solid #0606061c}
+:where(html[data-look=light]) .ra-selected{border:1px solid #46648f38;border-color:color-mix(in srgb,var(--c,#46648f) 40%,transparent);background:radial-gradient(ellipse at 100% 0,#9cbaf844,transparent 80%),#ffffff}
+:where(html[data-look=light]) .ra-selected-kicker{color:#274071}
+:where(html[data-look=light]) .rr-atlas .ra-selected h3{color:#0a0b0d!important}
+:where(html[data-look=light]) .ra-selected>p{color:#37465b!important}
+:where(html[data-look=light]) .ra-join{background:#152144;color:#cee1ff!important}
+:where(html[data-look=light]) .ra-share{background:none;border:0;color:#34445d!important}
+:where(html[data-look=light]) .ra-share-status{color:var(--ra-mint)}
+:where(html[data-look=light]) .ra-foot{border-top:1px solid #0606061a}
+:where(html[data-look=light]) .ra-foot p, :where(html[data-look=light]) .ra-foot a{color:#2d3848!important}
+:where(html[data-look=light]) .ra-foot small{color:#5f728f}
+:where(html[data-look=light]) .ra-empty{color:#35445d}
+@media(max-width:700px){
+:where(html[data-look=light]) .ra-sidebar{border-left:0;border-top:1px solid #06060618}
+}
+:where(html[data-look=light]) .ra-district, :where(html[data-look=light]) .ra-star, :where(html[data-look=light]) .ra-bg, :where(html[data-look=light]) .ra-bd{fill:var(--c)}
+:where(html[data-look=light]) .ra-beacon, :where(html[data-look=light]) .ra-bl{stroke:var(--c)}
+:where(html[data-look=light]) .ra-medal{border:1px solid}
+:where(html[data-look=light]) .ra-medal.m1{color:#3a2000;border-color:#3a200088;background:#3a20001a}
+:where(html[data-look=light]) .ra-medal.m2{color:#1c232f;border-color:#1c232f88;background:#1c232f14}
+:where(html[data-look=light]) .ra-medal.m3{color:#5f3108;border-color:#5f310888;background:#5f310816}
+
 /* ---- hand-made ---- */
 html[data-look=light], html[data-look=light] body { background: #fff !important; color-scheme: light; }
 /* the paw: black on white */
@@ -371,5 +443,8 @@ html[data-look=light] body.rr-dark :is(.variant-select, select) { background-col
 html[data-look=light] body.rr-dark .product-dialog .primary:disabled, html[data-look=light] body.rr-dark button.primary:disabled { opacity: 1; background: #eef1f4 !important; color: #5d6b7b !important; border-color: #dfe4ea !important; box-shadow: none !important; }
 /* the film and the photos keep white words */
 html[data-look=light] body:not(.rr-dark):not(.rr-darksite) :is(.hero, .network-photo, .network) { color: #fff; }
+/* the district atlas: its colours deepened by hand, so the map stays bright and every key reads on white */
+html[data-look=light] .rr-atlas { --ra-blue: #3d68d8; --ra-mint: #0f9a72; --ra-amber: #c27d12; }
+html[data-look=light] .rr-atlas .ra-district { stroke: #6f87a866; }
 /* pictures that were cut to sit on the dark ground keep it */
 html[data-look=light] .rr-coach-card { color-scheme: dark; }

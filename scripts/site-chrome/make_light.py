@@ -2,8 +2,9 @@
 """Builds assets/rr-light.css: the white theme of the site's new look.
 
 Every page in the new look (the homepage, the shop, the content pages) is drawn dark by
-three stylesheets: the homepage's own <style> in index.html, assets/rr-site-dark.css and
-assets/rr-shop-dark.css. This script reads them and writes, for every rule that sets a
+these stylesheets: the homepage's own <style> in index.html, assets/rr-site-dark.css,
+assets/rr-shop-dark.css and the homepage's district atlas, assets/rr-atlas.css (loaded
+before rr-light.css, so the white rules win). This script reads them and writes, for every rule that sets a
 colour, the same rule under html[data-look=light] with each colour's lightness turned
 round in the OKLab colour space (hue and colourfulness kept): the near-black ground
 becomes pure white, white text becomes near-black, the pale blue links become a deep
@@ -286,6 +287,9 @@ html[data-look=light] body.rr-dark :is(.variant-select, select) { background-col
 html[data-look=light] body.rr-dark .product-dialog .primary:disabled, html[data-look=light] body.rr-dark button.primary:disabled { opacity: 1; background: #eef1f4 !important; color: #5d6b7b !important; border-color: #dfe4ea !important; box-shadow: none !important; }
 /* the film and the photos keep white words */
 html[data-look=light] body:not(.rr-dark):not(.rr-darksite) :is(.hero, .network-photo, .network) { color: #fff; }
+/* the district atlas: its colours deepened by hand, so the map stays bright and every key reads on white */
+html[data-look=light] .rr-atlas { --ra-blue: #3d68d8; --ra-mint: #0f9a72; --ra-amber: #c27d12; }
+html[data-look=light] .rr-atlas .ra-district { stroke: #6f87a866; }
 /* pictures that were cut to sit on the dark ground keep it */
 html[data-look=light] .rr-coach-card { color-scheme: dark; }
 """
@@ -312,7 +316,8 @@ def sources():
     home = ''.join(re.findall(r'<style[^>]*>(.*?)</style>', idx.split('</head>')[0], flags=re.S))
     return [('index.html', home),
             ('assets/rr-site-dark.css', open(os.path.join(ROOT, 'assets', 'rr-site-dark.css'), encoding='utf-8').read()),
-            ('assets/rr-shop-dark.css', open(os.path.join(ROOT, 'assets', 'rr-shop-dark.css'), encoding='utf-8').read())]
+            ('assets/rr-shop-dark.css', open(os.path.join(ROOT, 'assets', 'rr-shop-dark.css'), encoding='utf-8').read()),
+            ('assets/rr-atlas.css', open(os.path.join(ROOT, 'assets', 'rr-atlas.css'), encoding='utf-8').read())]
 
 
 def main():

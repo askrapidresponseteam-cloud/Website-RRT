@@ -32,8 +32,9 @@ ok(/<video class="hero-video"[^>]*muted[^>]*autoplay[^>]*playsinline[^>]*poster=
 ok(['Every life.', 'A reason', 'to act.', 'Good humans. Greater together.', 'Find your way<br>to make a difference.', 'Be there.', 'Care, connected.', 'The everyday good.',
   'Someone nearby.<br>Something<br>you can do.', 'Be the someone<br>they need.'].every((t) => home.includes(t)), 'the design’s words, all there');
 ok(!/base64,/.test(home), 'pictures, fonts and the film are files, not built into the page');
-// 44 KB since "Why RRT today" (10 Dec 2026); before it, 40 KB
-ok(home.length < 44000, 'the page itself is small (' + Math.round(home.length / 1024) + ' KB)');
+// 48 KB since the district atlas (10 Dec 2026; its map, styles and script are separate files);
+// 44 KB since "Why RRT today"; before it, 40 KB
+ok(home.length < 48000, 'the page itself is small (' + Math.round(home.length / 1024) + ' KB)');
 ok(!new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(home), 'no long dashes');
 
 // Every link on the page leads somewhere this site has.
