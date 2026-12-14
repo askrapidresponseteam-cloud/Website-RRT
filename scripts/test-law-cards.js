@@ -4,9 +4,10 @@
  * Rapid Response logo and more laws, "100% factual only").
  * Checks, without a browser: every card is complete, has a unique act and section, an official
  * or published copy of the law as its source, and a photo that exists; the facts checked on
- * 10 December 2026 are still the facts on the cards (penalties, limits, dates), so an edit cannot
- * quietly change them; no long dashes.
- * In a browser: the TV sits right under the page heading with the Rapid Response logo; 41 cards;
+ * 10 December 2026 (and 14 December 2026 for the nine cards from the owner's PCA Act copy) are
+ * still the facts on the cards (penalties, limits, dates), so an edit cannot quietly change them;
+ * no long dashes.
+ * In a browser: the TV sits right under the page heading with the Rapid Response logo; 50 cards;
  * browse with the buttons, a sideways swipe and the arrow keys (only while the TV has focus, so
  * the page's own search box keeps its arrow keys); an up or down scroll over the TV scrolls the
  * page; a card opens with its punishment and its source; the index finds cards; recall asks five
@@ -28,7 +29,7 @@ const DASH = new RegExp('[' + String.fromCharCode(0x2012, 0x2013, 0x2014, 0x2015
 
 const m = js.match(/var laws=(\[[\s\S]*?\]);\nvar IMG/);
 const laws = m ? JSON.parse(m[1]) : [];
-ok(laws.length === 41, '41 cards (' + laws.length + ')');
+ok(laws.length === 50, '50 cards (' + laws.length + ')');
 const FIELDS = ['section', 'title', 'category', 'cue', 'meaning', 'example', 'evidence', 'img', 'color', 'question', 'act', 'source'];
 ok(laws.every((l) => FIELDS.every((f) => typeof l[f] === 'string' && l[f].trim())), 'every card has every part');
 const keys = laws.map((l) => l.act + '|' + l.section);
@@ -58,6 +59,15 @@ ok(has('Transport Rules 1978', '56(c)', 'six cattle', 'two square metres'), 'Tra
 ok(has('Slaughter Rules 2001', '3', 'pregnant', 'less than three months old', 'under three months'), 'Slaughter Rules 3');
 ok(has('Pet Shop Rules 2018', '3', 'eight weeks'), 'Pet Shop Rules: not below eight weeks');
 ok(has('Draught Rules 1965', '6', 'nine hours', 'five hours', '12 noon and 3 pm', '37°C'), 'Draught Rules 6: hours and heat');
+ok(has('PCA 1960', '2(f)', 'possession or custody', 'without the consent'), 'PCA 2(f): the keeper counts as owner');
+ok(has('PCA 1960', '11(3)', 'dehorning', 'prescribed manner', 'lethal chambers', 'food for mankind', 'unnecessary pain'), 'PCA 11(3): the five exceptions');
+ok(has('PCA 1960', '13', 'veterinary officer', 'No appeal'), 'PCA 13: vet-certified destruction, no appeal');
+ok(has('PCA 1960', '28', 'manner required by the religion'), 'PCA 28: the religion saving is about the manner of killing');
+ok(has('PCA 1960', '30', 'skin of the head', 'until the contrary is proved'), 'PCA 30: the skin presumption');
+ok(has('PCA 1960', '32-33', 'sub-inspector', 'warrant'), 'PCA 32-33: search powers');
+ok(has('PCA 1960', '14-20', 'CPCSEA', 'two hundred rupees'), 'PCA 14-20: experiments supervised; section 20 penalty');
+ok(has('PCA 1960', '38(3)', 'one hundred rupees', 'three months'), 'PCA 38(3): breaking rules under the Act');
+ok(has('Drugs Act 1940', '26A', 'G.S.R. 499(E)', '4 July 2008', '31 July 2023', 'meloxicam'), 'Drugs Act 26A: the vulture-saving bans, meloxicam the alternative');
 ok(has('Cosmetics Rules 2020', '39(7)', 'rule 39(7)', 'rule 18(4)', '12 November 2014'), 'Cosmetics Rules: 39(7) and 18(4)');
 
 function playwright() { for (const p of ['playwright', '/opt/npm-tools/node_modules/playwright']) { try { return require(p); } catch (e) { /* next */ } } return null; }
@@ -92,14 +102,14 @@ async function open(b, w, look) {
       const s = document.getElementById('law-cards'), band = document.querySelector('.rr-band');
       return { after: !!band && !!(band.compareDocumentPosition(s) & 4), logo: !!s.querySelector('.lt-brand img[src*="rr-mark"]'), word: s.querySelector('.lt-brand b').textContent, n: s.querySelectorAll('.cassette').length, loader: s.querySelector('.loader').classList.contains('done') };
     });
-    ok(where.after && where.n === 41, 'the TV sits under the page heading, with 41 cards');
+    ok(where.after && where.n === 50, 'the TV sits under the page heading, with 50 cards');
     ok(where.logo && /rapid/i.test(where.word) && /RESPONSE/.test(where.word), 'the Rapid Response logo is on the TV');
     ok(where.loader, 'the loading screen clears');
     await p.evaluate(() => document.getElementById('law-cards').scrollIntoView());
     await p.click('#ltNext');
     ok(await p.evaluate(() => window.__lawtv.current()) === 1 && /UNFIT FOR WORK/.test(await p.textContent('#ltCapTitle')), 'next goes to the next card');
     await p.click('#ltPrev'); await p.click('#ltPrev');
-    ok(await p.evaluate(() => window.__lawtv.current()) === 40 && (await p.textContent('#ltCount')) === '41 / 41', 'and back wraps round to the last');
+    ok(await p.evaluate(() => window.__lawtv.current()) === 49 && (await p.textContent('#ltCount')) === '50 / 50', 'and back wraps round to the last');
     await p.focus('#ltOpen');
     await p.keyboard.press('ArrowRight');
     ok(await p.evaluate(() => window.__lawtv.current()) === 0, 'the right arrow browses while the TV has focus');
