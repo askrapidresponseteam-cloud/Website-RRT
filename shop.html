@@ -375,6 +375,8 @@
 
   function readAhead() {
     ahead = null;
+    // Gently after a killed page: nothing is read before it is asked for.
+    if (U.safeMode && U.safeMode()) return;
     if (!state.hasMore) return;
     var promise = fetchPage(state.cursor);
     promise.catch(function () { /* used, and read again, by loadNext */ });
@@ -629,7 +631,8 @@
   }
   /* A page added below goes in a row or two at a time, a frame apart, so even on a slow
    * phone the page never stops answering taps and scrolls while products arrive. */
-  var ADD_SLICE = 12, addQueue = [], addGen = 0, addPumping = false;
+  // Half-size slices for ten minutes after a killed page (safe mode).
+  var ADD_SLICE = (U.safeMode && U.safeMode()) ? 6 : 12, addQueue = [], addGen = 0, addPumping = false;
   function addTiles(grid, products) {
     addQueue = addQueue.concat(products);
     if (addPumping) return;

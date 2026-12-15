@@ -77,23 +77,103 @@
    * Added 8 Dec 2026 after a freeze on a search page that did not happen here. */
   var doing = 'opening';
   var ALIVE_KEY = 'rrt_alive';
+
+  /* ---- the freeze beacon (owner, 15 Dec 2026: "page stops responding all
+   * together. find a new way to solve this") --------------------------------
+   * The black box above is read back AFTER someone returns; the beacon
+   * reports a freeze WHILE it happens. A tiny Web Worker runs on its own
+   * thread, so it keeps running when this page's main thread locks up: the
+   * page pings it every two seconds with what it is doing, and when the
+   * pings stop for nine seconds with the tab in view, the worker itself
+   * tells the backend (POST /store/stall, shop_stalls.js) what the page was
+   * doing, how many tiles it had and how many things were in the bag. The
+   * page also reports when it recovers from such a stall (with how long it
+   * sat) and when it finds that the page before it was killed ("Page
+   * Unresponsive", a crash). Nothing personal is sent: the visit counter's
+   * random browser id, never a name or the cart. */
+  var STALL_API = 'https://asia-south1-rrt-new-backend.cloudfunctions.net/api/store/stall';
+  function vidNow() { try { return global.localStorage.getItem('rrt_vid'); } catch (e) { return null; } }
+  function stallBeacon(kind, extra) {
+    try {
+      var body = { kind: kind, page: global.location.pathname + global.location.search.slice(0, 60),
+        doing: doing, bag: S.cart().count, tiles: global.document.querySelectorAll('[data-act]').length,
+        heap_mb: global.performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0,
+        vid: vidNow(), trail: (trail || []).slice(-10) };
+      for (var k in extra || {}) if (Object.prototype.hasOwnProperty.call(extra, k)) body[k] = extra[k];
+      global.fetch(STALL_API, { method: 'POST', body: JSON.stringify(body), keepalive: true }).catch(function () { /* offline: the black box still has it */ });
+    } catch (e) { /* never in the way */ }
+  }
+  var wd = null;
+  (function startWatchdog() {
+    if (!global.Worker || !global.Blob || !global.URL || !global.URL.createObjectURL) return;
+    try {
+      /* Inside the worker: no report while the tab is hidden (a background
+       * tab's pings are throttled by design), and none right after the
+       * computer slept (both threads were paused; nothing was stuck). */
+      var src =
+        'var last=Date.now(),state=null,hidden=false,sent=false,own=Date.now();' +
+        'onmessage=function(e){var m=e.data||{};' +
+        ' if(m.hidden!==undefined)hidden=m.hidden;' +
+        ' if(m.state){state=m.state;sent=false;}' +
+        ' last=Date.now();};' +
+        'setInterval(function(){' +
+        ' var n=Date.now(),slept=n-own>5000;own=n;' +
+        ' if(slept){last=n;return;}' +
+        ' if(!state||hidden||sent)return;' +
+        ' if(n-last>9000){sent=true;state.kind="stuck";state.stalled_ms=n-last;' +
+        '  fetch(' + JSON.stringify(STALL_API) + ',{method:"POST",body:JSON.stringify(state)}).catch(function(){});}' +
+        '},1000);';
+      wd = new global.Worker(global.URL.createObjectURL(new global.Blob([src], { type: 'text/javascript' })));
+      global.document.addEventListener('visibilitychange', function () {
+        try { wd.postMessage({ hidden: global.document.visibilityState !== 'visible' }); } catch (e) { wd = null; }
+      });
+      global.addEventListener('pagehide', function () {
+        try { wd.postMessage({ hidden: true }); } catch (e) { wd = null; }
+      });
+    } catch (e) { wd = null; /* no workers: the black box still records */ }
+  })();
+  function wdPing(s) {
+    if (!wd) return;
+    try {
+      wd.postMessage({ hidden: global.document.visibilityState !== 'visible',
+        state: { page: s.p, doing: s.d, bag: s.b, tiles: s.n, heap_mb: s.m || 0, vid: vidNow(), trail: (trail || []).slice(-10) } });
+    } catch (e) { wd = null; }
+  }
+
+  /** Whether this page should open gently: the shop page before this one,
+   *  in this tab, was killed within the last ten minutes. A page in safe
+   *  mode reads nothing ahead, draws in smaller slices and re-checks the
+   *  bag a moment later instead of at once - so a freeze is not walked
+   *  straight back into. */
+  function safeMode() {
+    try { return Date.now() < Number(global.sessionStorage.getItem('rrt_safe_until') || 0); } catch (e) { return false; }
+  }
+
   (function lastSeen() {
     try {
       var prev = JSON.parse(global.sessionStorage.getItem(ALIVE_KEY) || 'null');
       if (prev && !prev.closed && Date.now() - prev.t < 30 * 60 * 1000) {
         var before = [];
         try { before = JSON.parse(global.sessionStorage.getItem('rrt_trail') || '[]'); } catch (e2) { /* none */ }
+        before = (Array.isArray(before) ? before : []).slice(-10);
         diag('page-lost', { was: prev.p, ago_s: Math.round((Date.now() - prev.t) / 1000), doing: prev.d, tiles: prev.n, bag: prev.b, heap_mb: prev.m,
-          trail: (Array.isArray(before) ? before : []).slice(-10) });
+          trail: before });
+        // Reported to the backend too, and the next ten minutes open gently.
+        stallBeacon('killed', { page: prev.p, doing: prev.d, bag: prev.b, tiles: prev.n, heap_mb: prev.m, trail: before });
+        global.sessionStorage.setItem('rrt_safe_until', String(Date.now() + 10 * 60 * 1000));
+        diag('safe-mode', { until_s: 600 });
       }
     } catch (e) { /* storage blocked */ }
   })();
   function beat() {
+    var state = null;
     try {
       var mem = global.performance && global.performance.memory ? Math.round(global.performance.memory.usedJSHeapSize / 1e6) : null;
-      global.sessionStorage.setItem(ALIVE_KEY, JSON.stringify({ p: global.location.pathname + global.location.search.slice(0, 60), t: Date.now(), d: doing,
-        n: global.document.querySelectorAll('[data-act]').length, b: S.cart().count, m: mem }));
+      state = { p: global.location.pathname + global.location.search.slice(0, 60), t: Date.now(), d: doing,
+        n: global.document.querySelectorAll('[data-act]').length, b: S.cart().count, m: mem };
+      global.sessionStorage.setItem(ALIVE_KEY, JSON.stringify(state));
     } catch (e) { /* storage blocked */ }
+    if (state) wdPing(state);
   }
   /* The trail: the last few things the shopper did and the page did, each with the time
    * (this tab only; no words typed, only where). A freeze then reads back as the exact
@@ -134,7 +214,12 @@
   setInterval(function () {
     var now = Date.now(), late = now - tickAt - 1000;
     tickAt = now;
-    if (late > 2500 && global.document.visibilityState === 'visible') diag('stall', { ms: late, doing: doing, trail: trail.slice(-8) });
+    if (late > 2500 && global.document.visibilityState === 'visible') {
+      diag('stall', { ms: late, doing: doing, trail: trail.slice(-8) });
+      // A stall the watchdog will have reported as stuck: close the loop
+      // with how long it really lasted, and ping it so it stands down.
+      if (late > 9000) { stallBeacon('recovered', { stalled_ms: late }); beat(); }
+    }
   }, 1000);
   global.document.addEventListener('visibilitychange', function () { tickAt = Date.now(); });
   global.addEventListener('pagehide', function () {
@@ -325,8 +410,11 @@
         // store in the background (owner, 8 Dec 2026: "when something gets added to cart
         // ... nothing changes"). Before, every + waited for the whole product from the
         // store, one to three seconds with little to show, and people pressed again.
+        // A tile read without its variant ids (the lean-tiles fallback)
+        // must never instant-add: a line with variant id 0 would be written
+        // and silently dropped on the next read - the + that "did nothing".
         var one = tp.oneVariant;
-        if (one && one.available && !vegBlock(tp)) {
+        if (one && one.id > 0 && one.available && !vegBlock(tp)) {
           S.add(tp, { id: one.id, title: one.title, pricePaise: one.pricePaise, compareAtPaise: one.compareAtPaise,
             available: true, imageUrl: tp.imageUrl, maxQty: null }, 1);
           toast(tp.title + ' added to your bag', viewBag());
@@ -1030,25 +1118,50 @@
       showDialog(bagDlg);
     });
   }
+  function bagItemHtml(l) {
+    var v = l.variantTitle && l.variantTitle.trim().toLowerCase() !== 'default title' ? l.variantTitle : '';
+    var cap = S.qtyCap(l);
+    return '<article class="bag-item" data-vid="' + l.variantId + '">' +
+      (l.imageUrl ? '<img src="' + esc(S.sizedImage(l.imageUrl, 160)) + '" alt="' + esc(l.title) + '">' : '<span class="no-shot" aria-hidden="true"></span>') +
+      '<div><h3>' + esc(l.title) + '</h3><p>' + (v ? esc(v) + ' \u00b7 ' : '') + esc(S.money(l.pricePaise)) + '</p>' +
+      (l.available ? '' : '<p class="oos">Out of stock with the seller, not sent to checkout</p>') +
+      '<div class="bag-row"><div class="quantity">' +
+      '<button type="button" data-qty="' + l.variantId + '" data-change="-1" aria-label="Decrease ' + esc(l.title) + ' quantity">\u2212</button>' +
+      '<span>' + l.qty + '</span>' +
+      '<button type="button" data-qty="' + l.variantId + '" data-change="1" aria-label="Increase ' + esc(l.title) + ' quantity"' + (l.qty >= cap ? ' disabled' : '') + '>+</button></div>' +
+      '<button type="button" class="remove" data-remove="' + l.variantId + '" aria-label="Remove ' + esc(l.title) + '">Remove</button></div></div></article>';
+  }
+  /* Only the line that changed is redrawn: a tap on + rewrites that one
+   * row, the others - and their pictures - stay exactly as they are. With
+   * many lines in the bag, rebuilding every row (and re-decoding every
+   * photo) on each tap is work a slow phone feels. */
+  var bagDrawn = {};
   function paintBag(force) {
     if (!bagDlg || (!force && !bagDlg.open)) return;
     var st = S.cart(), lines = st.lines;
     var items = bagDlg.querySelector('#bag-items');
     bagDlg.querySelector('#bag-footer').hidden = !lines.length;
-    items.innerHTML = lines.length ? lines.map(function (l) {
-      var v = l.variantTitle && l.variantTitle.trim().toLowerCase() !== 'default title' ? l.variantTitle : '';
-      var cap = S.qtyCap(l);
-      return '<article class="bag-item">' +
-        (l.imageUrl ? '<img src="' + esc(S.sizedImage(l.imageUrl, 160)) + '" alt="' + esc(l.title) + '">' : '<span class="no-shot" aria-hidden="true"></span>') +
-        '<div><h3>' + esc(l.title) + '</h3><p>' + (v ? esc(v) + ' \u00b7 ' : '') + esc(S.money(l.pricePaise)) + '</p>' +
-        (l.available ? '' : '<p class="oos">Out of stock with the seller, not sent to checkout</p>') +
-        '<div class="bag-row"><div class="quantity">' +
-        '<button type="button" data-qty="' + l.variantId + '" data-change="-1" aria-label="Decrease ' + esc(l.title) + ' quantity">\u2212</button>' +
-        '<span>' + l.qty + '</span>' +
-        '<button type="button" data-qty="' + l.variantId + '" data-change="1" aria-label="Increase ' + esc(l.title) + ' quantity"' + (l.qty >= cap ? ' disabled' : '') + '>+</button></div>' +
-        '<button type="button" class="remove" data-remove="' + l.variantId + '" aria-label="Remove ' + esc(l.title) + '">Remove</button></div></div></article>';
-    }).join('') : '<div class="bag-empty">' + icon('bag') + '<h3>A little care<br>starts here.</h3><p>Find something for the ones you look after.</p>' +
-      '<button type="button" class="underlink" data-browse>Explore the shelves ' + icon('arrow') + '</button></div>';
+    if (!lines.length) {
+      bagDrawn = {};
+      items.innerHTML = '<div class="bag-empty">' + icon('bag') + '<h3>A little care<br>starts here.</h3><p>Find something for the ones you look after.</p>' +
+        '<button type="button" class="underlink" data-browse>Explore the shelves ' + icon('arrow') + '</button></div>';
+    } else {
+      var htmls = lines.map(bagItemHtml);
+      var same = items.children.length === lines.length && lines.every(function (l, i) {
+        return items.children[i].getAttribute('data-vid') === String(l.variantId);
+      });
+      if (!same) items.innerHTML = htmls.join('');
+      else lines.forEach(function (l, i) {
+        if (bagDrawn[l.variantId] === htmls[i]) return;
+        var el = items.children[i];
+        var at = global.document.activeElement && el.contains(global.document.activeElement)
+          ? global.document.activeElement.getAttribute('data-change') : null;
+        el.outerHTML = htmls[i];
+        if (at) { var b = items.children[i].querySelector('[data-change="' + at + '"]'); if (b && !b.disabled) b.focus({ preventScroll: true }); }
+      });
+      bagDrawn = {};
+      lines.forEach(function (l, i) { bagDrawn[l.variantId] = htmls[i]; });
+    }
     var sub = bagDlg.querySelector('#subtotal');
     if (sub) sub.textContent = S.money(st.subtotalPaise);
   }
@@ -1155,6 +1268,7 @@
     toast: toast,
     storeGate: storeGate,
     storeOpenNow: storeOpenNow,
+    safeMode: safeMode,
     vegOnlyNow: vegOnlyNow,
     simpleNow: simpleNow,
     filtersNow: filtersNow,

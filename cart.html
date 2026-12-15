@@ -439,10 +439,17 @@
   }
 
   render();
-  S.revalidateCart().then(function (r) {
-    describeChanges(r.changes);
-    render();
-  }).catch(function () { /* snapshots stand; checkout re-checks again */ });
+  // The re-check with the seller: at once normally; a moment after the page
+  // settles when the page before this one was killed (safe mode), so the
+  // bag is readable first and the burst of reads comes second. Checkout
+  // re-checks regardless, so nothing rests on the timing.
+  function recheck() {
+    S.revalidateCart().then(function (r) {
+      describeChanges(r.changes);
+      render();
+    }).catch(function () { /* snapshots stand; checkout re-checks again */ });
+  }
+  if (U.safeMode && U.safeMode()) setTimeout(recheck, 2500); else recheck();
 
   /* -------------------------------------------------- delivery quote */
   // Shopify's own delivery charge for this bag at the saved address, shown

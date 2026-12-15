@@ -3360,6 +3360,9 @@
   function cartAdd(p, variant, qty) {
     qty = qty || 1;
     var lines = cartLines();
+    // A line the next read would drop (no real variant id: a tile read
+    // without ids) is never written: an add must never silently vanish.
+    if (!variant || !(Number(variant.id) > 0)) return cartState(lines);
     for (var i = 0; i < lines.length; i++) {
       if (lines[i].variantId === variant.id) {
         lines[i].qty = Math.min(lines[i].qty + qty, qtyCap(lines[i]));
