@@ -33,9 +33,11 @@ for (const f of ['shop.html', 'product.html', 'cart.html', 'saved.html', 'track.
 }
 {
   const s = fs.readFileSync(path.join(WEB, 'shop.html'), 'utf8');
-  const order = ['class="crumb"', 'id="shopHero"', 'class="shop-note"', 'id="shelves"', 'class="care-banner"', 'id="seller"', 'class="footer"'].map((k) => s.indexOf(k));
-  ok(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])) && s.includes('For the ones<br>you look after.') && s.includes('A neighbour.<br>A little help. A lot of good.')
-    && s.includes('>The shelves.</h2>') && s.includes('A clear, simple handover.'), 'the front page: crumb, hero, seller line, the shelves, care banner, seller, footer, in the design’s order and words');
+  // No welcome poster before the products (owner, 15 Dec 2026: "just wasted
+  // space"): the crumb, the one-line seller note, then straight to the shelves.
+  const order = ['class="crumb"', 'class="shop-note"', 'id="shelves"', 'class="care-banner"', 'id="seller"', 'class="footer"'].map((k) => s.indexOf(k));
+  ok(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])) && !s.includes('id="shopHero"') && s.includes('A neighbour.<br>A little help. A lot of good.')
+    && s.includes('>The shelves.</h1>') && s.includes('A clear, simple handover.'), 'the front page: crumb, seller line, then straight to the shelves; care banner and seller after, no poster first');
   const css = fs.readFileSync(path.join(WEB, 'assets', 'rr-shop-dark.css'), 'utf8');
   ok(/--dk-bg:#050a0e/.test(css) && /--dk-blue:#d7e6fa/.test(css) && /font-family:Marcellus/.test(css) && /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(css)
     && fs.existsSync(path.join(WEB, 'assets', 'fonts', 'home-marcellus.f4adbf35.woff2')) && fs.existsSync(path.join(WEB, 'assets', 'home', 'everyday-good.44c70d25.jpg')),

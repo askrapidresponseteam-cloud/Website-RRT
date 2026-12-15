@@ -64,7 +64,7 @@ body.rr-dark .shop-note>a{white-space:nowrap;font-size:10px;border-bottom:1px so
 body.rr-dark .catalog{padding:55px 4.6% 65px;scroll-margin-top:82px}
 body.rr-dark .catalog-top{display:flex;align-items:center;justify-content:space-between;gap:35px;margin-bottom:29px}
 body.rr-dark .catalog-title{display:flex;align-items:baseline;gap:18px}
-body.rr-dark .catalog h2{font-size:39px;letter-spacing:-1.2px;line-height:1.2}
+body.rr-dark .catalog h1,body.rr-dark .catalog h2{font-size:39px;letter-spacing:-1.2px;line-height:1.2;margin:0}
 body.rr-dark .catalog-title p{font-size:11px;color:var(--dk-muted)}
 body.rr-dark .search{display:flex;align-items:center;gap:12px;border-bottom:1px solid #ffffff55;padding:10px 0;width:min(100%,300px)}
 body.rr-dark .search svg{width:17px;color:var(--dk-muted)}

@@ -39,11 +39,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">Rapid Response</a><span aria-hidden="true">/</span><span aria-current="page" id="crumbHere">The shop</span></nav>
 <!-- /rr:shopbar -->
 <a class="sr skip" href="#shelves">Skip to products</a>
-<section class="hero" id="shopHero" aria-labelledby="hero-title"><div><p class="eyebrow">A little more care, every day</p><h1 id="hero-title">For the ones<br>you look after.</h1><p class="hero-description">Everyday food. Favourite treats.<br>Small comforts that make a difference.</p><a class="underlink" href="#shelves">Explore the shelves <svg aria-hidden="true" style="transform:rotate(90deg)"><use href="#i-arrow"/></svg></a></div><figure class="hero-image" style="margin:0"><img src="/assets/home/everyday-good.44c70d25.jpg" alt="A woman enjoying a quiet moment with a community dog in Puducherry, India" width="1200" height="1600" fetchpriority="high"><figcaption class="photo-caption"><span>The everyday matters.</span><span>PUDUCHERRY, INDIA</span></figcaption></figure></section>
 <div class="shop-note"><p>Sold and delivered by <strong class="rr-store">the partner store</strong>. Secure checkout on their website.</p><a href="#seller">How this shop works</a></div>
 <div class="coupon-strip" id="couponStrip" hidden></div>
 <section class="catalog" id="shelves" aria-labelledby="pageTitle">
-<div class="catalog-top"><div class="catalog-title"><h2 id="pageTitle">The shelves.</h2><p id="count" role="status" aria-live="polite"></p></div>
+<div class="catalog-top"><div class="catalog-title"><h1 id="pageTitle">The shelves.</h1><p id="count" role="status" aria-live="polite"></p></div>
 <form class="hsearch find search" role="search" autocomplete="off"><svg aria-hidden="true"><use href="#i-search"/></svg><input name="q" type="search" placeholder="Search food, treats, brands…" aria-label="Search products and brands" inputmode="search" enterkeyhint="search"><button type="submit" class="go" aria-label="Search"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><div class="sugg" hidden></div></form></div>
 <p class="sr" id="pageCopy">Everyday things for the animals you look after. Live prices from the partner store, delivered across India.</p>
 <div class="shelf-tools"><div class="tabs" id="shelfBar" role="group" aria-label="Product categories"><a href="/shop" aria-pressed="true">All essentials</a><a href="/shop?shelf=pharmacy">Pharmacy</a><a href="/shop?shelf=supplements">Supplements</a><a href="/shop?shelf=dog-food">Dog Food</a><a href="/shop?shelf=cat-food">Cat Food</a><a href="/shop?shelf=treats">Treats</a><a href="/shop?shelf=grooming">Grooming</a><a href="/shop?shelf=gear">Toys &amp; Gear</a><a href="/shop?shelf=small-pets">Birds, Fish &amp; Small Pets</a></div>
@@ -92,9 +91,9 @@
   var aisle = aisleParam || (shelf ? shelf.aisles[0].handle : '');
   var searching = !!q;
   var hub = !searching && !brandParam && !shelf && !aisle;
-  // The welcome picture is for the shop's front page; a search or a shelf starts with its results.
+  // The shelves are the first thing on every shop page (owner, 15 Dec 2026:
+  // a welcome poster before the products "is just wasted space").
   if (!hub) {
-    $('shopHero').hidden = true;
     // The breadcrumb names where you are: Rapid Response / The shop / Dog Food.
     var here = $('crumbHere');
     if (here) {
