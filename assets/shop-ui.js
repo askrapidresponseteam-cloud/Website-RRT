@@ -824,12 +824,13 @@
             r = { query: r.query, collections: [],
               products: r.products.filter(function (p) { return p.available !== false; }) };
           }
-          // The Supertails display: no near-Rs 0 items and no clinic or service items or sections.
-          if (liveNow()) {
-            r = { query: r.query,
-              collections: r.collections.filter(function (c) { return !/\b(clinic|consult\w*|appointment\w*|diagnostic\w*|gift ?card|vet visit|home visit)\b/i.test(String(c.title || '') + ' ' + String(c.handle || '').replace(/-/g, ' ')); }),
-              products: r.products.filter(function (p) { return !S.liveExcluded(p); }) };
-          }
+          // The store's own hidden listings never suggest themselves, in any
+          // display: no near-Rs 0 items, no clinic or service items. The live
+          // display also drops its clinic-flavoured sections.
+          r = { query: r.query,
+            collections: !liveNow() ? r.collections
+              : r.collections.filter(function (c) { return !/\b(clinic|consult\w*|appointment\w*|diagnostic\w*|gift ?card|vet visit|home visit)\b/i.test(String(c.title || '') + ' ' + String(c.handle || '').replace(/-/g, ' ')); }),
+            products: r.products.filter(function (p) { return !S.storeHidden(p) && !S.liveExcluded(p); }) };
           if (!r.products.length && !r.collections.length) { suggEl.hidden = true; return; }
           var out = '';
           r.collections.slice(0, 3).forEach(function (c) {

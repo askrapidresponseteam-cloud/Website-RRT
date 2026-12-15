@@ -178,7 +178,9 @@ const DASH = new RegExp('[' + String.fromCharCode(0x2012, 0x2013, 0x2014, 0x2015
     check(u.vb[2] < 300 && u.picked === 'Karnataka|udupi', 'the map zooms to it (' + u.vb.map(Math.round).join(' ') + ')');
     check(/district=Karnataka%7Cudupi/.test(u.url), 'the address keeps it, so the link can be shared');
     await page.click('.nwx-back');
-    await sleep(800);
+    // The zoom-out ANIMATES the viewBox: wait for it to settle (reading it
+    // mid-flight failed this check once under parallel-suite load, 15 Dec).
+    await page.waitForFunction(() => document.getElementById('nwMap').getAttribute('viewBox') === '40.00 40.00 760.00 800.00', null, { timeout: 8000 }).catch(() => { /* judged below */ });
     check(await text(page, '#nwNum') === '1500+ people' && (await page.getAttribute('#nwMap', 'viewBox')) === '40.00 40.00 760.00 800.00', 'and back to all of India');
 
     // a district with nobody yet, picked on the map

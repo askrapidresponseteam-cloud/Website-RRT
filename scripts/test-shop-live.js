@@ -268,6 +268,46 @@ async function look(page) {
   check(one.clinic && one.type && one.tag, 'supertails: clinic items go by their title, their type or their tags');
   await page.close();
 
+  // The store's own hidden listings are out in EVERY display (owner, 15 Dec
+  // 2026: Rs 0 and Rs 1 placeholders surfaced under the Current display with
+  // the price sort). Live display OFF here.
+  ({ page } = await openShop(browser, 'supertails', false, ''));
+  const cur = await page.evaluate(() => {
+    const S = window.RRTShop;
+    const mk = (title, price, extra) => Object.assign({ title, productType: '', brand: 'Brand', tags: [], available: true, cheapestVariant: { pricePaise: price * 100 } }, extra || {});
+    const junk = [mk('Free Gift', 0), mk('Coupon Add On', 1), mk('Treat', 10), mk('Drools VET PRO Renal', 450, { tags: ['st-hide'] })];
+    const good = [mk('Gnawlers Digest Plus Chew Bone', 23), mk('Treat', 11)];
+    const seen = S.visibleProducts(junk.concat(good), { sort: 'priceLow' });
+    return { liveOff: !S.liveExcluded(junk[0]), hidden: junk.map((p) => S.storeHidden(p)), kept: good.map((p) => S.storeHidden(p)),
+      shown: seen.map((p) => p.title + ' ' + (p.cheapestVariant.pricePaise / 100)) };
+  });
+  check(cur.liveOff === true && cur.hidden.every(Boolean) && cur.kept.every((x) => !x),
+    'current display: the store’s hidden listings are still recognised (live is off)');
+  check(JSON.stringify(cur.shown) === JSON.stringify(['Treat 11', 'Gnawlers Digest Plus Chew Bone 23']),
+    'current display, price low to high: no Rs 0, Rs 1 or st-hide placeholders, cheapest real product first (' + cur.shown.join(' | ') + ')');
+
+  // A bag SAVED with a free-gift placeholder in it (added before the rule):
+  // the line never comes out of the bag again - not drawn, not counted,
+  // never sent to checkout. Supertails cancels an order that carries one
+  // (owner, 15 Dec 2026: "supertails is cancelling all the orders that i
+  // place with free items").
+  const bag = await page.evaluate(() => {
+    const S = window.RRTShop;
+    localStorage.setItem('rrt_store_cart_v2', JSON.stringify([
+      { variant_id: 901, product_id: 1, handle: 'free-gift-1', title: 'Free Gift Chew Toy', variant_title: '', price: 0, compare_at: null, image: null, qty: 1, available: true, max_qty: null },
+      { variant_id: 902, product_id: 2, handle: 'addon-1', title: 'Coupon Add On', variant_title: '', price: 100, compare_at: null, image: null, qty: 2, available: true, max_qty: null },
+      { variant_id: 903, product_id: 3, handle: 'real-1', title: 'Drools Adult Dry Dog Food 1.2kg', variant_title: '', price: 29900, compare_at: null, image: null, qty: 1, available: true, max_qty: null },
+    ]));
+    const st = S.cart();
+    return { count: st.count, titles: st.lines.map((l) => l.title), subtotal: st.subtotalPaise,
+      freeHidden: S.lineHidden({ title: 'Free Gift Chew Toy', pricePaise: 0 }),
+      realKept: !S.lineHidden({ title: 'Drools Adult Dry Dog Food 1.2kg', pricePaise: 29900 }) };
+  });
+  check(bag.count === 1 && bag.titles.length === 1 && bag.titles[0].indexOf('Drools') === 0 && bag.subtotal === 29900,
+    'a saved bag sheds its free-gift and near-Rs 0 lines; the real item and its money stay (' + bag.titles.join(', ') + ' = Rs ' + bag.subtotal / 100 + ')');
+  check(bag.freeHidden && bag.realKept, 'the line rule itself: placeholders out, real products untouched');
+  await page.close();
+
   ({ page, asked } = await openShop(browser, 'supertails', true, '?shelf=dogs'));
   v = await look(page);
   check(v.title === 'Dogs', 'supertails: a menu item opens (' + v.title + ')');
@@ -300,7 +340,7 @@ async function look(page) {
   v = await look(page);
   // The shop design (Dec 2026) has no brand row; brands are found through the search.
   check(v.shelves && v.shelves.includes('Pharmacy') && v.shelves.includes('Dog Food'), 'supertails, display off: RRT’s shelves as before');
-  check(v.tiles.some((t) => EXTRA_RE.test(t)), 'supertails, display off: the other displays list as before (unchanged)');
+  check(!v.tiles.some((t) => EXTRA_RE.test(t)), 'supertails, display off: the store’s hidden listings stay hidden in every display (owner, 15 Dec 2026)');
   await page.close();
 
   await browser.close();

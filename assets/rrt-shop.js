@@ -261,6 +261,19 @@
   function liveExcluded(p) { return !!(LIVE && LIVE.exclude.product(p)); }
   if (LIVE) SHELVES = LIVE.shelves;
 
+  /* The store's own hidden listings (shared/store-live-menus.json, "exclude"): coupon and
+   * free-gift placeholders, Rs 0 or Rs 1 add-ons priced at or under minPriceInr, listings the
+   * store keeps off its own site (st-hide), clinic and service items. Hidden in EVERY shop
+   * display, not only the Supertails one (owner, 15 Dec 2026: Rs 0 items surfaced under the
+   * Current display with the price sort) - a placeholder is not a product, whatever display
+   * is on. Inert for a partner store that has no exclude rules of its own. */
+  var STORE_HIDE = (function () {
+    var saved = global.RRT_STORE_LIVE && global.RRT_STORE_LIVE.stores && global.RRT_STORE_LIVE.stores[DESCRIPTOR.id];
+    return saved && saved.exclude ? liveExcluder(saved.exclude) : null;
+  })();
+  /** Whether the partner store itself never lists this product (any display). */
+  function storeHidden(p) { return !!(STORE_HIDE && STORE_HIDE.product(p)); }
+
   function shelfByKey(key) {
     for (var i = 0; i < SHELVES.length; i++) if (SHELVES[i].key === key) return SHELVES[i];
     return null;
@@ -1304,6 +1317,9 @@
     opts = opts || {};
     var visible = products.filter(function (p) {
       if (isServiceItem(p)) return false;
+      // The store's own hidden listings (free-gift and coupon placeholders,
+      // near-Rs 0 add-ons) are out in every display, not only the live one.
+      if (storeHidden(p)) return false;
       if (opts.vegOnly && Rules.hideWhenVegOnly(p)) return false;
       if (opts.hideSoldOut && p.available === false) return false;
       if (opts.live && liveExcluded(p)) return false;
@@ -3299,10 +3315,20 @@
    * money: every line is re-read from the vendor on opening the cart and on
    * checkout, and the vendor's checkout is what charges. */
 
+  /* A line the partner store itself would never sell on its own: a free-gift
+   * or coupon placeholder, a near-Rs 0 add-on (STORE_HIDE). Supertails
+   * CANCELS an order that carries one (owner, 15 Dec 2026: "supertails is
+   * cancelling all the orders that i place with free items"), so such a line
+   * never comes out of the bag again: not drawn, not counted, never sent to
+   * checkout - lines saved before this rule included. */
+  function lineHidden(l) {
+    return !!(STORE_HIDE && STORE_HIDE.product({ title: l.title, productType: '', brand: '', tags: [],
+      cheapestVariant: { pricePaise: l.pricePaise } }));
+  }
   function cartLines() {
     var raw = readJson(local, CART_KEY, []);
     if (!Array.isArray(raw)) return [];
-    return raw.map(lineFromJson).filter(Boolean);
+    return raw.map(lineFromJson).filter(Boolean).filter(function (l) { return !lineHidden(l); });
   }
 
   function lineFromJson(m) {
@@ -3430,6 +3456,14 @@
         if (res === undefined || (res && res.__error)) return;   // added meanwhile, or no answer: as it is
         var label = l.title + (l.variantTitle ? ' \u00b7 ' + l.variantTitle : '');
         if (res === null) {
+          if (l.available) changes.push({ type: 'gone', title: label });
+          l.available = false;
+          return;
+        }
+        if (storeHidden(res)) {
+          // The store itself never sells this on its own (a free-gift or
+          // coupon placeholder, st-hide): never sent to checkout - the
+          // seller cancels an order that carries one.
           if (l.available) changes.push({ type: 'gone', title: label });
           l.available = false;
           return;
@@ -4719,6 +4753,8 @@
     filtersOn: filtersOn,
     liveOn: liveOn,
     liveExcluded: liveExcluded,
+    storeHidden: storeHidden,
+    lineHidden: lineHidden,
     isServiceItem: isServiceItem,
     liveMenu: LIVE ? { source: LIVE.source, readAt: LIVE.readAt } : null,
     previewCollection: previewCollection,

@@ -3,7 +3,7 @@
  * Shop speed in a real browser (a phone-sized Chromium), the two screens that were slow:
  *
  *  1. "In stock only" + "Sort: price low" on the whole catalogue. Price low starts with
- *     hundreds of sold-out Rs 0.01 samples; the shop once read page after page of them
+ *     hundreds of sold-out cheap samples; the shop once read page after page of them
  *     ("Finding more products... 0 so far"). Now the store is asked for in-stock items:
  *     products show from the first page, and switching the box off brings sold-out
  *     items back (the listing is read afresh).
@@ -77,11 +77,12 @@ function feedItem(p, i) {
         await new Promise((r) => setTimeout(r, 150));
         const p = v.after ? Number(String(v.after).slice(1)) : 1;
         // The store's catalogue: asked for in-stock items, three pages of them; asked for
-        // everything in price order, the first 40 pages are sold-out Rs 0.01 samples.
+        // everything in price order, the first 40 pages are sold-out Rs 150 samples
+        // (a real price: listings at or under Rs 10 never show at all now).
         const inStock = v.query === 'available_for_sale:true';
         const nodes = Array.from({ length: SIZE }, (_, i) => inStock
           ? node(p * 100 + i, true, String(50 + p * 10 + i))
-          : (p <= 40 ? node(9000 + p * 100 + i, false, '0.01') : node(p * 100 + i, true, '200')));
+          : (p <= 40 ? node(9000 + p * 100 + i, false, '150') : node(p * 100 + i, true, '200')));
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { products: {
           pageInfo: { hasNextPage: inStock ? p < 3 : p < 60, endCursor: 'c' + (p + 1) }, nodes } } }) });
       }
