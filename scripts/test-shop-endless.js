@@ -79,7 +79,7 @@ function feedItem(p, i) {
         // The store's catalogue: asked for in-stock items, three pages of them; asked for
         // everything in price order, the first 40 pages are sold-out Rs 150 samples
         // (a real price: listings at or under Rs 10 never show at all now).
-        const inStock = v.query === 'available_for_sale:true';
+        const inStock = /^available_for_sale:true\b/.test(String(v.query || ''));
         const nodes = Array.from({ length: SIZE }, (_, i) => inStock
           ? node(p * 100 + i, true, String(50 + p * 10 + i))
           : (p <= 40 ? node(9000 + p * 100 + i, false, '150') : node(p * 100 + i, true, '200')));
@@ -101,7 +101,7 @@ function feedItem(p, i) {
     const shown = await page.evaluate(() => document.querySelectorAll('#grid > :not(.skel-tile)').length);
     shown >= 12 ? pass('in stock + price low: ' + shown + ' products on screen in ' + ms + ' ms') : fail('in stock + price low shows ' + shown);
     const priced = asks.filter((a) => a.sortKey === 'PRICE');
-    priced.length && priced.every((a) => a.query === 'available_for_sale:true')
+    priced.length && priced.every((a) => a.query === 'available_for_sale:true AND -tag:st-hide AND -tag:findify-remove AND variants.price:>10')
       ? pass('the store was asked for in-stock items, sorted by price (' + priced.length + ' reads)')
       : fail('price reads: ' + JSON.stringify(priced.slice(0, 3)));
     priced.length <= 3 ? pass('no walk through sold-out pages (' + priced.length + ' pages read)') : fail('read ' + priced.length + ' pages');
@@ -115,7 +115,7 @@ function feedItem(p, i) {
     await page.click('#stockOnly');
     await page.waitForFunction(() => /Sold out/.test(document.getElementById('grid').textContent), null, { timeout: 8000 }).catch(() => {});
     const back = await page.evaluate(() => /Sold out/.test(document.getElementById('grid').textContent));
-    back && asks.some((a) => a.query == null) ? pass('switching in stock off reads everything again (sold out shown)') : fail('after switching off: ' + JSON.stringify({ back, asks: asks.slice(0, 2) }));
+    back && asks.some((a) => !/available_for_sale/.test(String(a.query || ''))) ? pass('switching in stock off reads everything again (sold out shown)') : fail('after switching off: ' + JSON.stringify({ back, asks: asks.slice(0, 2) }));
     await ctx.close();
   }
 

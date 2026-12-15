@@ -274,6 +274,25 @@
   /** Whether the partner store itself never lists this product (any display). */
   function storeHidden(p) { return !!(STORE_HIDE && STORE_HIDE.product(p)); }
 
+  /* The same rule, said in the store's own search syntax, so a whole-store read
+   * never has to page past the placeholders. In price order Supertails lists
+   * 216 of them (Rs 0 to Rs 22, st-hide) before its first real product: read
+   * one by one that was ten requests a sort, enough for the store to throttle
+   * the page into its alphabetical fallback, where "price low to high" showed
+   * Rs 378 shirts first (owner, 15 Dec 2026). Asked this way, the first page
+   * starts at the first real product. The page-side rule still applies. */
+  function storeHideQuery() {
+    var saved = global.RRT_STORE_LIVE && global.RRT_STORE_LIVE.stores && global.RRT_STORE_LIVE.stores[DESCRIPTOR.id];
+    var r = saved && saved.exclude;
+    if (!r) return '';
+    var parts = [];
+    (r.hideTags || []).forEach(function (t) { if (/^[A-Za-z0-9_-]+$/.test(String(t))) parts.push('-tag:' + t); });
+    var min = Number(r.minPriceInr) || 0;
+    if (min > 0) parts.push('variants.price:>' + min);
+    return parts.join(' AND ');
+  }
+  function andQuery(a, b) { return a && b ? a + ' AND ' + b : (a || b || null); }
+
   function shelfByKey(key) {
     for (var i = 0; i < SHELVES.length; i++) if (SHELVES[i].key === key) return SHELVES[i];
     return null;
@@ -2039,8 +2058,8 @@
       '  nodes { ' + F + ' }' +
       ' }' +
       '}'); };
-    var q = "vendor:'" + b.replace(/\\/g, '').replace(/'/g, "\\'") + "'";
-    var cacheKey = 'brand|' + b + '|' + (opts.sort || 'featured') + '|' + (opts.after || '');
+    var q = andQuery("vendor:'" + b.replace(/\\/g, '').replace(/'/g, "\\'") + "'", storeHideQuery());
+    var cacheKey = 'brand2|' + b + '|' + (opts.sort || 'featured') + '|' + (opts.after || '');
     return gqlTiles(query, {
       q: q, after: opts.after || null, sortKey: sort.key, reverse: sort.reverse
     }, { cacheKey: cacheKey, fresh: opts.fresh }).then(function (data) {
@@ -2115,7 +2134,7 @@
     var sort = CATALOG_SORT_KEYS[opts.sort || 'featured'] || CATALOG_SORT_KEYS.featured;
     // In stock only: asked of the store (its search syntax), so a sorted listing never
     // walks hundreds of sold-out items (price low starts with 1 paisa samples) on the phone.
-    var stockQ = opts.inStock ? 'available_for_sale:true' : null;
+    var stockQ = andQuery(opts.inStock ? 'available_for_sale:true' : '', storeHideQuery());
     var query = function (F) { return (
       'query RrtCatalog($after: String, $sortKey: ProductSortKeys, $reverse: Boolean, $query: String) {' +
       ' products(first: ' + PAGE_SIZE + ', after: $after, sortKey: $sortKey, reverse: $reverse, query: $query) {' +
@@ -2123,7 +2142,7 @@
       '  nodes { ' + F + ' }' +
       ' }' +
       '}'); };
-    var cacheKey = 'cat|' + (opts.sort || 'featured') + (stockQ ? '|s' : '') + '|' + (opts.after || '');
+    var cacheKey = 'cat2|' + (opts.sort || 'featured') + (opts.inStock ? '|s' : '') + '|' + (opts.after || '');
     return gqlTiles(query, {
       after: opts.after || null, sortKey: sort.key, reverse: sort.reverse, query: stockQ
     }, { cacheKey: cacheKey, fresh: opts.fresh }).then(function (data) {
@@ -2135,7 +2154,7 @@
         endCursor: info.endCursor || null,
         missing: false,
         clientSort: false,
-        serverInStock: !!stockQ
+        serverInStock: !!opts.inStock
       };
     });
   }
@@ -2244,9 +2263,15 @@
         return catalogPage(opts);
       });
     }
-    if (!apiCursor && (transport() === 'feeds' || /^fp:/.test(String(opts.after || '')))) {
+    var sortedCatalog = handle === Vendor.catalogHandle && (opts.sort || 'featured') !== 'featured';
+    if (!apiCursor && !sortedCatalog && (transport() === 'feeds' || /^fp:/.test(String(opts.after || '')))) {
       return feedCollectionPage(handle, opts);
     }
+    // Price or newest over the whole store is only true when the store sorts
+    // it: never a few alphabetical feed pages sorted on the page (that put
+    // Rs 378 shirts first). The API is asked even after a fallback; if it
+    // fails, the list says so and offers to try again.
+    if (sortedCatalog) return catalogPage(opts);
     var viaSf = handle === Vendor.catalogHandle
       ? catalogPage(opts)
       : sfCollectionPage(handle, opts);

@@ -67,7 +67,7 @@ function setup() {
   setup();
   let page = await S.collectionPage('all', { sort: 'priceLow', inStock: true });
   ok(calls.length === 1 && calls[0].kind === 'api', 'one API call (got ' + JSON.stringify(calls.map((c) => c.kind)) + ')');
-  ok(calls[0].vars.query === 'available_for_sale:true', 'asks the store for in-stock items (query ' + calls[0].vars.query + ')');
+  ok(calls[0].vars.query === 'available_for_sale:true', 'asks the store for in-stock items (a store without placeholder rules: nothing else added) (query ' + calls[0].vars.query + ')');
   ok(calls[0].vars.sortKey === 'PRICE' && calls[0].vars.reverse === false, 'sorted by the store, price low');
   ok(page.serverInStock === true && page.clientSort === false, 'the page says the store filtered and sorted it');
 
