@@ -41,6 +41,9 @@ const CleanCSS = require('clean-css');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, process.env.RRT_WEB_OUT || 'dist');
+// The AI-search pages (laws/*.html, sitemap.xml, llms.txt) are written from
+// know-the-laws.html and the law cards first, so they never drift from them.
+require('./geo-pages').run(false);
 // Firebase Hosting: firebase.json and the store proxy's routes are generated from
 // vercel.json. If someone edits vercel.json and forgets to regenerate, stop here
 // (Vercel does not upload functions-web/, so this only runs where it exists).

@@ -25,7 +25,7 @@ MORE = [
     ('/app-guide', 'App guide', 'ऐप गाइड'),
     ('/preview', 'Try the app', 'ऐप आज़माएँ'),
     ('/network', 'The network', 'नेटवर्क'),
-    ('/vet', 'For vets', 'वेट के लिए'),
+    ('/for-vets', 'For vets', 'वेट के लिए'),
 ]
 CHEV = ('<svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2 4.5 6 8.5l4-4" '
         'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>')
@@ -89,6 +89,7 @@ MOB = [
     ('/app-guide', 'App guide', 'ऐप गाइड'),
     ('/preview', 'Try the app', 'ऐप आज़माएँ'),
     ('/network', 'The network', 'नेटवर्क'),
+    ('/for-vets', 'For vets', 'वेट के लिए'),
     ('/vet', 'Join as a vet', 'वेट बनकर जुड़ें'),
     ('/policy', 'Privacy &amp; Terms', 'प्राइवेसी और शर्तें'),
     ('/vet-terms', 'Vet terms', 'वेट शर्तें'),
@@ -112,7 +113,7 @@ def mobile_menu(current='', shop=False):
 FOOT_COLS = [
     (('Explore', 'देखें'), [('/explainer', 'The app, explained', 'ऐप, आसान शब्दों में'), ('/app-guide', 'App guide', 'ऐप गाइड'),
                             ('/preview', 'Try the app', 'ऐप आज़माएँ'), ('/network', 'The network', 'नेटवर्क')]),
-    (('Help and care', 'मदद और देखभाल'), [('/talk-to-a-vet', 'Talk to a vet', 'वेट से बात करें'), ('/vet', 'Join as a vet', 'वेट बनकर जुड़ें'),
+    (('Help and care', 'मदद और देखभाल'), [('/talk-to-a-vet', 'Talk to a vet', 'वेट से बात करें'), ('/for-vets', 'For vets', 'वेट के लिए'),
                                         ('/know-the-laws', 'Know the laws', 'कानून जानें'), ('/faq', 'Questions and answers', 'सवाल और जवाब')]),
     (('Shop', 'शॉप'), [('/shop', 'Shop', 'शॉप'), ('/shop/saved', 'Saved', 'सहेजे गए'), ('/shop/cart', 'Your bag', 'आपका बैग'),
                        ('/shop/track', 'Your orders', 'आपके ऑर्डर')]),
@@ -255,7 +256,7 @@ def home_header(current='/shop'):
 
 HOME_FOOT = [
     ('/know-the-laws', 'Know the laws', ''), ('/shop', 'Shop', 'rr-opt'), ('/talk-to-a-vet', 'Talk to a vet', ''),
-    ('/vet', 'Join as a vet', ''), ('/faq', 'Help', ''), ('mailto:ask@rapid-response.in', 'Contact', ''),
+    ('/for-vets', 'For vets', ''), ('/faq', 'Help', ''), ('mailto:ask@rapid-response.in', 'Contact', ''),
 ]
 
 def home_footer(scripts=True):
@@ -350,7 +351,7 @@ def darksite_header():
             '<a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt=""><b>rapid<small>RESPONSE</small></b></a>'
             '<nav class="header-actions" aria-label="Quick links"><a class="shop-link" href="/shop">Shop</a><a class="get-app" href="/#get-app">Get the app</a></nav></header>\n'
             '<div class="menu" id="navigation" inert><nav aria-label="Main navigation"><a href="/">Home</a><a href="/#about">The idea</a><a href="/#care">Ways to help</a>'
-            '<a href="/#network">Your district</a><a href="/#get-app">Join the network</a><a href="/shop">Shop</a></nav>'
+            '<a href="/#network">Your district</a><a href="/#get-app">Join the network</a><a href="/for-vets">For vets</a><a href="/shop">Shop</a></nav>'
             '<div class="menu-bottom"><a href="/app">Raise an SOS</a><a href="mailto:ask@rapid-response.in">ask@rapid-response.in</a></div></div>\n'
             '<div class="frame page-frame"><__WRAP__ class="page-body" id="content">'
             # The language switch (assets/rr-site.js hides it on a page with no Hindi).
@@ -359,7 +360,7 @@ def darksite_header():
 
 def darksite_footer():
     return ('<!-- rr:footer -->\n</__WRAP__>\n<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt="">'
-            '<b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/faq">Help</a>'
+            '<b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/for-vets">For vets</a><a href="/faq">Help</a>'
             '<a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div>'
             '<div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>A free network for animal welfare in India.</span></div></footer>\n'
             '</div>\n<script src="/assets/rr-site-dark.js" defer></script><script src="/assets/rr-site.js" defer></script>\n<!-- /rr:footer -->')
