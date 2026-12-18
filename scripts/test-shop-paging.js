@@ -6,7 +6,8 @@
  *   - scrolling at a thumb's pace never waits at the bottom for a page;
  *   - new tiles are added below; the ones on screen are never redrawn;
  *   - every real product is shown, sold-out ones included (as sold out);
- *     the store's own hidden listings never are, in any display;
+ *     in the All items display (Current) the store's own hidden listings
+ *     too, Rs 0 items included (owner, 17 Dec 2026);
  *   - no "Load more" button while pages come as you scroll ("Loading more");
  *   - back from a product: the same list at the same place, nothing read again
  *     from the start; a fresh visit starts at the top;
@@ -32,10 +33,11 @@ const { chromium } = PW;
 const PAGES = 5, SIZE = 24;
 /* The landing reads the store's "all" feed (24 a page, through /st-api),
  * as the app does. Page 1 carries the store's own hidden listings (Rs 0.01,
- * Rs 1 and Rs 10 placeholders, one tagged st-hide) which must NOT be drawn in
- * any display (owner, 15 Dec 2026), an Rs 11 Vivaldis item which MUST stay
- * (real cheap items went missing in 2.23.2), and a sold-out one, which stays
- * and is marked. Every page's i=7 is st-hide, so the totals drop too. */
+ * Rs 1 and Rs 10 placeholders, one tagged st-hide): the All items display
+ * (Current, this test's) draws them (owner, 17 Dec 2026: "website also should
+ * show items worth rs 0"); the other displays leave them out (test-shop-live).
+ * An Rs 11 Vivaldis item stays (real cheap items went missing in 2.23.2), and
+ * a sold-out one stays and is marked. Every page's i=7 is st-hide. */
 function feedItem(p, i) {
   const id = p * 100 + i;
   const price = p === 1 && i === 2 ? '0.01' : (p === 1 && i === 3 ? '1.00' : (p === 1 && i === 4 ? '10.00' : (p === 1 && i === 6 ? '11.00' : '100.00')));
@@ -109,17 +111,17 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   await page.waitForFunction(() => document.querySelectorAll('#grid > :not(.skel-tile)').length > 0, null, { timeout: 15000 });
   await page.waitForTimeout(1200);
   const n1 = await tiles();
-  // Every real product of the page: sold-out stays; the store's own hidden
-  // listings (near-Rs 0 placeholders, st-hide) are never drawn, any display.
-  (n1 === SIZE - 4) ? pass('first page drawn: ' + n1 + ' of ' + SIZE + ' (the 4 store-hidden listings left out)') : fail('first page tiles ' + n1);
+  // Everything the store lists on the page: sold-out stays, and in All items
+  // the store's own hidden listings (near-Rs 0 placeholders, st-hide) too.
+  (n1 === SIZE) ? pass('first page drawn: ' + n1 + ' of ' + SIZE + ' (Rs 0 and st-hide listings included)') : fail('first page tiles ' + n1);
   const before = calls.map((c) => c.p);
   before.includes(2) ? pass('page 2 read ahead before any scroll: ' + JSON.stringify(before)) : fail('no read-ahead: ' + JSON.stringify(before));
   const prices = await page.evaluate(() => document.getElementById('grid').textContent);
-  (!/₹0\.01/.test(prices) && !/₹1(?![0-9.])/.test(prices) && !/₹10(?![0-9])/.test(prices) && /₹11(?![0-9])/.test(prices))
-    ? pass('Rs 0.01, Rs 1 and Rs 10 placeholders are off the landing; the Rs 11 Vivaldis item stays') : fail('placeholders or the Rs 11 item wrong: ' + [/₹0\.01/.test(prices), /₹1(?![0-9.])/.test(prices), /₹10(?![0-9])/.test(prices), /₹11(?![0-9])/.test(prices)].join(','));
+  (/₹0\.01/.test(prices) && /₹1(?![0-9.])/.test(prices) && /₹10(?![0-9])/.test(prices) && /₹11(?![0-9])/.test(prices))
+    ? pass('Rs 0.01, Rs 1, Rs 10 and Rs 11 items are all on the landing') : fail('placeholders or the Rs 11 item wrong: ' + [/₹0\.01/.test(prices), /₹1(?![0-9.])/.test(prices), /₹10(?![0-9])/.test(prices), /₹11(?![0-9])/.test(prices)].join(','));
   (apiCalls.length === 1 && allAsks === 1) ? pass('the landing read the store\'s "all" feed (after one ask for an "all" collection)') : fail('API used: ' + apiCalls.length);
   const hidden = await page.evaluate(() => !!document.querySelector('a[href*="p107"]'));
-  !hidden ? pass('a product the store tags st-hide is never listed') : fail('st-hide product listed');
+  hidden ? pass('a product the store tags st-hide is listed in All items') : fail('st-hide product missing');
   const soldOut = await page.evaluate(() => {
     const tile = Array.prototype.find.call(document.querySelectorAll('#grid > *'), (el) => el.innerHTML.indexOf('/p105') !== -1);
     return tile ? tile.textContent : '';
@@ -145,7 +147,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
     if (done) break;
   }
   const nAll = await tiles();
-  nAll === SIZE * PAGES - 8 ? pass('every page loaded while scrolling: ' + nAll + ' tiles (8 store-hidden left out)') : fail('tiles after scrolling ' + nAll);
+  nAll === SIZE * PAGES ? pass('every page loaded while scrolling: ' + nAll + ' tiles') : fail('tiles after scrolling ' + nAll);
   waitedAtBottom === 0 ? pass('never waited at the bottom for a page') : fail('waited at the bottom ' + waitedAtBottom + ' times');
   const kept = await page.evaluate(() => !!document.querySelector('[data-mark="first"]'));
   kept ? pass('tiles already on screen were kept (appended, not redrawn)') : fail('grid was redrawn');
@@ -190,7 +192,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   await page.waitForFunction(() => document.querySelectorAll('#grid > :not(.skel-tile)').length > 0, null, { timeout: 15000 });
   await page.waitForTimeout(400);
   const fresh = await page.evaluate(() => ({ y: window.scrollY, n: document.querySelectorAll('#grid > :not(.skel-tile)').length }));
-  (fresh.y === 0 && fresh.n === SIZE - 4) ? pass('a fresh visit starts at the top, with the first page') : fail('fresh visit: ' + JSON.stringify(fresh));
+  (fresh.y === 0 && fresh.n === SIZE) ? pass('a fresh visit starts at the top, with the first page') : fail('fresh visit: ' + JSON.stringify(fresh));
 
   // Back part-way down a listing that has more: it carries on paging from there.
   await page.evaluate(() => { try { sessionStorage.clear(); } catch (e) {} });
@@ -216,7 +218,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
     await page.mouse.wheel(0, 500); await page.waitForTimeout(60);
     if (await page.evaluate(() => !document.getElementById('done').hidden)) break;
   }
-  (await tiles()) === SIZE * PAGES - 8 ? pass('and scrolling on reads the rest') : fail('after coming back, scrolling on: ' + (await tiles()));
+  (await tiles()) === SIZE * PAGES ? pass('and scrolling on reads the rest') : fail('after coming back, scrolling on: ' + (await tiles()));
 
   // A later page that fails keeps what is on screen.
   failPage = 3; calls.length = 0;
@@ -232,7 +234,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   const state = await page.evaluate(() => ({ tiles: document.querySelectorAll('#grid > :not(.skel-tile)').length,
     more: document.getElementById('more').textContent, moreHidden: document.getElementById('more').hidden,
     stateShown: !document.getElementById('state').hidden }));
-  (state.tiles === 2 * SIZE - 5 && !state.stateShown && /Try again/.test(state.more) && !state.moreHidden)
+  (state.tiles === 2 * SIZE && !state.stateShown && /Try again/.test(state.more) && !state.moreHidden)
     ? pass('page 3 failing keeps pages 1-2 on screen and offers to try again')
     : fail('after a failed page: ' + JSON.stringify(state));
   failPage = 0;

@@ -133,9 +133,9 @@ async function longest(page, run, settleMs) {
     }));
     judge(bag.max <= 300, 'adding to the bag on the long page: longest block ' + bag.max + ' ms',
       'adding to the bag freezes the long page for ' + bag.max + ' ms');
-    // The tile whose product is in the bag shows it (a "- 1 +" for one size, a filled + with the
-    // count for several); the others are untouched.
-    const marked = await page.evaluate(() => document.querySelectorAll('#grid .add.in, #grid .tile-step').length);
+    // The tile whose product is in the bag shows it ("- 1 +"; every other tile keeps its "- 0 +" box,
+    // the - off); the others are untouched.
+    const marked = await page.evaluate(() => document.querySelectorAll('#grid .add.in, #grid .tile-step:not(.zero)').length);
     judge(marked === 1, 'the tile added is marked as in the bag, the others are untouched', marked + ' tiles are marked after one add');
 
     // Another tab writes something of the shop's that is not the bag: nothing is redrawn.

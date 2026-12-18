@@ -263,16 +263,32 @@
 
   /* The store's own hidden listings (shared/store-live-menus.json, "exclude"): coupon and
    * free-gift placeholders, Rs 0 or Rs 1 add-ons priced at or under minPriceInr, listings the
-   * store keeps off its own site (st-hide), clinic and service items. Hidden in EVERY shop
-   * display, not only the Supertails one (owner, 15 Dec 2026: Rs 0 items surfaced under the
-   * Current display with the price sort) - a placeholder is not a product, whatever display
-   * is on. Inert for a partner store that has no exclude rules of its own. */
+   * store keeps off its own site (st-hide), clinic and service items. Hidden in the Simplified,
+   * Filters and Supertails displays. The Current display lists the store's whole catalogue,
+   * Rs 0 items included, as the app always has (owner, 17 Dec 2026: "website also should show
+   * items worth rs 0"). Inert for a partner store that has no exclude rules of its own. */
   var STORE_HIDE = (function () {
     var saved = global.RRT_STORE_LIVE && global.RRT_STORE_LIVE.stores && global.RRT_STORE_LIVE.stores[DESCRIPTOR.id];
     return saved && saved.exclude ? liveExcluder(saved.exclude) : null;
   })();
-  /** Whether the partner store itself never lists this product (any display). */
-  function storeHidden(p) { return !!(STORE_HIDE && STORE_HIDE.product(p)); }
+  /* The clinic and service part of the same rules (consultations, grooming sessions, clinic
+   * brands, gift cards): never on RRT's shelves, in every display, All items too (owner,
+   * 8 Dec 2026: a service cannot be delivered, and RRT has its own vet consultations). The
+   * free-gift words, the price floor and the hidden tags are not part of it: those are the
+   * Rs 0 items All items shows (owner, 17 Dec 2026). */
+  var STORE_SERVICES = (function () {
+    var saved = global.RRT_STORE_LIVE && global.RRT_STORE_LIVE.stores && global.RRT_STORE_LIVE.stores[DESCRIPTOR.id];
+    var r = saved && saved.exclude;
+    if (!r) return null;
+    var gift = function (w) { return !/^(freebie|free gift)$/.test(String(w).toLowerCase().trim()); };
+    return liveExcluder({ types: r.types, brands: r.brands, words: (r.words || []).filter(gift), phrases: (r.phrases || []).filter(gift) });
+  })();
+  /** Whether the display on now leaves the store's placeholders out (every display but Current). */
+  function hidesPlaceholders() { return !!STORE_HIDE && (!!LIVE || simpleOn() || filtersOn()); }
+  /** Whether the partner store itself never lists this product, and this display leaves it out. */
+  function storeHidden(p) {
+    return (!!STORE_SERVICES && !!STORE_SERVICES.product(p)) || (hidesPlaceholders() && !!STORE_HIDE.product(p));
+  }
 
   /* The same rule, said in the store's own search syntax, so a whole-store read
    * never has to page past the placeholders. In price order Supertails lists
@@ -284,7 +300,7 @@
   function storeHideQuery() {
     var saved = global.RRT_STORE_LIVE && global.RRT_STORE_LIVE.stores && global.RRT_STORE_LIVE.stores[DESCRIPTOR.id];
     var r = saved && saved.exclude;
-    if (!r) return '';
+    if (!r || !hidesPlaceholders()) return '';
     var parts = [];
     (r.hideTags || []).forEach(function (t) { if (/^[A-Za-z0-9_-]+$/.test(String(t))) parts.push('-tag:' + t); });
     var min = Number(r.minPriceInr) || 0;
@@ -1337,7 +1353,7 @@
     var visible = products.filter(function (p) {
       if (isServiceItem(p)) return false;
       // The store's own hidden listings (free-gift and coupon placeholders,
-      // near-Rs 0 add-ons) are out in every display, not only the live one.
+      // near-Rs 0 add-ons): out in every display but Current.
       if (storeHidden(p)) return false;
       if (opts.vegOnly && Rules.hideWhenVegOnly(p)) return false;
       if (opts.hideSoldOut && p.available === false) return false;
@@ -2059,7 +2075,7 @@
       ' }' +
       '}'); };
     var q = andQuery("vendor:'" + b.replace(/\\/g, '').replace(/'/g, "\\'") + "'", storeHideQuery());
-    var cacheKey = 'brand2|' + b + '|' + (opts.sort || 'featured') + '|' + (opts.after || '');
+    var cacheKey = 'brand3|' + b + '|' + (opts.sort || 'featured') + '|' + (q || '') + '|' + (opts.after || '');
     return gqlTiles(query, {
       q: q, after: opts.after || null, sortKey: sort.key, reverse: sort.reverse
     }, { cacheKey: cacheKey, fresh: opts.fresh }).then(function (data) {
@@ -2142,7 +2158,7 @@
       '  nodes { ' + F + ' }' +
       ' }' +
       '}'); };
-    var cacheKey = 'cat2|' + (opts.sort || 'featured') + (opts.inStock ? '|s' : '') + '|' + (opts.after || '');
+    var cacheKey = 'cat3|' + (opts.sort || 'featured') + '|' + (stockQ || '') + '|' + (opts.after || '');
     return gqlTiles(query, {
       after: opts.after || null, sortKey: sort.key, reverse: sort.reverse, query: stockQ
     }, { cacheKey: cacheKey, fresh: opts.fresh }).then(function (data) {
@@ -3341,14 +3357,14 @@
    * checkout, and the vendor's checkout is what charges. */
 
   /* A line the partner store itself would never sell on its own: a free-gift
-   * or coupon placeholder, a near-Rs 0 add-on (STORE_HIDE). Supertails
-   * CANCELS an order that carries one (owner, 15 Dec 2026: "supertails is
-   * cancelling all the orders that i place with free items"), so such a line
-   * never comes out of the bag again: not drawn, not counted, never sent to
-   * checkout - lines saved before this rule included. */
+   * or coupon placeholder, a near-Rs 0 add-on (STORE_HIDE). In the displays
+   * that leave these out, such a line never comes out of the bag again (not
+   * drawn, not counted, never sent to checkout): Supertails cancels an order
+   * that carries one (owner, 15 Dec 2026). The Current display lists them, so
+   * there the bag keeps what the shopper added (owner, 17 Dec 2026). */
   function lineHidden(l) {
-    return !!(STORE_HIDE && STORE_HIDE.product({ title: l.title, productType: '', brand: '', tags: [],
-      cheapestVariant: { pricePaise: l.pricePaise } }));
+    return hidesPlaceholders() && !!STORE_HIDE.product({ title: l.title, productType: '', brand: '', tags: [],
+      cheapestVariant: { pricePaise: l.pricePaise } });
   }
   function cartLines() {
     var raw = readJson(local, CART_KEY, []);
@@ -3487,8 +3503,9 @@
         }
         if (storeHidden(res)) {
           // The store itself never sells this on its own (a free-gift or
-          // coupon placeholder, st-hide): never sent to checkout - the
-          // seller cancels an order that carries one.
+          // coupon placeholder, st-hide) and this display leaves it out:
+          // never sent to checkout, as the seller cancels an order that
+          // carries one.
           if (l.available) changes.push({ type: 'gone', title: label });
           l.available = false;
           return;

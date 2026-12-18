@@ -51,6 +51,10 @@ and theme between these markers. Keep them exactly as they are:
   (`assets/rr-site.js`): when it is off every shop link is hidden
   (`html.rr-shop-off`) and shop pages send visitors home, as the app hides its
   shop tab. Link to the shop with `href="/shop..."` so the switch can hide it.
+- The shop pages are drawn as plates (owner, 18 Dec 2026): `assets/rr-shop-plates.css`, linked
+  last on every shop page, covers both themes (pure white ground and edged white plates in the white theme,
+  the night ground and lighter plates in the dark one), sand photo tiles with the photo blended
+  in an isolated tile, small-capital names, boxed bag lines. Change the shop's look there.
 - Never use long dashes (em or en) anywhere; use a plain hyphen.
 - Fonts are served from this site (`assets/fonts/`, `assets/rr-fonts*.css`,
   built by `scripts/fonts/build_fonts.py`); never link Google Fonts again.

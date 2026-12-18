@@ -44,6 +44,21 @@ for (const f of ['shop.html', 'product.html', 'cart.html', 'saved.html', 'track.
     'the design’s palette, Marcellus, its four-column shelves, and its photo and font files');
   ok(!new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(css + s), 'no long dashes');
 }
+// The shop as plates (owner, 18 Dec 2026): pure white ground (white theme) with edged white plates,
+// each photo multiplied into a sand tile that is its own blend group, the bag as boxed lines
+// with a cross in the corner, linked after the white theme on every shop page.
+{
+  const css = fs.readFileSync(path.join(WEB, 'assets', 'rr-shop-plates.css'), 'utf8');
+  const pages = ['shop.html', 'product.html', 'cart.html', 'saved.html', 'track.html'].map((f) => fs.readFileSync(path.join(WEB, f), 'utf8'));
+  ok(pages.every((s) => s.indexOf('/assets/rr-shop-plates.css') > s.indexOf('/assets/rr-light.css') && s.indexOf('/assets/rr-light.css') > 0),
+    'every shop page links the plates stylesheet after the white theme');
+  ok(/--pl-ground:var\(--dk-bg\)/.test(css) && /--pl-tile:var\(--dk-paper\)/.test(css) && /--pl-ink:var\(--dk-ink\)/.test(css) && /mix-blend-mode:multiply/.test(css)
+    && !/#e7e0d8/.test(css) && !/isolation:isolate/.test(css) && !new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(css),
+    'the site\u2019s own colours (every --pl-* token is a site --dk-* one, no sand), photos blended into an opaque tile with no per-tile layer, no long dashes');
+  const ui = fs.readFileSync(path.join(WEB, 'assets', 'shop-ui.js'), 'utf8');
+  ok(/class="bag-shot"/.test(ui) && /class="bag-line-total"/.test(ui) && /class="remove" data-remove="[^"]*" aria-label="Remove ' \+ esc\(l\.title\) \+ '">' \+ icon\('close'\)/.test(ui.replace(/\s+/g, ' ').replace(/' \+ l\.variantId \+ '/, '')) || /class="remove" data-remove="' \+ l\.variantId \+ '" aria-label="Remove ' \+ esc\(l\.title\) \+ '">' \+ icon\('close'\)/.test(ui),
+    'a bag line: the photo on its tile, the line total, and a cross that says what it removes');
+}
 function playwright() {
   for (const p of ['playwright', '/opt/npm-tools/node_modules/playwright']) { try { return require(p); } catch (e) { /* next */ } }
   return null;
@@ -139,6 +154,30 @@ const MEASURE = () => {
 
   {
     const { p, ctx } = await open(1280, 860, '/shop');
+    await p.evaluate(() => { try { localStorage.setItem('rr-look', 'light'); } catch (e) { /* private */ } }); await p.reload({ waitUntil: 'load' }); await sleep(1400);
+    const look = await p.evaluate(() => { const t0 = document.querySelector('#grid .product-picture .product-open'); if (t0 && !t0.querySelector('img')) t0.appendChild(document.createElement('img')); /* the mocked store has no photos */ const g = (s, k) => { const e = document.querySelector(s); return e ? getComputedStyle(e)[k] : ''; };
+      return { ground: getComputedStyle(document.body).backgroundColor, plate: g('#grid .product', 'backgroundColor'), tile: g('#grid .product-picture', 'backgroundColor'),
+        blend: g('#grid .product-picture img', 'mixBlendMode'), iso: g('#grid .product-picture', 'isolation'), title: g('#grid .product h3', 'textTransform'), font: g('#grid .product h3', 'fontFamily'),
+        layout: (() => { const c = document.querySelector('#grid .product'); const pr = c.querySelector('.product-meta .price'), nm = c.querySelector('.product-meta h3'), v = c.querySelector('.product-bottom .view-product'), st = c.querySelector('.product-bottom .tile-step');
+          if (!pr || !nm || !v || !st) return 'missing'; const a = pr.getBoundingClientRect(), b = nm.getBoundingClientRect(), cv = v.getBoundingClientRect(), cs = st.getBoundingClientRect();
+          return (a.left > b.left && Math.abs(a.top - b.top) < 40 ? 'price beside the name' : 'price not beside') + ', ' + (cv.right <= cs.left + 1 && Math.abs(cv.top - cs.top) < 2 ? 'view then stepper' : 'actions off') + ', ' + st.textContent.replace(/\s+/g, '') + ', ' + (st.querySelector('button').disabled ? 'minus off' : 'minus on'); })() }; });
+    ok(look.ground === 'rgb(255, 255, 255)' && look.plate === 'rgba(0, 0, 0, 0)' && look.tile === 'rgb(255, 255, 255)' && look.blend === 'multiply' && look.title === 'none' && /^Arial/.test(look.font)
+      && look.layout === 'price beside the name, view then stepper, \u22120, minus off',
+      'white theme: the site\u2019s white, its own font and case, no frame; the catalogue layout: price beside the name, View product then \u2212 0 + with \u2212 off (' + JSON.stringify(look) + ')');
+    if (process.env.SHOTS) { // stand-in packshots (the mocked store has no photos), then a picture of the shelves
+      const putShots = () => p.evaluate(() => { const svg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130"><rect x="22" y="10" width="56" height="110" rx="6" fill="#c8102e"/><rect x="30" y="40" width="40" height="30" fill="#fff"/></svg>');
+        document.querySelectorAll('#grid .product-picture .product-open').forEach((a) => { let i = a.querySelector('img'); if (!i) { a.textContent = ''; i = document.createElement('img'); a.appendChild(i); } i.src = svg; }); });
+      await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white.png') });
+      await p.setViewportSize({ width: 390, height: 844 }); await sleep(500); await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-phone.png') }); await p.setViewportSize({ width: 1280, height: 860 });
+    }
+    await p.evaluate(() => { try { localStorage.removeItem('rr-look'); } catch (e) { /* private */ } }); await p.reload({ waitUntil: 'load' }); await sleep(1400);
+    const dk = await p.evaluate(() => ({ ground: getComputedStyle(document.body).backgroundColor, plate: getComputedStyle(document.querySelector('#grid .product')).backgroundColor }));
+    if (process.env.SHOTS) { await sleep(400); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-dark.png') }); }
+    ok(dk.ground === 'rgb(5, 10, 14)' && dk.plate === 'rgba(0, 0, 0, 0)', 'dark theme: the site\u2019s night ground, no frame round a product (' + JSON.stringify(dk) + ')');
+    await ctx.close();
+  }
+  {
+    const { p, ctx } = await open(1280, 860, '/shop');
     const card = await p.$('#grid .product:nth-child(1) h3 a');
     await card.click(); await sleep(60);
     const at = await p.evaluate(() => ({ open: !!document.querySelector('dialog.product-dialog[open]'), title: document.getElementById('qaTitle').textContent, btn: document.querySelector('.qa-add').textContent }));
@@ -152,6 +191,16 @@ const MEASURE = () => {
     const st = await p.evaluate(() => ({ n: document.getElementById('bagCount').textContent, toast: document.getElementById('toast').textContent, dlg: !!document.querySelector('dialog[open]'),
       card: (document.querySelector('#grid .product:nth-child(2) .tile-step span') || {}).textContent }));
     ok(st.n === '3' && (/added to your bag/.test(st.toast) || st.card === '3') && !st.dlg, '+ on a one-size product puts it straight in the bag, and the card says how many (count ' + st.n + ', card ' + st.card + ', "' + st.toast + '")');
+    // A product with sizes (owner, 18 Dec 2026): + puts the card's size straight in the bag,
+    // nothing opens; the card turns into "- n +", and - takes it out again.
+    await p.click('#grid .product:nth-child(1) [data-add]'); await sleep(2600);
+    const multi = await p.evaluate(() => ({ n: document.getElementById('bagCount').textContent, dlg: !!document.querySelector('dialog[open]'), path: location.pathname,
+      card: (document.querySelector('#grid .product:nth-child(1) .tile-step span') || {}).textContent, toast: document.getElementById('toast').textContent }));
+    ok(multi.n === '4' && !multi.dlg && multi.path === '/shop' && multi.card === '1' && /\(1kg\) added to your bag/.test(multi.toast),
+      '+ on a product with sizes adds the card\u2019s size at once, opens nothing, and names the size (' + JSON.stringify(multi) + ')');
+    await p.click('#grid .product:nth-child(1) .tile-step [data-step="-1"]'); await sleep(500);
+    const gone = await p.evaluate(() => ({ n: document.getElementById('bagCount').textContent, add: !!document.querySelector('#grid .product:nth-child(1) [data-add]') }));
+    ok(gone.n === '3' && gone.add, '- on the card takes it out again, and the + comes back (' + JSON.stringify(gone) + ')');
     await p.click('#bag-button'); await sleep(400);
     const bag = await p.evaluate(() => ({ lines: document.querySelectorAll('#bag-items .bag-item').length, total: document.getElementById('subtotal').textContent, go: document.getElementById('checkout-go').getAttribute('href') }));
     await p.click('#bag-items .bag-item:first-child [data-change="1"]'); await sleep(300);

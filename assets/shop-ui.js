@@ -270,13 +270,18 @@
       '<div class="product-picture"><a class="product-open" href="' + href + '" data-look="' + p.id + '" aria-label="View ' + esc(p.title) + '">' + img + '</a>' +
       '<button type="button" class="save" data-heart="' + p.id + '" aria-pressed="' + (savedNow(p.id) ? 'true' : 'false') + '" ' +
       'aria-label="Save ' + esc(p.title) + '">' + icon('heart') + '</button></div>' +
+      /* The catalogue layout (owner, 18 Dec 2026, a reference page: "only the product layout
+       * to be taken from here", the site's own fonts and colours kept): the brand and the name
+       * on the left with the price beside them, then View product and the - n + stepper. */
+      '<div class="product-meta"><div class="pm-txt">' +
       (p.brand ? '<p class="product-brand">' + esc(p.brand) + '</p>' : '') +
       '<h3><a class="product-open" href="' + href + '" data-look="' + p.id + '">' + esc(p.title) + '</a></h3>' +
       (line.length ? '<p class="variant">' + esc(line.join(' · ')) + '</p>' : '') +
-      '<div class="product-bottom"><p class="price">' + (p.priceVaries && p.available ? '<span class="from">From </span>' : '') +
-      money(cheapest.pricePaise) + was + '</p>' +
-      (opts.noAdd ? '' : '<span class="p-act" data-act="' + p.id + '" data-sig="' + bagSig(p) + '">' + actionHtml(p) + '</span>') +
-      '</div></article>';
+      '</div><p class="price">' + (p.priceVaries && p.available ? '<span class="from">From </span>' : '') +
+      money(cheapest.pricePaise) + was + '</p></div>' +
+      (opts.noAdd ? '' : '<div class="product-bottom"><a class="view-product product-open" href="' + href + '" data-look="' + p.id + '">View product</a>' +
+        '<span class="p-act" data-act="' + p.id + '" data-sig="' + bagSig(p) + '">' + actionHtml(p) + '</span></div>') +
+      '</article>';
   }
 
   /** The buy row: ADD, a stepper once the one variant is in the bag, or
@@ -313,24 +318,30 @@
   function actionHtml(p) {
     var lines = bagNow().by[p.id] || [];
     var n = lines.reduce(function (a, l) { return a + l.qty; }, 0);
+    // Nothing in the bag yet: the same - 0 + box, - off, the + is the add button.
+    var zero = function (plus) {
+      return '<div class="step tile-step zero" role="group" aria-label="' + esc(p.title) + ', none in your bag">' +
+        '<button type="button" disabled aria-label="One less">\u2212</button><span>0</span>' + plus + '</div>';
+    };
     if (adding[p.id]) {
-      return '<button type="button" class="add' + (n ? ' in' : '') + '" data-add="' + p.id + '" aria-busy="true" aria-label="Adding ' + esc(p.title) + '">' +
-        (n ? '<b class="in-n">' + n + '</b>' : '') + icon('plus') + '</button>';
+      if (n) return '<button type="button" class="add in" data-add="' + p.id + '" aria-busy="true" aria-label="Adding ' + esc(p.title) + '"><b class="in-n">' + n + '</b>' + icon('plus') + '</button>';
+      return zero('<button type="button" class="add" data-add="' + p.id + '" aria-busy="true" aria-label="Adding ' + esc(p.title) + '">' + icon('plus') + '</button>');
     }
-    if (!p.available) return '<button type="button" class="add" data-add="' + p.id + '" disabled aria-label="' + esc(p.title) + ' is sold out">' + icon('plus') + '</button>';
-    // In the bag (one size): the + becomes a filled "- n +" right on the card, so it is plain
-    // that it went in and how many, and the count changes in place (owner, 8 Dec 2026:
-    // "when something gets added to cart ... nothing changes").
-    if (n && lines.length === 1) {
-      return '<div class="step tile-step" data-vid="' + lines[0].variantId + '" role="group" aria-label="' + esc(p.title) + ' in your bag">' +
+    if (!p.available) return zero('<button type="button" class="add" data-add="' + p.id + '" disabled aria-label="' + esc(p.title) + ' is sold out">' + icon('plus') + '</button>');
+    // In the bag: the + becomes a filled "- n +" right on the card, so it is plain that it
+    // went in and how many, and the count changes in place (owner, 8 Dec 2026: "when
+    // something gets added to cart ... nothing changes"). In more than one size, n is all of
+    // them and the buttons change the size added last; - down to 0 takes it out (owner,
+    // 18 Dec 2026: add with +, remove with -, never a page in between).
+    if (n) {
+      var last = lines[lines.length - 1];
+      return '<div class="step tile-step" data-vid="' + last.variantId + '" role="group" aria-label="' + esc(p.title) + ' in your bag">' +
         '<button type="button" data-step="-1" aria-label="One less">\u2212</button>' +
         '<span aria-live="polite">' + n + '</span>' +
         '<button type="button" data-step="1" aria-label="One more">+</button></div>';
     }
-    // In the bag in more than one size: how many, and + still offers another size.
-    return '<button type="button" class="add' + (n ? ' in' : '') + '" data-add="' + p.id + '" aria-label="' +
-      (n ? n + ' in your bag. Add one more ' : 'Add ') + esc(p.title) + (n ? '' : ' to bag') + '">' +
-      (n ? '<b class="in-n">' + n + '</b>' : '') + icon('plus') + '</button>';
+    // Not in the bag yet: the + of the - 0 + box puts it in.
+    return zero('<button type="button" class="add" data-add="' + p.id + '" aria-label="Add ' + esc(p.title) + ' to bag">' + icon('plus') + '</button>');
   }
 
   function repaintActions(root) {
@@ -349,6 +360,13 @@
    *  the live default variant - or, when there is a size or flavour to
    *  choose, opens the quick-add picker right over the grid. */
   function bindTiles(container, onChange) {
+    // A finger on a + of a product with sizes: ask the store for it already, so by the time
+    // the tap lands the size is often known and it goes straight in.
+    container.addEventListener('pointerdown', function (e) {
+      var a = e.target.closest ? e.target.closest('[data-add]') : null;
+      var tp = a ? registry[parseInt(a.getAttribute('data-add'), 10)] : null;
+      if (tp && !tp.oneVariant && tp.handle) S.product(tp.handle).catch(function () { /* the click asks again */ });
+    }, { passive: true });
     container.addEventListener('click', function (e) {
       // The photo or the name: "A closer look" over the page. Ctrl, Cmd, Shift or the
       // middle button keep the link's own behaviour (the product page in a new tab).
@@ -436,19 +454,15 @@
           if (!live.available) { toast('Out of stock'); return; }
           var why = vegBlock(live);
           if (why) { toast(why); return; }
-          // A size or flavour to choose: pick it right here, on top of the
-          // grid, instead of leaving the page. The product page stays one
-          // tap away inside the picker.
-          if (live.hasChoices) {
-            var opener = container.querySelector('[data-add="' + tp.id + '"]') || add;
-            if (!openQuickAdd(live, opener, onChange)) {
-              global.location.href = '/shop/p/' + encodeURIComponent(live.handle);
-            }
-            return;
-          }
-          // One size only: straight into the bag, nothing to choose.
-          S.add(live, live.defaultVariant, 1);
-          toast(live.title + ' added to your bag', viewBag());
+          // Sizes to choose from: + still puts it straight in the bag, in the size the card's
+          // price is for ("From Rs X", the cheapest one for sale), and says which size went in.
+          // Nothing opens (owner, 18 Dec 2026: "Don't make people unnecessarily open the page
+          // just to add items to their cart"). Other sizes: the photo or the name.
+          var pick = live.hasChoices ? (live.cheapestVariant && live.cheapestVariant.available ? live.cheapestVariant : live.defaultVariant) : live.defaultVariant;
+          if (!pick || !pick.available) { toast('Out of stock'); return; }
+          S.add(live, pick, 1);
+          var size = live.hasChoices && pick.title && pick.title.trim().toLowerCase() !== 'default title' ? ' (' + pick.title + ')' : '';
+          toast(live.title + size + ' added to your bag', viewBag());
           if (onChange) onChange('cart', live, true);
         }).catch(function (err) {
           done();
@@ -1119,18 +1133,23 @@
       showDialog(bagDlg);
     });
   }
+  /* One line of the bag, boxed (owner, 18 Dec 2026): the photo on its sand tile on the
+   * left; the name, the size and the out-of-stock note; along the bottom "Qty - n +" and
+   * the line's total; a cross in the top corner takes it out. */
   function bagItemHtml(l) {
     var v = l.variantTitle && l.variantTitle.trim().toLowerCase() !== 'default title' ? l.variantTitle : '';
     var cap = S.qtyCap(l);
     return '<article class="bag-item" data-vid="' + l.variantId + '">' +
-      (l.imageUrl ? '<img src="' + esc(S.sizedImage(l.imageUrl, 160)) + '" alt="' + esc(l.title) + '">' : '<span class="no-shot" aria-hidden="true"></span>') +
-      '<div><h3>' + esc(l.title) + '</h3><p>' + (v ? esc(v) + ' \u00b7 ' : '') + esc(S.money(l.pricePaise)) + '</p>' +
+      '<span class="bag-shot">' + (l.imageUrl ? '<img src="' + esc(S.sizedImage(l.imageUrl, 320)) + '" alt="' + esc(l.title) + '">' : '<span class="no-shot" aria-hidden="true"></span>') + '</span>' +
+      '<div class="bag-info"><h3>' + esc(l.title) + '</h3>' +
+      '<p class="bag-var">' + (v ? esc(v) + ' \u00b7 ' : '') + esc(S.money(l.pricePaise)) + (l.qty > 1 ? ' each' : '') + '</p>' +
       (l.available ? '' : '<p class="oos">Out of stock with the seller, not sent to checkout</p>') +
-      '<div class="bag-row"><div class="quantity">' +
+      '<div class="bag-row"><div class="bag-qty"><span aria-hidden="true">Qty:</span><div class="quantity">' +
       '<button type="button" data-qty="' + l.variantId + '" data-change="-1" aria-label="Decrease ' + esc(l.title) + ' quantity">\u2212</button>' +
       '<span>' + l.qty + '</span>' +
-      '<button type="button" data-qty="' + l.variantId + '" data-change="1" aria-label="Increase ' + esc(l.title) + ' quantity"' + (l.qty >= cap ? ' disabled' : '') + '>+</button></div>' +
-      '<button type="button" class="remove" data-remove="' + l.variantId + '" aria-label="Remove ' + esc(l.title) + '">Remove</button></div></div></article>';
+      '<button type="button" data-qty="' + l.variantId + '" data-change="1" aria-label="Increase ' + esc(l.title) + ' quantity"' + (l.qty >= cap ? ' disabled' : '') + '>+</button></div></div>' +
+      '<b class="bag-line-total">' + (l.available ? esc(S.money(l.pricePaise * l.qty)) : '-') + '</b></div></div>' +
+      '<button type="button" class="remove" data-remove="' + l.variantId + '" aria-label="Remove ' + esc(l.title) + '">' + icon('close') + '</button></article>';
   }
   /* Only the line that changed is redrawn: a tap on + rewrites that one
    * row, the others - and their pictures - stay exactly as they are. With

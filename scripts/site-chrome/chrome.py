@@ -289,7 +289,9 @@ LOOK_SWITCH = ('<button class="look-switch" type="button" data-look-switch aria-
                '<svg class="lk-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>')
 DARK_FONT = '/assets/fonts/home-marcellus.f4adbf35.woff2'
 DARK_LOOK = ('<link rel="preload" href="' + DARK_FONT + '" as="font" type="font/woff2" crossorigin>'
-             '<link rel="stylesheet" href="/assets/rr-shop-dark.css"><meta name="theme-color" content="#050a0e">' + LOOK_EARLY + LOOK_FILES)
+             '<link rel="stylesheet" href="/assets/rr-shop-dark.css"><meta name="theme-color" content="#050a0e">' + LOOK_EARLY + LOOK_FILES +
+             # The shop as plates (owner, 18 Dec 2026), after the white theme so it covers both.
+             '<link rel="stylesheet" href="/assets/rr-shop-plates.css">')
 DARK_ICONS = ('<svg class="rr-icons" style="display:none" aria-hidden="true"><defs>'
               '<symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>'
               '<symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></symbol>'

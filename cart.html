@@ -21,7 +21,7 @@
 <title>Your bag · The RRT Shop</title>
 <meta name="robots" content="noindex">
 <script src="/assets/rrt-store-config.js"></script><!-- rr:head --><style>/* rr: sizes before any stylesheet */.rr-mark{width:32px;height:32px;flex:none}:where(.rr-chrome svg){max-width:48px;max-height:48px}.rr-chrome .rr-scrim,.rr-chrome .rr-mob[hidden]{display:none}@media (min-width:900px){.rr-chrome .rr-tabs{display:none}}</style><link rel="preload" href="/assets/fonts/marcellus-latin-400.8a539799.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/manrope-latin-500.19874318.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/archivo-latin-800.c26cda24.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-fonts.css"><link rel="stylesheet" href="/assets/rr-signal.css"><link rel="stylesheet" href="/assets/rr-site.css"><script src="/assets/rr-voice.js"></script><script>/* rr: shop switch as last read */try{if(localStorage.getItem('rrt_store_open')==='false')document.documentElement.classList.add('rr-shop-off')}catch(e){}</script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/app/*"}}]},"eagerness":"moderate"}]}</script><!-- /rr:head -->
-<link rel="stylesheet" href="/assets/shop.css"><!-- rr:dark --><link rel="preload" href="/assets/fonts/home-marcellus.f4adbf35.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-shop-dark.css"><meta name="theme-color" content="#050a0e"><script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')document.documentElement.setAttribute('data-look','light')}catch(e){}</script><link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script><!-- /rr:dark --><style>
+<link rel="stylesheet" href="/assets/shop.css"><!-- rr:dark --><link rel="preload" href="/assets/fonts/home-marcellus.f4adbf35.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-shop-dark.css"><meta name="theme-color" content="#050a0e"><script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')document.documentElement.setAttribute('data-look','light')}catch(e){}</script><link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script><link rel="stylesheet" href="/assets/rr-shop-plates.css"><!-- /rr:dark --><style>
 /* Bag (tokens from assets/shop.css): lines as square paper rows with
    hairlines, inputs as square 56px fields, totals in Archivo, the checkout
    button as the one red. While the delivery form is open, Save is the next
@@ -346,9 +346,9 @@
   /* --------------------------------------------------------- the lines */
 
   function lineHtml(l) {
-      var img = l.imageUrl
-        ? '<img src="' + esc(S.sizedImage(l.imageUrl, 200)) + '" alt="">'
-        : '<div class="no-shot" style="width:84px;height:84px"></div>';
+      var img = '<span class="line-shot">' + (l.imageUrl
+        ? '<img src="' + esc(S.sizedImage(l.imageUrl, 360)) + '" alt="">'
+        : '<span class="no-shot" style="display:block;width:100%;height:100%"></span>') + '</span>';
       var moved = l.previousPricePaise != null && l.previousPricePaise !== l.pricePaise
         ? '<div class="moved">Price changed: was ' + esc(S.money(l.previousPricePaise)) +
           ', now ' + esc(S.money(l.pricePaise)) + '</div>' : '';
@@ -369,7 +369,7 @@
         '</div>' +
         '<div class="right">' +
         '<div class="total">' + (l.available ? esc(S.money(l.pricePaise * l.qty)) : '-') + '</div>' +
-        '<button class="rm" type="button" data-rm>Remove</button>' +
+        '<button class="rm" type="button" data-rm aria-label="Remove ' + esc(l.title) + '"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
         '</div></div>';
   }
   /* Only what changed is redrawn: a tap on + rewrites that one row, a removal takes that

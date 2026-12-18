@@ -479,7 +479,10 @@ body.rr-dark .hero .hero-image img { width: 100%; height: auto; aspect-ratio: 12
    the dialogs' backdrops are solid, not blurred (a blur re-reads everything that passes
    behind it on every frame). */
 body.rr-dark { --dk-paper: #ffffff; --plate: #ffffff; }
-body.rr-dark :is(.product-picture, .detail-photo, .product-dialog .qa-shot, .bag-item, .product-image, .sugg, .pdp, .thumbs, .line) img { mix-blend-mode: normal !important; }
+/* (18 Dec 2026) The shop as plates (assets/rr-shop-plates.css) multiplies each photo into its
+   opaque sand tile again (checked against a 1200-product list by test-no-freeze.js). The
+   search suggestions stay unblended. */
+body.rr-dark :is(.product-image, .sugg) img { mix-blend-mode: normal !important; }
 body.rr-dark .header { backdrop-filter: none; -webkit-backdrop-filter: none; background: #050a0e; }
 :where(body.rr-dark) dialog::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; background: #000000b8; }
 /* The empty bag: the design's rule for the big bag icon (35 px, 24 px below it) also caught

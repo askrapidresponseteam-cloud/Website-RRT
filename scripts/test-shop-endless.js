@@ -101,8 +101,10 @@ function feedItem(p, i) {
     const shown = await page.evaluate(() => document.querySelectorAll('#grid > :not(.skel-tile)').length);
     shown >= 12 ? pass('in stock + price low: ' + shown + ' products on screen in ' + ms + ' ms') : fail('in stock + price low shows ' + shown);
     const priced = asks.filter((a) => a.sortKey === 'PRICE');
-    priced.length && priced.every((a) => a.query === 'available_for_sale:true AND -tag:st-hide AND -tag:findify-remove AND variants.price:>10')
-      ? pass('the store was asked for in-stock items, sorted by price (' + priced.length + ' reads)')
+    // All items lists Rs 0 items too (owner, 17 Dec 2026): only the stock rule goes to the
+    // store. Quick pick, With filters and Supertails menu add the store's own hide rules.
+    priced.length && priced.every((a) => a.query === 'available_for_sale:true')
+      ? pass('the store was asked for in-stock items, sorted by price, Rs 0 items included (' + priced.length + ' reads)')
       : fail('price reads: ' + JSON.stringify(priced.slice(0, 3)));
     priced.length <= 3 ? pass('no walk through sold-out pages (' + priced.length + ' pages read)') : fail('read ' + priced.length + ' pages');
     const soldShown = await page.evaluate(() => /Sold out/.test(document.getElementById('grid').textContent));
