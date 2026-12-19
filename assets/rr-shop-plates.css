@@ -47,49 +47,132 @@
 :root:root body.rr-dark .shelf-tools{border-bottom:0}
 :root:root body.rr-dark .footer{border:0;background:transparent;margin-top:12px}
 
-/* ---- The shelves: the catalogue layout (owner, 18 Dec 2026: "font and color to be as in
-   current rapid response site. only the product layout to be taken from here") ----
-   No frame round a product: the photo on its own tile, the brand and the name on the left with
-   the price beside them, then a row with View product and the - n + box (- off at 0). */
-:root:root body.rr-dark :is(.grid,.product-grid){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 17px;border:0;margin-top:22px}
-@media (max-width:850px){:root:root body.rr-dark :is(.grid,.product-grid){grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:600px){:root:root body.rr-dark :is(.grid,.product-grid){grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 10px}}
-:root:root body.rr-dark :is(.grid,.product-grid) .product{contain-intrinsic-size:auto 420px;background:transparent;padding:0;border:0;display:flex;flex-direction:column;min-width:0}
-:root:root body.rr-dark .product-picture{background:var(--pl-tile);aspect-ratio:1.23;margin:0;border:0;position:relative;overflow:hidden}
-:root:root body.rr-dark .product-picture>.product-open{display:block;width:100%;height:100%;background:transparent;padding:0;aspect-ratio:auto}
-:root:root body.rr-dark .product-picture img{width:100%;height:100%;object-fit:contain;padding:7%;box-sizing:border-box;mix-blend-mode:multiply;background:transparent;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
-:root:root body.rr-dark .product-picture:hover img{transform:scale(1.045)}
-:root:root body.rr-dark .product-picture .no-shot{display:block;width:100%;height:100%;background:transparent}
-:root:root body.rr-dark .save{background:transparent;color:#111111;width:40px;height:40px;right:4px;top:4px;border-radius:0}
-:root:root body.rr-dark .save svg{width:18px;stroke-width:1.3}
-:root:root body.rr-dark .save[aria-pressed=true] svg{fill:#111111;stroke:#111111}
-:root:root body.rr-dark .product-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;margin-top:14px}
-:root:root body.rr-dark .pm-txt{min-width:0;flex:1}
-:root:root body.rr-dark .product-brand{font:400 10px/1.3 var(--pl-font);letter-spacing:.08em;text-transform:uppercase;color:var(--pl-muted);margin:0 0 5px}
-:root:root body.rr-dark .product h3{font:400 15px/1.4 var(--pl-font);color:var(--pl-ink);margin:0;min-height:0;overflow-wrap:anywhere}
-:root:root body.rr-dark .product h3 a{color:inherit}
-:root:root body.rr-dark .product .variant{font:400 12px/1.4 var(--pl-font);color:var(--pl-muted);margin:5px 0 0}
-:root:root body.rr-dark .product .price{font:400 14px/1.3 var(--pl-font);color:var(--pl-ink);margin:0;padding-top:15px;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
-:root:root body.rr-dark .product .price .from{font-size:11px;color:var(--pl-muted)}
-:root:root body.rr-dark .product .price del{font-size:11px;color:var(--pl-muted)}
-:root:root body.rr-dark .product-bottom{margin-top:auto;padding-top:13px;display:flex;align-items:stretch;justify-content:flex-start;gap:7px;flex-wrap:nowrap}
-:root:root body.rr-dark .view-product{flex:1;min-width:0;min-height:41px;display:flex;align-items:center;justify-content:center;padding:0 9px;border:1px solid var(--pl-ink);color:var(--pl-ink);font:400 11px/1.2 var(--pl-font);text-align:center;text-decoration:none;background:transparent}
-:root:root body.rr-dark .view-product:hover{background:var(--pl-ink);color:var(--pl-ground)}
-:root:root body.rr-dark .p-act{display:flex;flex:none}
-:root:root body.rr-dark .product .tile-step{height:41px;min-width:97px;display:inline-flex;align-items:center;justify-content:space-between;border:0;background:var(--pl-ink);color:var(--pl-ground);border-radius:0}
-:root:root body.rr-dark .product .tile-step button{width:34px;height:41px;color:inherit;background:transparent;border:0;font:400 19px/1 var(--pl-font);display:grid;place-items:center;padding:0}
-:root:root body.rr-dark .product .tile-step button:disabled{opacity:.35;cursor:default}
-:root:root body.rr-dark .product .tile-step button svg{width:16px;height:16px;stroke:currentColor}
-:root:root body.rr-dark .product .tile-step span{min-width:14px;text-align:center;font:400 12px/1 var(--pl-font)}
-:root:root body.rr-dark .product .add.in{height:41px;min-width:97px;padding:0 10px;background:var(--pl-ink);color:var(--pl-ground);border:0;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-@media (max-width:600px){
-  :root:root body.rr-dark .product-meta{margin-top:10px;gap:4px}
-  :root:root body.rr-dark .product h3{font-size:13px}
-  :root:root body.rr-dark .product .price{font-size:12px}
-  :root:root body.rr-dark .product-bottom{gap:4px;margin-top:0;padding-top:10px}
-  :root:root body.rr-dark .view-product{font-size:10px;padding:0 4px;min-height:38px}
-  :root:root body.rr-dark .product .tile-step{min-width:77px;height:38px}
-  :root:root body.rr-dark .product .tile-step button{width:26px;height:38px;font-size:17px}
+/* ---- The shelves: the owner's reference page, ditto (19 Dec 2026: "ditto theme for rrt shop -
+   the shelves. 100% ditto. buttons, layout everything") ----
+   A plain white page; the shop's own bar and the filter row in condensed bold capitals; a big
+   condensed title with its count raised beside it and one line of copy under it; then the
+   products edge to edge in a grid of hairline cells: name, brand and notes, the photo, and one
+   full-width outlined ADD TO BAG button with the price at its right. Hover a cell: a black edge
+   and a black button. Condensed type is Archivo (OFL) cut at 75% width, bold, matched to the
+   reference's widths; the reading type is Helvetica Neue where the device has it. */
+@font-face{font-family:"RR Condensed";font-style:normal;font-weight:700;font-display:swap;
+  src:url(/assets/fonts/archivo-cond-latin-700.a761b22c.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"RR Condensed";font-style:normal;font-weight:700;font-display:swap;
+  src:url(/assets/fonts/archivo-cond-latin-ext-700.9c80339d.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root:root body.rr-dark{--ac-ink:var(--dk-ink);--ac-ground:var(--dk-bg);--ac-line:rgba(255,255,255,.2);--ac-soft:#262b31;--ac-muted:#9a9a9a;
+  --ac-cond:"RR Condensed","Arial Narrow",Arial,sans-serif;--ac-body:"Helvetica Neue",Helvetica,Arial,sans-serif}
+:root:root[data-look=light] body.rr-dark{--ac-ink:#000000;--ac-ground:#ffffff;--ac-line:#c3c3c3;--ac-soft:#e3e2e2;--ac-muted:#aeaaaa}
+@media (max-width:749px){:root:root[data-look=light] body.rr-dark{--ac-line:#e3e2e2}}
+
+/* the shop's own bar: links in condensed capitals, BAG [n] */
+:root:root body.rr-dark .header{background:var(--ac-ground);border-bottom:0;min-height:72px}
+:root:root body.rr-dark .header :is(.shop-name,.saved-label,#bag-button>span:first-child){font:700 15px/15px var(--ac-cond);text-transform:uppercase;letter-spacing:0;color:var(--ac-ink)}
+:root:root body.rr-dark .header .saved-button svg{display:none}
+:root:root body.rr-dark .header #bag-button{border:0;background:transparent;padding:0;gap:6px;font:700 15px/15px var(--ac-cond);color:var(--ac-ink)}
+:root:root body.rr-dark .header #bag-button .bag-count{border:0;background:transparent;min-width:0;width:auto;height:auto;padding:0;font:700 15px/15px var(--ac-cond);color:var(--ac-ink);border-radius:0}
+:root:root body.rr-dark .header #bag-button .bag-count::before{content:"["}
+:root:root body.rr-dark .header #bag-button .bag-count::after{content:"]"}
+:root:root body.rr-dark .header .header-actions>*{border:0;padding-inline:14px}
+@media (max-width:749px){:root:root body.rr-dark .header{min-height:53px}}
+
+/* the shop page runs edge to edge, like the reference; the rest keeps the reference's margins */
+:root:root body.rr-dark[data-page=shop] .shell{max-width:none;margin:0;padding:0;border:0;background:var(--ac-ground)}
+:root:root body.rr-dark[data-page=shop] .shell>:not(.catalog){margin-inline:28px}
+:root:root body.rr-dark[data-page=shop] .crumb,:root:root body.rr-dark[data-page=shop] .shop-note{font:400 12px/1.4 var(--ac-body);color:var(--ac-ink)}
+:root:root body.rr-dark[data-page=shop] .catalog{padding:0;margin:0;font-family:var(--ac-body);color:var(--ac-ink)}
+/* the title: condensed capitals, RRT then the shelf, its count raised at its corner */
+:root:root body.rr-dark[data-page=shop] .catalog-top{padding:70px 28px 0;margin:0;display:flex;align-items:flex-start;justify-content:space-between;gap:28px}
+:root:root body.rr-dark[data-page=shop] .catalog-title{display:block;position:relative}
+:root:root body.rr-dark[data-page=shop] .catalog-title h1{font:700 48px/48px var(--ac-cond) !important;text-transform:uppercase;letter-spacing:0;color:var(--ac-ink);margin:0;display:inline}
+:root:root body.rr-dark[data-page=shop] .catalog-title h1::before{content:"RRT";display:inline-block;margin-right:40px}
+:root:root body.rr-dark[data-page=shop] #count{display:inline-block;vertical-align:top;margin:0 0 0 8px;font:700 13px/13px var(--ac-cond);letter-spacing:.195px;text-transform:uppercase;color:var(--ac-ink)}
+:root:root body.rr-dark[data-page=shop] #count:not(:empty)::before{content:"["}
+:root:root body.rr-dark[data-page=shop] #count:not(:empty)::after{content:"]"}
+:root:root body.rr-dark[data-page=shop] #pageCopy.sr{position:static;width:auto;height:auto;clip:auto;clip-path:none;overflow:visible;white-space:normal;margin:18px 28px 0 calc(28px + 152px);max-width:349px;font:400 14px/20px var(--ac-body);color:var(--ac-ink);padding:0 0 118px}
+/* the search: one outlined field at the right */
+:root:root body.rr-dark[data-page=shop] .catalog-top .hsearch{border:1px solid var(--ac-line);border-radius:3px;background:transparent;min-height:29px;width:min(320px,40%);padding:0 10px}
+:root:root body.rr-dark[data-page=shop] .catalog-top .hsearch input{font:400 13px/1.2 var(--ac-body);color:var(--ac-ink)}
+@media (max-width:749px){
+  :root:root body.rr-dark[data-page=shop] .shell>:not(.catalog){margin-inline:16px}
+  :root:root body.rr-dark[data-page=shop] .catalog-top{padding:60px 16px 0;flex-direction:column;gap:16px}
+  :root:root body.rr-dark[data-page=shop] .catalog-title h1{font-size:36px !important;line-height:36px !important}
+  :root:root body.rr-dark[data-page=shop] .catalog-title h1::before{display:block;margin:0 0 3px}
+  :root:root body.rr-dark[data-page=shop] #pageCopy.sr{display:none}
+  :root:root body.rr-dark[data-page=shop] .catalog-top .hsearch{width:100%}
+  :root:root body.rr-dark[data-page=shop] .catalog-top{padding-bottom:50px}
+}
+/* the filter row: a hairline over it, outlined condensed buttons, the open shelf in black */
+:root:root body.rr-dark[data-page=shop] .shelf-tools{position:sticky;top:0;z-index:30;background:var(--ac-ground);border-top:1px solid var(--ac-line);border-bottom:0;margin:0;padding:11px 20px 12px;gap:6px;display:flex;align-items:center;justify-content:space-between}
+:root:root body.rr-dark[data-page=shop] .shelf-tools .tabs{display:flex;gap:6px;border:0;margin:0;padding:0;overflow-x:auto;scrollbar-width:none}
+:root:root body.rr-dark[data-page=shop] :is(.shelf-tools .tabs a,.tabs.aisles a,.tabs.aisles button,.brand-bar a,.brand-bar button,.filters-btn,.stock-btn,.sort,.active-filters button){
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:29px;padding:9px 11px 5px 10px;border:1px solid var(--ac-line);border-radius:3px;background:transparent;color:var(--ac-ink);
+  font:700 13px/13px var(--ac-cond);letter-spacing:.26px;text-transform:uppercase;text-decoration:none;box-shadow:none;transition:all .3s ease}
+:root:root body.rr-dark[data-page=shop] :is(.shelf-tools .tabs a,.tabs.aisles a,.tabs.aisles button,.brand-bar a,.brand-bar button,.filters-btn,.stock-btn,.active-filters button):hover,
+:root:root body.rr-dark[data-page=shop] :is(.shelf-tools .tabs a,.tabs.aisles a,.tabs.aisles button,.brand-bar a,.brand-bar button)[aria-pressed=true]{background:var(--ac-ink);border-color:var(--ac-ink);color:var(--ac-soft)}
+:root:root body.rr-dark[data-page=shop] .shelf-tools .tabs a::after{display:none}
+:root:root body.rr-dark[data-page=shop] .tools-right{display:flex;gap:6px;align-items:center}
+:root:root body.rr-dark[data-page=shop] .sort select{font:700 13px/13px var(--ac-cond);text-transform:uppercase;color:var(--ac-ink);background:transparent;border:0;padding:0 2px;min-height:0}
+:root:root body.rr-dark[data-page=shop] .stock-btn input{width:13px;height:13px;margin:0 4px 0 0;accent-color:var(--ac-ink)}
+:root:root body.rr-dark[data-page=shop] :is(.tabs.aisles,.brand-bar,.active-filters,.notice){margin:0;padding:0 20px 11px;border:0;gap:6px}
+@media (max-width:749px){:root:root body.rr-dark[data-page=shop] .shelf-tools{padding:11px 16px;flex-wrap:wrap}}
+
+/* the grid: hairline cells, edge to edge */
+:root:root body.rr-dark :is(.grid,.product-grid){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:0;margin:0}
+:root:root body.rr-dark[data-page=shop] #grid{border-top:1px solid var(--ac-line)}
+@media (max-width:999px){:root:root body.rr-dark :is(.grid,.product-grid){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:749px){:root:root body.rr-dark :is(.grid,.product-grid){grid-template-columns:repeat(2,minmax(0,1fr))}}
+:root:root body.rr-dark :is(.grid,.product-grid) .product{contain-intrinsic-size:auto 462px;position:relative;display:grid;grid-template-rows:auto 1fr auto;min-width:0;
+  padding:29px 28px 28px;margin:0;z-index:0;background:var(--ac-ground);border:0;border-right:1px solid var(--ac-line);border-bottom:1px solid var(--ac-line);font-family:var(--ac-body);color:var(--ac-ink);transition:all .3s ease}
+:root:root body.rr-dark :is(.grid,.product-grid) .product::after{content:"";position:absolute;inset:-1px;border:1px solid var(--ac-ink);opacity:0;visibility:hidden;pointer-events:none;transition:all .3s ease;z-index:12}
+:root:root body.rr-dark :is(.grid,.product-grid) .product:hover::after{opacity:1;visibility:visible}
+:root:root body.rr-dark .product .pc-head{position:static;margin-bottom:3px}
+:root:root body.rr-dark .product h3{font:700 20px/1 var(--ac-cond);letter-spacing:0;text-transform:uppercase;color:var(--ac-ink);margin:-3px 0 12.5px;padding-top:3px;max-width:calc(100% - 55px);min-height:0;overflow-wrap:anywhere}
+:root:root body.rr-dark .product h3 a{color:inherit;text-decoration:none}
+/* the name's link covers the cell above the button, so a tap anywhere there opens it */
+:root:root body.rr-dark .product .pc-link::before{content:"";position:absolute;z-index:10;top:0;left:0;right:0;bottom:65px}
+:root:root body.rr-dark .product .pc-desc{display:flex;flex-direction:column;gap:3px;margin:0;font:400 12px/12px var(--ac-body);color:var(--ac-ink);text-transform:none;letter-spacing:0}
+:root:root body.rr-dark .product .pc-desc .product-brand{font:inherit;letter-spacing:0;text-transform:none;color:inherit;margin:0}
+:root:root body.rr-dark .product .pc-desc .variant{font:inherit;color:inherit;margin:0}
+:root:root body.rr-dark .product .save{position:absolute;z-index:13;top:23px;right:22px;width:32px;height:32px;display:grid;place-items:center;background:transparent;border:0;border-radius:0;color:var(--ac-ink);padding:0}
+:root:root body.rr-dark .product .save svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.4;fill:none}
+:root:root body.rr-dark .product .save[aria-pressed=true] svg{fill:currentColor}
+:root:root body.rr-dark .product-picture{display:flex;padding:20px;margin:0;background:transparent;border:0;aspect-ratio:auto;overflow:visible;position:static}
+:root:root body.rr-dark .product-picture>.product-open{display:block;width:100%;margin:auto auto 0;aspect-ratio:1/1;background:transparent;padding:0}
+:root:root body.rr-dark .product-picture img{width:100%;height:100%;object-fit:contain;padding:0;background:transparent;mix-blend-mode:multiply;transform:none;transition:none}
+:root:root body.rr-dark .product-picture:hover img{transform:none}
+/* A product with no photo: a soft panel that says so, never a blank square that looks unfinished. */
+:root:root body.rr-dark .product-picture .no-shot{display:grid;place-items:center;width:100%;height:100%;min-height:120px;background:color-mix(in srgb,var(--ac-soft) 45%,transparent);border-radius:2px}
+:root:root body.rr-dark .product-picture .no-shot::after{content:'Photo coming soon';font:700 12px/1.2 var(--ac-cond);text-transform:uppercase;color:var(--ac-muted);text-align:center;padding:0 10px}
+:root:root body.rr-dark .product .pc-price{margin:9px 0 0;font:700 13px/13px var(--ac-cond);text-transform:uppercase;display:flex;gap:8px}
+/* the button: ADD TO BAG left, the price right; black when the cell is hovered */
+:root:root body.rr-dark .product .product-bottom{position:relative;z-index:11;margin-top:9px;padding:0;display:flex;gap:4px}
+:root:root body.rr-dark .product .p-act{display:flex;width:100%;flex:1}
+:root:root body.rr-dark .product .atc{width:100%;min-height:29px;display:flex;align-items:center;justify-content:space-between;gap:7px;padding:9px 12px 5px;margin:0;
+  border:1px solid var(--ac-line);border-radius:2px;background:transparent;color:var(--ac-ink);font:700 13px/13px var(--ac-cond);letter-spacing:.195px;text-transform:uppercase;cursor:pointer;transition:all .3s ease;box-shadow:none;height:auto}
+:root:root body.rr-dark .product:hover .atc,:root:root body.rr-dark .product .atc:focus-visible{background:var(--ac-ink);border-color:var(--ac-ink);color:var(--ac-soft)}
+:root:root body.rr-dark .product .atc .atc-l{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+:root:root body.rr-dark .product .atc .atc-p{display:flex;gap:8px;white-space:nowrap}
+:root:root body.rr-dark .product .atc .atc-p del{color:var(--ac-muted)}
+:root:root body.rr-dark .product .atc[disabled]{color:#666666;border-color:#666666;background:var(--ac-ground);cursor:default}
+:root:root body.rr-dark .product:hover .atc[disabled]{background:#666666;color:var(--ac-ground)}
+:root:root body.rr-dark .product .atc[aria-busy=true]{opacity:.6}
+/* in the bag: the same button, its left half the - n + that changes the count */
+:root:root body.rr-dark .product .atc.in{cursor:default;padding-block:0;background:var(--ac-ink);border-color:var(--ac-ink);color:var(--ac-soft)}
+:root:root body.rr-dark .product .atc.in .atc-l{gap:0;margin-left:-12px}
+:root:root body.rr-dark .product .atc.in button{width:30px;height:29px;display:grid;place-items:center;background:transparent;border:0;color:inherit;font:700 15px/1 var(--ac-cond);padding:0;cursor:pointer}
+:root:root body.rr-dark .product .atc.in .atc-n{min-width:16px;text-align:center;padding-top:3px}
+:root:root body.rr-dark .product .atc.in .atc-p{padding-top:4px}
+@media (max-width:749px){
+  :root:root body.rr-dark :is(.grid,.product-grid) .product{padding:19px 15px 16px}
+  :root:root body.rr-dark .product .pc-link::before{bottom:52px}
+  :root:root body.rr-dark .product .save{top:13px;right:9px}
+  :root:root body.rr-dark .product h3{font-size:15px;line-height:1.15;letter-spacing:.225px;margin-bottom:6.5px}
+  :root:root body.rr-dark .product-picture{padding:0}
+  :root:root body.rr-dark .product .product-bottom{margin-top:3px}
+  :root:root body.rr-dark .product .atc{font-size:12px;line-height:12px;letter-spacing:0;padding:9px 10px 5px;gap:6px;min-height:31px}
+  :root:root body.rr-dark .product .atc .atc-t{display:inline}
+  :root:root body.rr-dark .product .atc.in .atc-l{margin-left:-7px}
+  :root:root body.rr-dark .product .atc.in button{width:24px;height:31px}
 }
 
 /* ---- Under the shelves: the notes as plates ---- */
@@ -202,3 +285,21 @@
   :root:root body.rr-dark .line .t{padding-right:44px}
   :root:root body.rr-dark .line .right{grid-column:2;padding:0 14px 14px 16px;align-items:flex-end}
 }
+/* the reference's narrow widths: the filter row wraps under the shelves, nothing runs past the edge */
+:root:root body.rr-dark .header #bag-button,:root:root body.rr-dark .header #bag-button .bag-count{white-space:nowrap;display:inline-flex;width:auto !important;max-width:none}
+:root:root body.rr-dark .product :is(.pc-head,.pc-desc,.pc-desc span){min-width:0;overflow-wrap:anywhere}
+@media (max-width:749px){
+  :root:root body.rr-dark[data-page=shop] .shelf-tools{flex-wrap:wrap;row-gap:6px}
+  :root:root body.rr-dark[data-page=shop] .shelf-tools .tabs{flex:1 1 100%;min-width:0}
+  :root:root body.rr-dark[data-page=shop] .tools-right{flex-wrap:wrap;min-width:0;max-width:100%}
+  :root:root body.rr-dark[data-page=shop] .sort{min-width:0;max-width:100%}
+  :root:root body.rr-dark[data-page=shop] .sort select{min-width:0;max-width:100%;width:auto}
+}
+:root:root body.rr-dark :is(.grid,.product-grid) .product{grid-template-columns:minmax(0,1fr)}
+:root:root body.rr-dark .product .atc{min-width:0;overflow:hidden}
+/* the smallest phones: ADD and the price, as the reference's small cards drop "to Cart" */
+@media (max-width:379px){
+  :root:root body.rr-dark .product .atc .atc-t{display:none}
+  :root:root body.rr-dark .product .atc{font-size:11px;padding-inline:9px}
+}
+:root:root body.rr-dark .product .atc .atc-p,:root:root body.rr-dark .product .atc .atc-p *{font:inherit;letter-spacing:inherit;min-width:0;padding:0;text-align:right}

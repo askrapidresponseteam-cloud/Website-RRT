@@ -37,7 +37,7 @@ for (const f of ['shop.html', 'product.html', 'cart.html', 'saved.html', 'track.
   // space"): the crumb, the one-line seller note, then straight to the shelves.
   const order = ['class="crumb"', 'class="shop-note"', 'id="shelves"', 'class="care-banner"', 'id="seller"', 'class="footer"'].map((k) => s.indexOf(k));
   ok(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])) && !s.includes('id="shopHero"') && s.includes('A neighbour.<br>A little help. A lot of good.')
-    && s.includes('>The shelves.</h1>') && s.includes('A clear, simple handover.'), 'the front page: crumb, seller line, then straight to the shelves; care banner and seller after, no poster first');
+    && s.includes('>The shelves</h1>') && s.includes('A clear, simple handover.'), 'the front page: crumb, seller line, then straight to the shelves; care banner and seller after, no poster first');
   const css = fs.readFileSync(path.join(WEB, 'assets', 'rr-shop-dark.css'), 'utf8');
   ok(/--dk-bg:#050a0e/.test(css) && /--dk-blue:#d7e6fa/.test(css) && /font-family:Marcellus/.test(css) && /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(css)
     && fs.existsSync(path.join(WEB, 'assets', 'fonts', 'home-marcellus.f4adbf35.woff2')) && fs.existsSync(path.join(WEB, 'assets', 'home', 'everyday-good.44c70d25.jpg')),
@@ -158,22 +158,25 @@ const MEASURE = () => {
     const look = await p.evaluate(() => { const t0 = document.querySelector('#grid .product-picture .product-open'); if (t0 && !t0.querySelector('img')) t0.appendChild(document.createElement('img')); /* the mocked store has no photos */ const g = (s, k) => { const e = document.querySelector(s); return e ? getComputedStyle(e)[k] : ''; };
       return { ground: getComputedStyle(document.body).backgroundColor, plate: g('#grid .product', 'backgroundColor'), tile: g('#grid .product-picture', 'backgroundColor'),
         blend: g('#grid .product-picture img', 'mixBlendMode'), iso: g('#grid .product-picture', 'isolation'), title: g('#grid .product h3', 'textTransform'), font: g('#grid .product h3', 'fontFamily'),
-        layout: (() => { const c = document.querySelector('#grid .product'); const pr = c.querySelector('.product-meta .price'), nm = c.querySelector('.product-meta h3'), v = c.querySelector('.product-bottom .view-product'), st = c.querySelector('.product-bottom .tile-step');
-          if (!pr || !nm || !v || !st) return 'missing'; const a = pr.getBoundingClientRect(), b = nm.getBoundingClientRect(), cv = v.getBoundingClientRect(), cs = st.getBoundingClientRect();
-          return (a.left > b.left && Math.abs(a.top - b.top) < 40 ? 'price beside the name' : 'price not beside') + ', ' + (cv.right <= cs.left + 1 && Math.abs(cv.top - cs.top) < 2 ? 'view then stepper' : 'actions off') + ', ' + st.textContent.replace(/\s+/g, '') + ', ' + (st.querySelector('button').disabled ? 'minus off' : 'minus on'); })() }; });
-    ok(look.ground === 'rgb(255, 255, 255)' && look.plate === 'rgba(0, 0, 0, 0)' && look.tile === 'rgb(255, 255, 255)' && look.blend === 'multiply' && look.title === 'none' && /^Arial/.test(look.font)
-      && look.layout === 'price beside the name, view then stepper, \u22120, minus off',
-      'white theme: the site\u2019s white, its own font and case, no frame; the catalogue layout: price beside the name, View product then \u2212 0 + with \u2212 off (' + JSON.stringify(look) + ')');
+        layout: (() => { const c = document.querySelector('#grid .product'); const h = c.querySelector('.pc-head h3'), d = c.querySelector('.pc-desc'), ph = c.querySelector('.product-picture'), b = c.querySelector('.product-bottom .atc');
+          if (!h || !d || !ph || !b) return 'missing'; const R = (e) => e.getBoundingClientRect(); const cs = getComputedStyle(c), bs = getComputedStyle(b);
+          const order = R(h).top < R(d).top && R(d).bottom <= R(ph).top + 1 && R(ph).bottom <= R(b).top + 1 ? 'name, brand, photo, button' : 'order off';
+          const btn = b.querySelector('.atc-l').textContent.trim().toUpperCase().replace(/\s+/g, ' ') + ' | ' + (R(b.querySelector('.atc-p')).right > R(b.querySelector('.atc-l')).right ? 'price at the right' : 'price not right') + ' | ' + (Math.abs(R(b).width - (R(c).width - 56)) < 2 ? 'full width' : Math.round(R(b).width) + ' of ' + Math.round(R(c).width - 56));
+          return order + ', ' + btn + ', cell edge ' + cs.borderRightWidth + ' ' + cs.borderBottomWidth + ', button edge ' + bs.borderTopWidth + ' r' + bs.borderTopLeftRadius; })(),
+        head: g('#grid .product h3', 'fontSize') + ' ' + g('#grid .product h3', 'fontWeight') + ' ' + g('.atc', 'fontSize'), cols: getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length }; });
+    ok(look.ground === 'rgb(255, 255, 255)' && look.plate === 'rgb(255, 255, 255)' && look.blend === 'multiply' && look.title === 'uppercase' && /^"?RR Condensed/.test(look.font)
+      && /^name, brand, photo, button, ADD TO BAG \| price at the right \| full width, cell edge 1px 1px, button edge 1px r2px$/.test(look.layout) && look.head === '20px 700 13px' && look.cols === 4,
+      'white theme, the reference: white, condensed capitals, hairline cells 4 across; name, brand, photo, then one full-width ADD TO BAG with the price at its right (' + JSON.stringify(look) + ')');
     if (process.env.SHOTS) { // stand-in packshots (the mocked store has no photos), then a picture of the shelves
       const putShots = () => p.evaluate(() => { const svg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130"><rect x="22" y="10" width="56" height="110" rx="6" fill="#c8102e"/><rect x="30" y="40" width="40" height="30" fill="#fff"/></svg>');
-        document.querySelectorAll('#grid .product-picture .product-open').forEach((a) => { let i = a.querySelector('img'); if (!i) { a.textContent = ''; i = document.createElement('img'); a.appendChild(i); } i.src = svg; }); });
-      await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white.png') });
-      await p.setViewportSize({ width: 390, height: 844 }); await sleep(500); await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-phone.png') }); await p.setViewportSize({ width: 1280, height: 860 });
+        document.querySelectorAll('#grid .product-picture .product-open').forEach((a) => { if (a.dataset.shot) return; a.dataset.shot = '1'; if (a.closest('.product') === document.querySelector('#grid .product')) { a.querySelectorAll('img:not([src])').forEach((x) => x.remove()); return; } /* the first stays photo-less: shows the no-photo panel */ a.textContent = ''; const i = document.createElement('img'); a.appendChild(i); i.src = svg; }); });
+      await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white.png') }); await p.evaluate(() => window.scrollTo(0, document.getElementById('grid').getBoundingClientRect().top + scrollY - 60)); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-grid.png') }); await p.evaluate(() => window.scrollTo(0, 0));
+      await p.setViewportSize({ width: 390, height: 844 }); await sleep(500); await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-phone.png') }); await p.evaluate(() => window.scrollTo(0, document.getElementById('grid').getBoundingClientRect().top + scrollY - 60)); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-phone-grid.png') }); await p.setViewportSize({ width: 1280, height: 860 });
     }
     await p.evaluate(() => { try { localStorage.removeItem('rr-look'); } catch (e) { /* private */ } }); await p.reload({ waitUntil: 'load' }); await sleep(1400);
     const dk = await p.evaluate(() => ({ ground: getComputedStyle(document.body).backgroundColor, plate: getComputedStyle(document.querySelector('#grid .product')).backgroundColor }));
     if (process.env.SHOTS) { await sleep(400); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-dark.png') }); }
-    ok(dk.ground === 'rgb(5, 10, 14)' && dk.plate === 'rgba(0, 0, 0, 0)', 'dark theme: the site\u2019s night ground, no frame round a product (' + JSON.stringify(dk) + ')');
+    ok(dk.ground === 'rgb(5, 10, 14)' && dk.plate === 'rgb(5, 10, 14)', 'dark theme: the same cells on the site\u2019s night ground (' + JSON.stringify(dk) + ')');
     await ctx.close();
   }
   {
@@ -189,13 +192,13 @@ const MEASURE = () => {
     // Already in the bag (one size): its card shows "- n +", and its + adds one more.
     await p.click('#grid .product:nth-child(2) [data-add], #grid .product:nth-child(2) .tile-step [data-step="1"]'); await sleep(2600);
     const st = await p.evaluate(() => ({ n: document.getElementById('bagCount').textContent, toast: document.getElementById('toast').textContent, dlg: !!document.querySelector('dialog[open]'),
-      card: (document.querySelector('#grid .product:nth-child(2) .tile-step span') || {}).textContent }));
+      card: (document.querySelector('#grid .product:nth-child(2) .tile-step .atc-n') || {}).textContent }));
     ok(st.n === '3' && (/added to your bag/.test(st.toast) || st.card === '3') && !st.dlg, '+ on a one-size product puts it straight in the bag, and the card says how many (count ' + st.n + ', card ' + st.card + ', "' + st.toast + '")');
     // A product with sizes (owner, 18 Dec 2026): + puts the card's size straight in the bag,
     // nothing opens; the card turns into "- n +", and - takes it out again.
     await p.click('#grid .product:nth-child(1) [data-add]'); await sleep(2600);
     const multi = await p.evaluate(() => ({ n: document.getElementById('bagCount').textContent, dlg: !!document.querySelector('dialog[open]'), path: location.pathname,
-      card: (document.querySelector('#grid .product:nth-child(1) .tile-step span') || {}).textContent, toast: document.getElementById('toast').textContent }));
+      card: (document.querySelector('#grid .product:nth-child(1) .tile-step .atc-n') || {}).textContent, toast: document.getElementById('toast').textContent }));
     ok(multi.n === '4' && !multi.dlg && multi.path === '/shop' && multi.card === '1' && /\(1kg\) added to your bag/.test(multi.toast),
       '+ on a product with sizes adds the card\u2019s size at once, opens nothing, and names the size (' + JSON.stringify(multi) + ')');
     await p.click('#grid .product:nth-child(1) .tile-step [data-step="-1"]'); await sleep(500);

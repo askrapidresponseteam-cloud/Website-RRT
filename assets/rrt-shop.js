@@ -220,7 +220,9 @@
     var saved = global.RRT_STORE_LIVE && global.RRT_STORE_LIVE.stores && global.RRT_STORE_LIVE.stores[DESCRIPTOR.id];
     if (!menu && saved) menu = { source: 'saved', readAt: null, shelves: saved.shelves };
     if (!menu) return null;
-    var exclude = liveExcluder(saved && saved.exclude);
+    // Rs 0 items show here too (owner, 19 Dec 2026: "why the f does the store not show 0 rs items
+    // on web"): only the clinic and service part of the rules leaves products and sections out.
+    var exclude = liveExcluder(servicesOnly(saved && saved.exclude));
     var shelves = [];
     menu.shelves.forEach(function (s) {
       if (!s || typeof s.key !== 'string' || typeof s.name !== 'string' || !Array.isArray(s.aisles)) return;
@@ -235,6 +237,13 @@
    * priced at or under minPriceInr (free gifts, Rs 0 or Rs 1 add-ons) and clinic or service items
    * (consultations, appointments, at-home visits, grooming sessions, diagnostics, gift cards),
    * matched as whole words in the title, type, brand and tags; menu sections named for them too. */
+  /** The clinic and service part of a store's exclude rules: no price floor, no hidden tags, no
+   *  free-gift words, so Rs 0 items, freebies and the store's st-hide listings all show. */
+  function servicesOnly(r) {
+    if (!r) return r;
+    var gift = function (w) { return !/^(freebie|free gift|free|gift)$/.test(String(w).toLowerCase().trim()); };
+    return { types: r.types, brands: r.brands, words: (r.words || []).filter(gift), phrases: (r.phrases || []).filter(gift) };
+  }
   function liveExcluder(rules) {
     var r = rules || {};
     var norm = function (x) { return ' ' + String(x == null ? '' : x).toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim() + ' '; };
@@ -280,11 +289,13 @@
     var saved = global.RRT_STORE_LIVE && global.RRT_STORE_LIVE.stores && global.RRT_STORE_LIVE.stores[DESCRIPTOR.id];
     var r = saved && saved.exclude;
     if (!r) return null;
-    var gift = function (w) { return !/^(freebie|free gift)$/.test(String(w).toLowerCase().trim()); };
-    return liveExcluder({ types: r.types, brands: r.brands, words: (r.words || []).filter(gift), phrases: (r.phrases || []).filter(gift) });
+    return liveExcluder(servicesOnly(r));
   })();
   /** Whether the display on now leaves the store's placeholders out (every display but Current). */
-  function hidesPlaceholders() { return !!STORE_HIDE && (!!LIVE || simpleOn() || filtersOn()); }
+  /* Every display now lists Rs 0 items, as the app and the Current display always have (owner,
+   * 19 Dec 2026: "why the f does the store not show 0 rs items on web"). Kept as one switch: the
+   * placeholders, the bag and the store query all follow it. */
+  function hidesPlaceholders() { return false; }
   /** Whether the partner store itself never lists this product, and this display leaves it out. */
   function storeHidden(p) {
     return (!!STORE_SERVICES && !!STORE_SERVICES.product(p)) || (hidesPlaceholders() && !!STORE_HIDE.product(p));
@@ -1352,8 +1363,8 @@
     opts = opts || {};
     var visible = products.filter(function (p) {
       if (isServiceItem(p)) return false;
-      // The store's own hidden listings (free-gift and coupon placeholders,
-      // near-Rs 0 add-ons): out in every display but Current.
+      // Clinic and service items only: the store's Rs 0 items show in every
+      // display (owner, 19 Dec 2026).
       if (storeHidden(p)) return false;
       if (opts.vegOnly && Rules.hideWhenVegOnly(p)) return false;
       if (opts.hideSoldOut && p.available === false) return false;

@@ -238,6 +238,12 @@
   var PAW = '<svg viewBox="30 42 420 420" aria-hidden="true"><g fill="#434343"><circle cx="85" cy="193" r="45"/><circle cx="177" cy="107" r="45"/><circle cx="302" cy="107" r="45"/><circle cx="395" cy="193" r="45"/><path d="M378.5 348.1C381 351.2 384.7 354.5 386.7 357.8C388.7 361.1 389.5 364.5 390.7 368C391.9 371.5 393.3 375.2 394 378.9C394.6 382.5 394.6 386.1 394.5 389.7C394.5 393.3 394.5 397 393.9 400.5C393.2 404 391.9 407.4 390.6 410.7C389.2 414 387.6 417.2 385.7 420.2C383.8 423.2 381.5 426.1 378.9 428.6C376.4 431.2 373.6 433.6 370.5 435.6C367.3 437.6 364.1 439.6 360.1 440.7C356.1 441.7 350.8 441.6 346.3 441.8C341.8 441.9 337.5 442 333.2 441.8C328.9 441.6 324.5 440.9 320.6 440.6C316.7 440.3 313.2 440.1 309.8 439.8C306.4 439.4 303.2 439.2 300.1 438.8C296.9 438.3 293.7 437.4 290.8 436.9C287.9 436.4 285.2 436 282.6 435.6C280.1 435.2 277.6 434.8 275.3 434.5C273 434.2 270.7 434 268.6 433.8C266.5 433.7 264.5 433.8 262.4 433.6C260.4 433.5 258.3 433.1 256.4 433C254.4 432.8 252.6 432.9 250.7 432.9C248.8 432.9 246.9 433 245.1 432.9C243.2 432.9 241.4 432.6 239.5 432.6C237.7 432.6 235.8 432.9 234 432.9C232.1 433 230.2 432.9 228.4 432.9C226.5 432.9 224.6 432.8 222.6 433C220.7 433.1 218.6 433.5 216.6 433.6C214.6 433.8 212.6 433.7 210.4 433.8C208.3 434 206.1 434.2 203.7 434.5C201.4 434.8 199 435.2 196.4 435.6C193.8 436 191.2 436.4 188.3 436.9C185.4 437.4 182.1 438.3 179 438.8C175.8 439.2 172.6 439.4 169.2 439.8C165.8 440.1 162.3 440.3 158.4 440.6C154.5 440.9 150.1 441.6 145.8 441.8C141.5 442 137.2 442 132.7 441.8C128.3 441.5 123.4 441.4 119.3 440.4C115.3 439.3 111.8 437.6 108.6 435.6C105.3 433.7 102.6 431.2 100.1 428.6C97.5 426.1 95.3 423.2 93.3 420.2C91.4 417.2 89.8 414 88.5 410.7C87.1 407.4 85.8 404 85.2 400.5C84.5 397 84.5 393.3 84.5 389.7C84.5 386.1 84.4 382.5 85 378.9C85.7 375.2 87.1 371.5 88.3 368C89.5 364.5 90.4 361.1 92.3 357.8C94.3 354.5 97.5 351.2 100 348.1C102.5 345.1 105.1 342.2 107.3 339.5C109.5 336.7 110.9 334 113.1 331.5C115.3 329 118.1 326.7 120.3 324.4C122.6 322.1 124.5 320 126.5 317.8C128.4 315.7 130.2 313.6 132 311.6C133.9 309.6 135.7 307.8 137.4 305.8C139.1 303.9 140.7 302 142.2 300.1C143.7 298.2 145.1 296.3 146.4 294.4C147.7 292.4 148.7 290.2 150.1 288.4C151.6 286.6 153.6 285.1 155 283.3C156.4 281.4 157.3 279.1 158.7 277.2C160.1 275.4 162.1 274 163.5 272.1C164.9 270.2 166 267.9 167.3 265.8C168.6 263.7 169.9 261.3 171.3 259.3C172.8 257.2 174.5 255.3 176.2 253.3C177.8 251.3 179.6 249.4 181.3 247.2C183 245.1 184.6 242.6 186.4 240.5C188.3 238.4 190.4 236.7 192.4 234.5C194.5 232.3 196.3 229.5 198.5 227.4C200.7 225.3 203.2 223.8 205.7 222.1C208.2 220.4 210.8 218.5 213.5 217.2C216.2 215.9 219 215.1 221.9 214.3C224.7 213.5 227.7 212.8 230.6 212.4C233.6 212.1 236.5 212.1 239.5 212.1C242.5 212.1 245.5 212.1 248.4 212.4C251.3 212.8 254.3 213.5 257.1 214.3C260 215.1 262.9 215.9 265.6 217.2C268.2 218.5 270.8 220.4 273.3 222.1C275.8 223.8 278.3 225.3 280.5 227.4C282.7 229.5 284.6 232.3 286.6 234.5C288.6 236.7 290.6 238.5 292.6 240.5C294.5 242.5 296.6 244.2 298.3 246.4C300 248.5 301.3 251.2 302.8 253.3C304.4 255.5 306.2 257.3 307.7 259.3C309.2 261.3 310.6 263.4 312 265.4C313.5 267.4 314.8 269.4 316.2 271.4C317.6 273.4 319 275.3 320.3 277.2C321.6 279.2 322.6 281.4 324 283.3C325.4 285.1 327.5 286.6 328.9 288.4C330.3 290.2 331.3 292.4 332.6 294.4C333.9 296.3 335.3 298.2 336.8 300.1C338.3 302 340 303.9 341.6 305.8C343.2 307.8 344.7 309.8 346.5 311.8C348.3 313.8 350.5 315.7 352.5 317.8C354.6 319.9 356.4 322.1 358.7 324.4C360.9 326.7 363.7 329 365.9 331.5C368.1 334 369.6 336.7 371.7 339.5C373.8 342.2 376 345.1 378.5 348.1Z"/></g></svg>';
 
   function money(p) { return S.money(p); }
+  /** A card's price: "From" when its sizes differ, the old price struck through only where it is honest. */
+  function priceHtml(p) {
+    var c = p.cheapestVariant;
+    var was = c.compareAtPaise && c.compareAtPaise > c.pricePaise ? '<del>' + money(c.compareAtPaise) + '</del>' : '';
+    return was + '<span>' + (p.priceVaries && p.available ? 'From ' : '') + money(c.pricePaise) + '</span>';
+  }
 
   function icon(n) { return '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
 
@@ -266,21 +272,20 @@
     }
     var was = cheapest.compareAtPaise && cheapest.compareAtPaise > cheapest.pricePaise
       ? '<del>' + money(cheapest.compareAtPaise) + '</del>' : '';
+    /* The shelves in the owner's reference (19 Dec 2026, a collection page: "ditto theme for
+     * rrt shop - the shelves. 100% ditto. buttons, layout everything"): a bordered cell; the
+     * name in condensed capitals with the brand and its notes under it and the heart in the
+     * corner; the photo; then one full-width ADD TO BAG button with the price at its right.
+     * Anywhere on the cell above the button opens "A closer look". */
     return '<article class="product" data-id="' + p.id + '">' +
-      '<div class="product-picture"><a class="product-open" href="' + href + '" data-look="' + p.id + '" aria-label="View ' + esc(p.title) + '">' + img + '</a>' +
+      '<div class="pc-head"><h3><a class="product-open pc-link" href="' + href + '" data-look="' + p.id + '">' + esc(p.title) + '</a></h3>' +
+      '<p class="pc-desc">' + (p.brand ? '<span class="product-brand">' + esc(p.brand) + '</span>' : '') +
+      (line.length ? '<span class="variant">' + esc(line.join(' · ')) + '</span>' : '') + '</p>' +
       '<button type="button" class="save" data-heart="' + p.id + '" aria-pressed="' + (savedNow(p.id) ? 'true' : 'false') + '" ' +
       'aria-label="Save ' + esc(p.title) + '">' + icon('heart') + '</button></div>' +
-      /* The catalogue layout (owner, 18 Dec 2026, a reference page: "only the product layout
-       * to be taken from here", the site's own fonts and colours kept): the brand and the name
-       * on the left with the price beside them, then View product and the - n + stepper. */
-      '<div class="product-meta"><div class="pm-txt">' +
-      (p.brand ? '<p class="product-brand">' + esc(p.brand) + '</p>' : '') +
-      '<h3><a class="product-open" href="' + href + '" data-look="' + p.id + '">' + esc(p.title) + '</a></h3>' +
-      (line.length ? '<p class="variant">' + esc(line.join(' · ')) + '</p>' : '') +
-      '</div><p class="price">' + (p.priceVaries && p.available ? '<span class="from">From </span>' : '') +
-      money(cheapest.pricePaise) + was + '</p></div>' +
-      (opts.noAdd ? '' : '<div class="product-bottom"><a class="view-product product-open" href="' + href + '" data-look="' + p.id + '">View product</a>' +
-        '<span class="p-act" data-act="' + p.id + '" data-sig="' + bagSig(p) + '">' + actionHtml(p) + '</span></div>') +
+      '<div class="product-picture"><a class="product-open" href="' + href + '" data-look="' + p.id + '" aria-label="View ' + esc(p.title) + '" tabindex="-1">' + img + '</a></div>' +
+      (opts.noAdd ? '<p class="pc-price">' + priceHtml(p) + '</p>' :
+        '<div class="product-bottom"><span class="p-act" data-act="' + p.id + '" data-sig="' + bagSig(p) + '">' + actionHtml(p) + '</span></div>') +
       '</article>';
   }
 
@@ -318,30 +323,27 @@
   function actionHtml(p) {
     var lines = bagNow().by[p.id] || [];
     var n = lines.reduce(function (a, l) { return a + l.qty; }, 0);
-    // Nothing in the bag yet: the same - 0 + box, - off, the + is the add button.
-    var zero = function (plus) {
-      return '<div class="step tile-step zero" role="group" aria-label="' + esc(p.title) + ', none in your bag">' +
-        '<button type="button" disabled aria-label="One less">\u2212</button><span>0</span>' + plus + '</div>';
+    var price = '<span class="atc-p">' + priceHtml(p) + '</span>';
+    // Nothing in the bag: ADD TO BAG with the price, as the reference draws it. It adds the
+    // cheapest size straight away, no page in between (owner, 18 Dec 2026).
+    var add = function (extra, label, text) {
+      return '<button type="button" class="add atc" data-add="' + p.id + '"' + extra + ' aria-label="' + label + '">' +
+        '<span class="atc-l">' + text + '</span>' + price + '</button>';
     };
-    if (adding[p.id]) {
-      if (n) return '<button type="button" class="add in" data-add="' + p.id + '" aria-busy="true" aria-label="Adding ' + esc(p.title) + '"><b class="in-n">' + n + '</b>' + icon('plus') + '</button>';
-      return zero('<button type="button" class="add" data-add="' + p.id + '" aria-busy="true" aria-label="Adding ' + esc(p.title) + '">' + icon('plus') + '</button>');
-    }
-    if (!p.available) return zero('<button type="button" class="add" data-add="' + p.id + '" disabled aria-label="' + esc(p.title) + ' is sold out">' + icon('plus') + '</button>');
-    // In the bag: the + becomes a filled "- n +" right on the card, so it is plain that it
-    // went in and how many, and the count changes in place (owner, 8 Dec 2026: "when
-    // something gets added to cart ... nothing changes"). In more than one size, n is all of
-    // them and the buttons change the size added last; - down to 0 takes it out (owner,
-    // 18 Dec 2026: add with +, remove with -, never a page in between).
+    if (!p.available) return add(' disabled', esc(p.title) + ' is sold out', 'Sold out');
+    if (adding[p.id] && !n) return add(' aria-busy="true"', 'Adding ' + esc(p.title), 'Adding');
+    // In the bag: the same button, its left side the "- n +" that changes the count in place
+    // (owner, 8 Dec 2026: "when something gets added to cart ... nothing changes"); in more than
+    // one size, n is all of them and the buttons change the size added last; - down to 0 takes
+    // it out (owner, 18 Dec 2026).
     if (n) {
       var last = lines[lines.length - 1];
-      return '<div class="step tile-step" data-vid="' + last.variantId + '" role="group" aria-label="' + esc(p.title) + ' in your bag">' +
-        '<button type="button" data-step="-1" aria-label="One less">\u2212</button>' +
-        '<span aria-live="polite">' + n + '</span>' +
-        '<button type="button" data-step="1" aria-label="One more">+</button></div>';
+      return '<div class="step tile-step atc in" data-vid="' + last.variantId + '" role="group" aria-label="' + esc(p.title) + ' in your bag"' + (adding[p.id] ? ' aria-busy="true"' : '') + '>' +
+        '<span class="atc-l"><button type="button" data-step="-1" aria-label="One less">\u2212</button>' +
+        '<span class="atc-n" aria-live="polite">' + n + '</span>' +
+        '<button type="button" data-step="1" aria-label="One more">+</button></span>' + price + '</div>';
     }
-    // Not in the bag yet: the + of the - 0 + box puts it in.
-    return zero('<button type="button" class="add" data-add="' + p.id + '" aria-label="Add ' + esc(p.title) + ' to bag">' + icon('plus') + '</button>');
+    return add('', 'Add ' + esc(p.title) + ' to bag', 'Add <span class="atc-t">to bag</span>');
   }
 
   function repaintActions(root) {
@@ -408,7 +410,7 @@
       var stepBtn = e.target.closest ? e.target.closest('.step [data-step]') : null;
       if (stepBtn) {
         e.preventDefault();
-        var vid = parseInt(stepBtn.parentElement.getAttribute('data-vid'), 10);
+        var vid = parseInt(stepBtn.closest('[data-vid]').getAttribute('data-vid'), 10);
         var line = S.cart().lines.filter(function (l) { return l.variantId === vid; })[0];
         if (!line) return;
         var next = line.qty + parseInt(stepBtn.getAttribute('data-step'), 10);

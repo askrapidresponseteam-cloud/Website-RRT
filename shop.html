@@ -42,7 +42,7 @@
 <div class="shop-note"><p>Sold and delivered by <strong class="rr-store">the partner store</strong>. Secure checkout on their website.</p><a href="#seller">How this shop works</a></div>
 <div class="coupon-strip" id="couponStrip" hidden></div>
 <section class="catalog" id="shelves" aria-labelledby="pageTitle">
-<div class="catalog-top"><div class="catalog-title"><h1 id="pageTitle">The shelves.</h1><p id="count" role="status" aria-live="polite"></p></div>
+<div class="catalog-top"><div class="catalog-title"><h1 id="pageTitle">The shelves</h1><p id="count" role="status" aria-live="polite"></p></div>
 <form class="hsearch find search" role="search" autocomplete="off"><svg aria-hidden="true"><use href="#i-search"/></svg><input name="q" type="search" placeholder="Search food, treats, brands…" aria-label="Search products and brands" inputmode="search" enterkeyhint="search"><button type="submit" class="go" aria-label="Search"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><div class="sugg" hidden></div></form></div>
 <p class="sr" id="pageCopy">Everyday things for the animals you look after. Live prices from the partner store, delivered across India.</p>
 <div class="shelf-tools"><div class="tabs" id="shelfBar" role="group" aria-label="Product categories"><a href="/shop" aria-pressed="true">All essentials</a><a href="/shop?shelf=pharmacy">Pharmacy</a><a href="/shop?shelf=supplements">Supplements</a><a href="/shop?shelf=dog-food">Dog Food</a><a href="/shop?shelf=cat-food">Cat Food</a><a href="/shop?shelf=treats">Treats</a><a href="/shop?shelf=grooming">Grooming</a><a href="/shop?shelf=gear">Toys &amp; Gear</a><a href="/shop?shelf=small-pets">Birds, Fish &amp; Small Pets</a></div>
@@ -158,22 +158,22 @@
     $('sort').hidden = true;
   } else if (brandParam) {
     document.title = brandParam + ' \u00b7 The RRT Shop';
-    $('pageTitle').textContent = brandParam + '.';
+    $('pageTitle').textContent = brandParam;
     $('pageCopy').textContent = 'Everything the seller lists under this brand, at live prices.';
   } else if (simple) {
     if (!hub) {
       document.title = simpleTitle() + ' \u00b7 The RRT Shop';
-      $('pageTitle').textContent = simpleTitle() + '.';
+      $('pageTitle').textContent = simpleTitle();
       $('pageCopy').textContent = 'In stock now at the partner store, at live prices.';
     }
   } else if (shelf) {
     document.title = shelf.name + ' · The RRT Shop';
-    $('pageTitle').textContent = shelf.name + '.';
+    $('pageTitle').textContent = shelf.name;
     $('pageCopy').textContent = live ? 'As on ' + (S.vendor.displayName || 'the partner store') + '\u2019s own site, at live prices. Pick a section below, or browse the lot.'
       : 'One of the ten RRT shelves. Pick an aisle below, or browse the lot.';
   } else if (aisle) {
     document.title = aisleLabel() + ' · The RRT Shop';
-    $('pageTitle').textContent = aisleLabel() + '.';
+    $('pageTitle').textContent = aisleLabel();
     $('pageCopy').textContent = 'A shelf from the live range.';
   }
   // The header already says Shop: the big title only appears when it names

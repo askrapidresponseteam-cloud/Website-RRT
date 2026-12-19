@@ -86,6 +86,10 @@ const EXTRAS = [
   { title: 'Digital Gift Card', price: 500 }
 ];
 const EXTRA_RE = /Free Gift|Chew Toy Add-on|Bone Bite Mini|Consultation|Grooming Session|Health Checkup|Gift Card/;
+// Since 19 Dec 2026 every display lists the store's Rs 0 items (owner: "why the f does the store
+// not show 0 rs items on web"); only clinic and service items never show.
+const SERVICE_RE = /Consultation|Grooming Session|Health Checkup|Gift Card/;
+const RS0_RE = /Free Gift|Chew Toy Add-on|Bone Bite Mini/;
 /* Some products on sale (price 100 each): the biggest discount (75% off) is
  * on the second page, and a sold-out product with 80% off on the first. */
 function compareAtFor(page, i) {
@@ -239,12 +243,12 @@ async function look(page) {
   check(v.brands === null || v.brands.length === 0, 'supertails: no RRT brand row');
   check(v.tiles.some((t) => /Sold out/i.test(t)), 'supertails: sold-out products listed and marked, as on its site');
   check(v.sorts[0] === 'featured', 'supertails: the store’s own order first');
-  check(v.tiles.length > 0 && !v.tiles.some((t) => EXTRA_RE.test(t)), 'supertails: no near-Rs 0 items and no clinic or service items (' + v.tiles.filter((t) => EXTRA_RE.test(t)).length + ' shown)');
+  check(v.tiles.length > 0 && !v.tiles.some((t) => SERVICE_RE.test(t)) && v.tiles.some((t) => RS0_RE.test(t)), 'supertails: the Rs 0 items show, clinic and service items never (' + v.tiles.filter((t) => RS0_RE.test(t)).length + ' Rs 0, ' + v.tiles.filter((t) => SERVICE_RE.test(t)).length + ' services)');
   await page.close();
 
   ({ page } = await openShop(browser, 'supertails', true, '?q=consultation'));
   v = await look(page);
-  check(!v.tiles.some((t) => EXTRA_RE.test(t)), 'supertails: search leaves them out too');
+  check(!v.tiles.some((t) => SERVICE_RE.test(t)), 'supertails: search leaves services out too');
   await page.close();
 
   ({ page } = await openShop(browser, 'supertails', true, ''));
@@ -261,9 +265,9 @@ async function look(page) {
       plain: S.liveExcluded(mk('Pedigree Chicken and Liver Chunks in Gravy', 2952, { tags: ['Non-Veg', 'Offline'] }))
     };
   });
-  check(one.free && one.ten && !one.eleven, 'supertails: Rs 10 or less is left out, Rs 11 shows (' + JSON.stringify(one) + ')');
+  check(!one.free && !one.ten && !one.eleven, 'supertails: Rs 0, Rs 10 and Rs 11 items all show (' + JSON.stringify(one) + ')');
   check(!one.grooming, 'supertails: grooming products stay (only grooming sessions go)');
-  check(one.stHide && one.findify, 'supertails: listings the store hides on its own site are left out (st-hide, findify-remove)');
+  check(!one.stHide && !one.findify, 'supertails: the store\u2019s st-hide and findify-remove listings show too (they are its Rs 0 items)');
   check(!one.plain, 'supertails: an ordinary product with other tags shows');
   check(one.clinic && one.type && one.tag, 'supertails: clinic items go by their title, their type or their tags');
   await page.close();
@@ -310,8 +314,8 @@ async function look(page) {
   check(!bag.freeHidden && bag.realKept, 'all items: the line rule leaves every line in');
   await page.close();
 
-  // Quick pick (Simplified) and With filters leave the store's Rs 0 and
-  // free-gift listings out, and drop them from the bag.
+  // Quick pick (Simplified) and With filters list the store's Rs 0 and free-gift
+  // listings too, and keep them in the bag (owner, 19 Dec 2026).
   for (const [key, name] of [['rrt_store_simple', 'quick pick'], ['rrt_store_filters', 'with filters']]) {
     const page2 = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page2.on('pageerror', (e) => fail(name + ': page error: ' + e.message));
@@ -328,7 +332,7 @@ async function look(page) {
       return { free: S.storeHidden(mk('Free Gift', 0)), stHide: S.storeHidden(mk('Drools VET PRO Renal', 450, { tags: ['st-hide'] })),
         real: S.storeHidden(mk('Treat', 11)), line: S.lineHidden({ title: 'Free Gift Chew Toy', pricePaise: 0 }) };
     });
-    check(other.free && other.stHide && !other.real && other.line, name + ': the store’s Rs 0, free-gift and st-hide listings are left out, in the grid and the bag (' + JSON.stringify(other) + ')');
+    check(!other.free && !other.stHide && !other.real && !other.line, name + ': the store’s Rs 0, free-gift and st-hide listings show, in the grid and the bag (' + JSON.stringify(other) + ')');
     await page2.close();
   }
 
@@ -365,7 +369,6 @@ async function look(page) {
   // The shop design (Dec 2026) has no brand row; brands are found through the search.
   check(v.shelves && v.shelves.includes('Pharmacy') && v.shelves.includes('Dog Food'), 'supertails, display off: RRT’s shelves as before');
   const ZERO_RE = /Free Gift|Chew Toy Add-on|Bone Bite Mini/;
-  const SERVICE_RE = /Consultation|Grooming Session|Health Checkup|Gift Card/;
   check(v.tiles.filter((t) => ZERO_RE.test(t)).length === 3, 'supertails, all items: the store’s Rs 0, Rs 1 and Rs 9 listings are shown (owner, 17 Dec 2026)');
   check(!v.tiles.some((t) => SERVICE_RE.test(t)), 'supertails, all items: no clinic or service items');
   await page.close();

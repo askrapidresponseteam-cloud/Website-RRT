@@ -234,8 +234,9 @@ async function look(page) {
       document.querySelectorAll('#grid > :not(.skel-tile)').length >= 40, null, { timeout: 15000 });
     await page.waitForTimeout(300);
     v = await look(page);
-    // A card shows the price and, struck through, the old price (the shop design has no "% off").
-    const offs = v.tiles.map((t) => { if (/Sold out/i.test(t)) return -1; const m = (t.match(/\u20b9\s?[\d,]+(?:\.\d+)?/g) || []).map((x) => Number(x.replace(/[^\d.]/g, ''))); return m.length >= 2 && m[1] > m[0] ? Math.round((m[1] - m[0]) * 100 / m[1]) : 0; });
+    // A card shows the price and, struck through, the old price, in either order (the shelves put the
+    // struck-through one first, as the Acme look does; the shop design has no "% off").
+    const offs = v.tiles.map((t) => { if (/Sold out/i.test(t)) return -1; const m = (t.match(/\u20b9\s?[\d,]+(?:\.\d+)?/g) || []).map((x) => Number(x.replace(/[^\d.]/g, ''))); if (m.length < 2) return 0; const was = Math.max(m[0], m[1]), now = Math.min(m[0], m[1]); return was > now ? Math.round((was - now) * 100 / was) : 0; });
     check(v.tiles.length === 48, tag + ' discount: the whole listing read (' + v.tiles.length + ' of 48)');
     check(offs[0] === 75, tag + ' discount: the biggest discount first, from the second page (' + offs.slice(0, 6).join(',') + ')');
     check(offs.every((x, i) => i === 0 || x <= offs[i - 1]), tag + ' discount: biggest first, sold out last');
