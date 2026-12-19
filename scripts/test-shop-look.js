@@ -177,9 +177,13 @@ const MEASURE = () => {
       await p.setViewportSize({ width: 390, height: 844 }); await sleep(500); await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-phone.png') }); await p.evaluate(() => window.scrollTo(0, document.getElementById('grid').getBoundingClientRect().top + scrollY - 60)); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-phone-grid.png') }); await p.setViewportSize({ width: 1280, height: 860 });
     }
     await p.evaluate(() => { try { localStorage.removeItem('rr-look'); } catch (e) { /* private */ } }); await p.reload({ waitUntil: 'load' }); await sleep(1400);
-    const dk = await p.evaluate(() => ({ ground: getComputedStyle(document.body).backgroundColor, plate: getComputedStyle(document.querySelector('#grid .product')).backgroundColor }));
+    const dk = await p.evaluate(() => ({ ground: getComputedStyle(document.body).backgroundColor, plate: getComputedStyle(document.querySelector('#grid .product')).backgroundColor, photo: getComputedStyle(document.querySelector('#grid .product-picture')).backgroundColor,
+      bar: Number(getComputedStyle(document.querySelector('.header')).zIndex), guide: Number(getComputedStyle(document.getElementById('acGuide')).zIndex) }));
     if (process.env.SHOTS) { await sleep(400); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-dark.png') }); }
     ok(dk.ground === 'rgb(5, 10, 14)' && dk.plate === 'rgb(5, 10, 14)', 'dark theme: the same cells on the site\u2019s night ground (' + JSON.stringify(dk) + ')');
+    // Photos are shot on white and blend with multiply: on the night ground they must sit on a light plate,
+    // or every product turns near black (owner, 19 Dec 2026: "items not visible"). The bar stays above the guide.
+    ok(/^rgb\((2[2-5]\d), (2[2-5]\d), (2[2-5]\d)\)$/.test(dk.photo) && dk.bar > dk.guide, 'dark theme: every photo on a light plate, and the top bar above the pet guide (' + JSON.stringify(dk) + ')');
     await ctx.close();
   }
   {

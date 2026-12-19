@@ -579,3 +579,15 @@
 }
 /* the search bar on a product: SEARCH in the bar goes to the shop's own */
 :root:root body.rr-dark[data-page=product] .hsearch{display:none}
+
+/* ---- Dark theme: product photos on a light plate (owner, 19 Dec 2026: "items not visible").
+   The photos are shot on white and blend with "multiply" so the white melts into the page; on a
+   dark page multiply turned every photo near black. In dark, each photo sits on its own light
+   plate, so the blend melts the white into the plate and the product reads true. ---- */
+:root:root:not([data-look=light]) body.rr-dark :is(.product-picture,.bag-shot,.line-shot,.product-dialog .qa-shot,.pdp .gal .main,.pdp .thumbs button,.detail-photo){background:#f2f1f0!important}
+:root:root:not([data-look=light]) body.rr-dark .product-picture{padding:14px;border-radius:2px}
+:root:root:not([data-look=light]) body.rr-dark .pdp .gal .main{border-radius:2px}
+:root:root:not([data-look=light]) body.rr-dark .product-picture .no-shot{background:transparent}
+:root:root:not([data-look=light]) body.rr-dark .product-picture .no-shot::after{color:#6f6c6a}
+/* the top bar stays above the pet guide and the filter row while scrolling */
+:root:root body.rr-dark:is([data-page=shop],[data-page=product],[data-page=cart],[data-page=saved],[data-page=track]) .header{z-index:100}
