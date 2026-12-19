@@ -101,6 +101,7 @@ const MEASURE = (img) => {
     await page.goto(BASE + '/shop/p/' + PRODUCT.handle, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => { const i = document.getElementById('shot'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 15000 });
     await page.waitForTimeout(300);
+    if (process.env.SHOTS) { await page.evaluate(() => { document.documentElement.setAttribute('data-look', 'light'); }); await page.waitForTimeout(200); await page.screenshot({ path: path.join(process.env.SHOTS, 'product-top-' + name + '.png') }); await page.evaluate(() => { document.documentElement.removeAttribute('data-look'); }); }
     for (let i = 0; i < IMAGES.length; i++) {
       const shape = Object.keys(SHAPES)[i];
       if (i) {

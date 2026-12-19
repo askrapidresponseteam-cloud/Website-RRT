@@ -922,6 +922,7 @@
       if (!badge) return;
       var n = state ? state.count : S.cart().count;
       badge.textContent = n > 99 ? '99+' : String(n);
+      var bn = document.getElementById('bag-n'); if (bn) bn.textContent = n ? '[' + n + ']' : '';
       // The count in the top bar gives a small jump when something goes in.
       if (shown != null && n > shown) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
       shown = n;
@@ -1101,12 +1102,13 @@
 
     bagDlg = document.createElement('dialog');
     bagDlg.id = 'bag-dialog'; bagDlg.className = 'bag-dialog'; bagDlg.setAttribute('aria-labelledby', 'bag-title');
-    bagDlg.innerHTML = '<div class="dialog-head"><h2 id="bag-title">Your bag.</h2>' +
-      '<button type="button" class="close" data-close aria-label="Close bag">' + icon('close') + '</button></div>' +
+    bagDlg.innerHTML = '<div class="dialog-head"><a class="bag-page" href="/shop/cart">Go to bag page</a>' +
+      '<button type="button" class="close" data-close aria-label="Close bag">' + icon('close') + '</button>' +
+      '<h2 id="bag-title">Bag<span class="bag-n" id="bag-n"></span></h2></div>' +
       '<div id="bag-items" class="bag-items"></div>' +
-      '<div id="bag-footer" class="bag-footer" hidden><div class="subtotal"><span>Estimated total</span><strong id="subtotal"></strong></div>' +
+      '<div id="bag-footer" class="bag-footer" hidden><div class="subtotal"><span>Subtotal</span><strong id="subtotal"></strong></div>' +
       '<p>You\u2019ll complete your order with ' + esc(name) + '. Final prices, availability and delivery are confirmed there.</p>' +
-      '<a id="checkout-go" class="primary" href="/shop/cart?go=1">Continue to ' + esc(name) + ' ' + icon('arrow') + '</a></div>';
+      '<a id="checkout-go" class="primary" href="/shop/cart?go=1"><span>Checkout with ' + esc(name) + '</span> ' + icon('arrow') + '</a></div>';
     document.body.appendChild(bagDlg);
     wireDialog(bagDlg);
     bagDlg.addEventListener('click', function (e) {
@@ -1185,6 +1187,8 @@
       lines.forEach(function (l, i) { bagDrawn[l.variantId] = htmls[i]; });
     }
     var sub = bagDlg.querySelector('#subtotal');
+    var bagN = bagDlg.querySelector('#bag-n'), nNow = S.cart().count;
+    if (bagN) bagN.textContent = nNow ? '[' + nNow + ']' : '';
     if (sub) sub.textContent = S.money(st.subtotalPaise);
   }
 
@@ -1331,6 +1335,17 @@
       if (q) { var inp = form.querySelector('input'); if (inp && !inp.value) inp.value = q; }
       if (location.hash === '#search') setTimeout(function () { var i = form.querySelector('input'); if (i) i.focus(); }, 0);
     }
+    if (page === 'product') {
+      // The bar at the foot, as the reference's: the name at the left, the price on the button.
+      var ttl = document.getElementById('title'), bn = document.getElementById('acBarName'), pr = document.getElementById('priceRow'), addB = document.getElementById('add');
+      var sync = function () {
+        if (ttl && bn && bn.textContent !== ttl.textContent) bn.textContent = ttl.textContent;
+        var price = pr && pr.firstChild && pr.firstChild.nodeType === 3 ? pr.firstChild.nodeValue.trim() : '';
+        if (addB && addB.getAttribute('data-price') !== price) addB.setAttribute('data-price', price);
+      };
+      sync();
+      if (typeof MutationObserver === 'function') [ttl, pr].forEach(function (el) { if (el) new MutationObserver(sync).observe(el, { childList: true, characterData: true, subtree: true }); });
+    }
     if (page !== 'shop') return;
 
     // FILTER
@@ -1397,12 +1412,25 @@
         head.setAttribute('aria-expanded', open ? 'true' : 'false');
         try { sessionStorage.setItem('rr_guide', open ? 'open' : 'closed'); } catch (e) { /* private */ }
       });
+      // A pick shows that animal's things (owner, 19 Dec 2026: "that dog, cat guide isnt working":
+      // it only changed the tip). It runs the seller's own search, so it works with every partner
+      // store and every display; the tab stays chosen on the page it lands on.
+      function pick(k) {
+        guide.querySelectorAll('.ac-gtab').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-k') === k ? 'true' : 'false'); });
+        guide.querySelectorAll('[data-k]:not(.ac-gtab)').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-k') === k); });
+      }
+      var qNow = '';
+      try { qNow = (new URLSearchParams(location.search).get('q') || '').toLowerCase(); } catch (e) { qNow = ''; }
+      var chosen = '';
+      ['kitten', 'puppy', 'cat', 'dog'].forEach(function (k) { if (!chosen && new RegExp('(^|\\s)' + k + '(\\s|$)').test(qNow)) chosen = k; });
+      if (chosen) pick(chosen);
       guide.addEventListener('click', function (e) {
         var t = e.target.closest && e.target.closest('.ac-gtab');
         if (!t) return;
         var k = t.getAttribute('data-k');
-        guide.querySelectorAll('.ac-gtab').forEach(function (b) { b.setAttribute('aria-selected', b === t ? 'true' : 'false'); });
-        guide.querySelectorAll('[data-k]:not(.ac-gtab)').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-k') === k); });
+        pick(k);
+        try { sessionStorage.setItem('rr_guide', 'open'); } catch (err) { /* private */ }
+        location.href = '/shop?q=' + encodeURIComponent(k);
       });
     }
   });

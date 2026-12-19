@@ -136,22 +136,13 @@
       </div>
       <div class="thumbs" id="thumbs"></div>
     </div>
-    <div>
+    <div class="ac-pinfo">
       <div class="eyebrow"><a id="brand" href="/shop">RRT Selection</a><span id="tags"></span></div>
-      <h1 id="title"></h1>
+      <div class="ac-ptitle"><a class="ac-home" href="/shop">RRT</a><h1 id="title"></h1></div>
       <div class="price-row" id="priceRow"><span class="skel"></span></div>
       <p class="stock" id="stock">Checking availability…</p>
       <p class="veg-note" id="vegNote" hidden></p>
-  <div id="sizes" hidden></div>
-      <div id="options"></div>
-      <div class="buy">
-        <div class="qty">
-          <button type="button" id="minus" aria-label="Reduce quantity">−</button>
-          <input id="qty" value="1" inputmode="numeric" aria-label="Quantity">
-          <button type="button" id="plus" aria-label="Increase quantity">+</button>
-        </div>
-        <button class="btn-solid" id="add" disabled>Checking price…</button>
-      </div>
+  
       <div class="buy2">
         <button class="btn-line" id="buyNow" disabled>Buy now</button>
         <button class="btn-line" id="share">Share</button>
@@ -166,7 +157,16 @@
          invoice. <span id="policyShipWrap"><a id="policyShip" target="_blank" rel="noopener">Shipping policy</a> ·</span>
          <a id="policyRefund" target="_blank" rel="noopener">Refund policy</a>.</p>
     </div>
-  </div>
+  <div class="ac-buybar" id="acBuy"><b class="ac-bname" id="acBarName" aria-hidden="true"></b><div class="ac-bopts"><div id="sizes" hidden></div>
+      <div id="options"></div></div><div class="buy">
+        <div class="qty">
+          <button type="button" id="minus" aria-label="Reduce quantity">−</button>
+          <input id="qty" value="1" inputmode="numeric" aria-label="Quantity">
+          <button type="button" id="plus" aria-label="Increase quantity">+</button>
+        </div>
+        <button class="btn-solid" id="add" disabled>Checking price…</button>
+      </div></div>
+</div>
 
   <div class="state" id="err" hidden></div>
 

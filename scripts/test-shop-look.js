@@ -207,7 +207,17 @@ const MEASURE = () => {
     await p.click('#grid .product:nth-child(1) .tile-step [data-step="-1"]'); await sleep(500);
     const gone = await p.evaluate(() => ({ n: document.getElementById('bagCount').textContent, add: !!document.querySelector('#grid .product:nth-child(1) [data-add]') }));
     ok(gone.n === '3' && gone.add, '- on the card takes it out again, and the + comes back (' + JSON.stringify(gone) + ')');
+    // The pet guide works: a pick shows that animal's things (the seller's own search) and stays chosen.
+    {
+      const go = await open(1280, 800, '/shop'); const g = go.p; await sleep(600);
+      await g.click('.ac-gtab[data-k="cat"]'); await g.waitForURL('**/shop?q=cat', { timeout: 8000 }); await sleep(700);
+      const gd = await g.evaluate(() => ({ sel: document.querySelector('.ac-gtab[aria-selected=true]').dataset.k, tip: [...document.querySelectorAll('.ac-gdesc p')].filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.dataset.k).join(), tags: [...document.querySelectorAll('.ac-gfor .on a')].map((a) => a.getAttribute('href')).join(' ') }));
+      ok(gd.sel === 'cat' && gd.tip === 'cat' && /^\/shop\?q=cat\+food /.test(gd.tags), 'the pet guide: Cat shows cat things and stays chosen; its tags search too (' + JSON.stringify(gd) + ')');
+      await go.ctx.close();
+    }
     await p.click('#bag-button'); await sleep(400);
+    const bagHead = await p.evaluate(() => ({ n: document.getElementById('bag-n').textContent, t: document.getElementById('bag-title').firstChild.nodeValue, page: document.querySelector('#bag-dialog .bag-page').getAttribute('href'), w: Math.round(document.getElementById('bag-dialog').getBoundingClientRect().width / innerWidth * 100) }));
+    ok(/^\[\d+\]$/.test(bagHead.n) && bagHead.t === 'Bag' && bagHead.page === '/shop/cart' && bagHead.w >= 55, 'the bag as the reference\u2019s cart: BAG [n], a link to the bag page, a wide sheet (' + JSON.stringify(bagHead) + ')');
     const bag = await p.evaluate(() => ({ lines: document.querySelectorAll('#bag-items .bag-item').length, total: document.getElementById('subtotal').textContent, go: document.getElementById('checkout-go').getAttribute('href') }));
     await p.click('#bag-items .bag-item:first-child [data-change="1"]'); await sleep(300);
     const more = await p.evaluate(() => document.querySelector('#bag-items .bag-item:first-child .quantity span').textContent);
