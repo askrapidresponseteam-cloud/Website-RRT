@@ -171,15 +171,39 @@ const MEASURE = () => {
       && /^name, brand, photo, button, ADD TO BAG \| price at the right \| full width, cell edge 1px 1px, button edge 1px r2px$/.test(look.layout) && look.head === '20px 700 13px' && look.cols === 4,
       'white theme, the reference: white, condensed capitals, hairline cells 4 across; name, brand, photo, then one full-width ADD TO BAG with the price at its right (' + JSON.stringify(look) + ')');
     if (process.env.SHOTS) { // stand-in packshots (the mocked store has no photos), then a picture of the shelves
-      const putShots = () => p.evaluate(() => { const svg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130"><rect x="22" y="10" width="56" height="110" rx="6" fill="#c8102e"/><rect x="30" y="40" width="40" height="30" fill="#fff"/></svg>');
+      const putShots = () => p.evaluate(() => { const svg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130"><rect width="100" height="130" fill="#fff"/><rect x="22" y="10" width="56" height="110" rx="6" fill="#c8102e"/><rect x="30" y="40" width="40" height="30" fill="#fff"/></svg>');
         document.querySelectorAll('#grid .product-picture .product-open').forEach((a) => { if (a.dataset.shot) return; a.dataset.shot = '1'; if (a.closest('.product') === document.querySelector('#grid .product')) { a.querySelectorAll('img:not([src])').forEach((x) => x.remove()); return; } /* the first stays photo-less: shows the no-photo panel */ a.textContent = ''; const i = document.createElement('img'); a.appendChild(i); i.src = svg; }); });
       await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white.png') }); await p.evaluate(() => window.scrollTo(0, document.getElementById('grid').getBoundingClientRect().top + scrollY - 60)); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-grid.png') }); await p.click('#acFilter'); await sleep(450); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-filter.png') }); await p.click('#acClose'); await sleep(300); for (let k = 0; k < 6; k++) { await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, document.documentElement.scrollHeight); }); await sleep(500); } await p.evaluate(() => { const f = document.querySelector('.ac-foot'); window.scrollTo(0, f.getBoundingClientRect().top + scrollY - 200); }); await sleep(500); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-foot.png') }); await p.click('#bag-button'); await sleep(500); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-bag.png') }); await p.keyboard.press('Escape'); await sleep(300); await p.evaluate(() => window.scrollTo(0, 0));
       await p.setViewportSize({ width: 390, height: 844 }); await sleep(500); await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-phone.png') }); await p.evaluate(() => window.scrollTo(0, document.getElementById('grid').getBoundingClientRect().top + scrollY - 60)); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-phone-grid.png') }); await p.setViewportSize({ width: 1280, height: 860 });
     }
     await p.evaluate(() => { try { localStorage.removeItem('rr-look'); } catch (e) { /* private */ } }); await p.reload({ waitUntil: 'load' }); await sleep(1400);
-    const dk = await p.evaluate(() => ({ ground: getComputedStyle(document.body).backgroundColor, plate: getComputedStyle(document.querySelector('#grid .product')).backgroundColor, photo: getComputedStyle(document.querySelector('#grid .product-picture')).backgroundColor,
+    const dk = await p.evaluate(() => ({ ground: getComputedStyle(document.body).backgroundColor, plate: getComputedStyle(document.querySelector('#grid .product')).backgroundColor, photo: getComputedStyle(document.querySelector('#grid .product-picture>.product-open')).backgroundColor,
       bar: Number(getComputedStyle(document.querySelector('.header')).zIndex), guide: Number(getComputedStyle(document.getElementById('acGuide')).zIndex) }));
-    if (process.env.SHOTS) { await sleep(400); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-dark.png') }); }
+    // Names of different lengths (2, 3 and 5 lines): in every row the plates are one size, tops and
+    // bottoms in line, flush with the button's edges and clear of it, and no name runs into the heart.
+    {
+      await p.evaluate(() => { const t = document.querySelectorAll('#grid .product h3 a'); if (t[1]) t[1].textContent = 'Pedigree Pro Expert Nutrition for Large Breed Puppy (3 to 18 Months) Dog Dry Food'; if (t[2]) t[2].textContent = 'Drools Cat Litter'; if (t[3]) t[3].textContent = 'Royal Canin Maxi Puppy Dog Dry Food with a very long name that runs on and on for five lines at least'; });
+      await sleep(300);
+      for (const [vw, cols] of [[1280, 4], [900, 3], [390, 2]]) {
+        await p.setViewportSize({ width: vw, height: 900 }); await sleep(400);
+        const al = await p.evaluate((cols) => [...document.querySelectorAll('#grid .product')].slice(0, cols).map((c) => { const r = (e) => e.getBoundingClientRect(); const pl = r(c.querySelector('.product-picture>.product-open')), bt = r(c.querySelector('.product-bottom')), h = r(c.querySelector('h3')), hv = r(c.querySelector('.save')), cl = r(c);
+          return { top: Math.round(pl.top), bot: Math.round(pl.bottom), w: Math.round(pl.width), hgt: Math.round(pl.height), flushL: Math.round(pl.left - bt.left), flushR: Math.round(bt.right - pl.right), gap: Math.round(bt.top - pl.bottom), heart: Math.round(hv.left - h.right), edge: Math.round(h.left - cl.left) }; }), cols);
+        const same = (k) => al.every((a) => Math.abs(a[k] - al[0][k]) <= 1);
+        ok(same('top') && same('bot') && same('w') && al.every((a) => Math.abs(a.w - a.hgt) <= 1 && Math.abs(a.flushL) <= 1 && Math.abs(a.flushR) <= 1 && a.gap >= 9 && a.heart >= 4 && a.edge >= 14),
+          'dark theme at ' + vw + ' px: plates one size, in line, flush with the button, clear of it; names clear of the heart and the edge (' + JSON.stringify(al) + ')');
+      }
+      await p.setViewportSize({ width: 1280, height: 860 }); await sleep(300);
+    }
+    if (process.env.SHOTS) {
+      const svgD = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130"><rect width="100" height="130" fill="#fff"/><rect x="22" y="10" width="56" height="110" rx="6" fill="#c8102e"/><rect x="30" y="40" width="40" height="30" fill="#f6c343"/></svg>');
+      const putD = () => p.evaluate((src) => document.querySelectorAll('#grid .product-picture>.product-open').forEach((a, n) => { if (!n) return; a.textContent = ''; const i = document.createElement('img'); i.src = src; a.appendChild(i); }), svgD);
+      await sleep(400); await putD(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-dark.png') });
+      await p.evaluate(() => window.scrollTo(0, document.getElementById('grid').getBoundingClientRect().top + scrollY - 60)); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-dark-grid.png') });
+      await p.evaluate(() => { try { localStorage.setItem('rr-look', 'light'); } catch (e) {} document.documentElement.setAttribute('data-look', 'light'); }); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-grid2.png') });
+      await p.evaluate(() => { try { localStorage.removeItem('rr-look'); } catch (e) {} document.documentElement.removeAttribute('data-look'); });
+      await p.setViewportSize({ width: 390, height: 844 }); await sleep(500); await putD(); await p.evaluate(() => window.scrollTo(0, document.getElementById('grid').getBoundingClientRect().top + scrollY - 60)); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-dark-phone.png') });
+      await p.setViewportSize({ width: 1280, height: 860 }); await sleep(400);
+    }
     ok(dk.ground === 'rgb(5, 10, 14)' && dk.plate === 'rgb(5, 10, 14)', 'dark theme: the same cells on the site\u2019s night ground (' + JSON.stringify(dk) + ')');
     // Photos are shot on white and blend with multiply: on the night ground they must sit on a light plate,
     // or every product turns near black (owner, 19 Dec 2026: "items not visible"). The bar stays above the guide.

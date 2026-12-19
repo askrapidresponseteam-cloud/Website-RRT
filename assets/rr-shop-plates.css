@@ -90,11 +90,12 @@
 :root:root body.rr-dark .header #bag-button .bag-count::before{content:"["}
 :root:root body.rr-dark .header #bag-button .bag-count::after{content:"]"}
 /* the ticker: one line that runs right to left in a 231px window, as the reference's */
-:root:root body.rr-dark .header .ac-ticker{width:231px;overflow:hidden;margin-right:17px;font:700 15px/15px var(--ac-cond);text-transform:uppercase;color:var(--ac-ink);white-space:nowrap}
-:root:root body.rr-dark .header .ac-ticker span{display:inline-block;animation:acTick 16s linear -5s infinite;transform:translate3d(231px,0,0)}
+:root:root body.rr-dark .header .ac-ticker{width:231px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);margin-right:17px;font:700 15px/15px var(--ac-cond);text-transform:uppercase;color:var(--ac-ink);white-space:nowrap}
+:root:root body.rr-dark .header .ac-ticker>span{display:inline-flex;animation:acTick 22s linear infinite;will-change:transform}
+:root:root body.rr-dark .header .ac-ticker>span>i{font:inherit;font-style:normal;padding-right:48px;white-space:nowrap}
 :root:root body.rr-dark .header .ac-ticker b{font:inherit}
-@keyframes acTick{0%{transform:translate3d(231px,0,0)}100%{transform:translate3d(-100%,0,0)}}
-@media (prefers-reduced-motion:reduce){:root:root body.rr-dark .header .ac-ticker span{animation:none;transform:none}}
+@keyframes acTick{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-50%,0,0)}}
+@media (prefers-reduced-motion:reduce){:root:root body.rr-dark .header .ac-ticker>span{animation:none;transform:none}}
 @media (max-width:1099px){:root:root body.rr-dark .header .ac-ticker{display:none}}
 @media (max-width:899px){
   :root:root body.rr-dark .header .ac-links{display:none}
@@ -235,8 +236,14 @@
 :root:root body.rr-dark .product .save{position:absolute;z-index:13;top:23px;right:22px;width:32px;height:32px;display:grid;place-items:center;background:transparent;border:0;border-radius:0;color:var(--ac-ink);padding:0}
 :root:root body.rr-dark .product .save svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.4;fill:none}
 :root:root body.rr-dark .product .save[aria-pressed=true] svg{fill:currentColor}
-:root:root body.rr-dark .product-picture{display:flex;padding:20px;margin:0;background:transparent;border:0;aspect-ratio:auto;overflow:visible;position:static}
-:root:root body.rr-dark .product-picture>.product-open{display:block;width:100%;margin:auto auto 0;aspect-ratio:1/1;background:transparent;padding:0}
+:root:root body.rr-dark .product-picture{display:flex;padding:20px 0;margin:0;background:transparent;border:0;aspect-ratio:auto;overflow:visible;position:static}
+:root:root body.rr-dark .product-picture{align-items:flex-end}
+/* a fixed square at the foot of the cell: never stretched by a long name in the next cell */
+:root:root body.rr-dark .product-picture>.product-open{display:block;flex:none;align-self:flex-end;width:100%;height:auto;margin:auto auto 0;aspect-ratio:1/1;background:transparent;padding:0;position:relative;overflow:hidden;min-height:0}
+/* the photo is laid inside the square, never sizing it: a tall photo cannot stretch its plate */
+:root:root body.rr-dark .product-picture>.product-open>:is(img,.no-shot){position:absolute;top:var(--pp,0%);left:var(--pp,0%);width:calc(100% - 2 * var(--pp,0%))!important;height:calc(100% - 2 * var(--pp,0%))!important;min-height:0;object-fit:contain}
+:root:root body.rr-dark .product-picture>.product-open{--pp:8%}
+:root:root body.rr-dark .product-picture>.product-open>.no-shot{top:0;left:0;width:100%!important;height:100%!important}
 :root:root body.rr-dark .product-picture img{width:100%;height:100%;object-fit:contain;padding:0;background:transparent;mix-blend-mode:multiply;transform:none;transition:none}
 :root:root body.rr-dark .product-picture:hover img{transform:none}
 /* A product with no photo: a soft panel that says so, never a blank square that looks unfinished. */
@@ -584,10 +591,18 @@
    The photos are shot on white and blend with "multiply" so the white melts into the page; on a
    dark page multiply turned every photo near black. In dark, each photo sits on its own light
    plate, so the blend melts the white into the plate and the product reads true. ---- */
-:root:root:not([data-look=light]) body.rr-dark :is(.product-picture,.bag-shot,.line-shot,.product-dialog .qa-shot,.pdp .gal .main,.pdp .thumbs button,.detail-photo){background:#f2f1f0!important}
-:root:root:not([data-look=light]) body.rr-dark .product-picture{padding:14px;border-radius:2px}
+:root:root:not([data-look=light]) body.rr-dark :is(.product-picture>.product-open,.bag-shot,.line-shot,.product-dialog .qa-shot,.pdp .gal .main,.pdp .thumbs button,.detail-photo){background:#f2f1f0!important}
+/* the plate is the photo's own square, as the white theme places it: same size in every cell,
+   20px clear of the button, the product floating inside it */
+:root:root:not([data-look=light]) body.rr-dark .product-picture>.product-open{border-radius:3px;padding:0;--pp:8%}
+@media (max-width:749px){:root:root:not([data-look=light]) body.rr-dark .product-picture{padding:6px 0 12px}}
 :root:root:not([data-look=light]) body.rr-dark .pdp .gal .main{border-radius:2px}
-:root:root:not([data-look=light]) body.rr-dark .product-picture .no-shot{background:transparent}
+:root:root:not([data-look=light]) body.rr-dark .product-picture .no-shot{background:transparent;min-height:0}
 :root:root:not([data-look=light]) body.rr-dark .product-picture .no-shot::after{color:#6f6c6a}
 /* the top bar stays above the pet guide and the filter row while scrolling */
 :root:root body.rr-dark:is([data-page=shop],[data-page=product],[data-page=cart],[data-page=saved],[data-page=track]) .header{z-index:100}
+/* the in-bag "- n +" button is exactly the height of ADD TO BAG, so a card in the bag lines up with the rest */
+:root:root body.rr-dark .product .atc{box-sizing:border-box}
+:root:root body.rr-dark .product .atc.in{height:29px;min-height:29px}
+:root:root body.rr-dark .product .atc.in button{height:100%}
+@media (max-width:749px){:root:root body.rr-dark .product .atc.in{height:31px;min-height:31px}}
