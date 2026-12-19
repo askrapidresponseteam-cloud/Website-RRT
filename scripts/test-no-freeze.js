@@ -104,8 +104,10 @@ async function longest(page, run, settleMs) {
     // "Show more" (never a page that grows without end); the reader presses it.
     const TARGET = 1200;
     let stoppedAt = 0;
+    // Up to 700 scroll steps: on a busy test machine (4x slower processor) 400 sometimes ran out
+    // a page or two short of 1200; the page itself is the same either way.
     const growing = await longest(page, async () => {
-      for (let i = 0; i < 400; i++) {
+      for (let i = 0; i < 700; i++) {
         const st = await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight);
           const m = document.getElementById('more'); return { n: document.querySelectorAll('#grid .product').length, more: !!m && !m.hidden && !m.disabled }; });
         if (st.n >= TARGET) break;

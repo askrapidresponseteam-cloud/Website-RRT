@@ -64,57 +64,156 @@
 :root:root[data-look=light] body.rr-dark{--ac-ink:#000000;--ac-ground:#ffffff;--ac-line:#c3c3c3;--ac-soft:#e3e2e2;--ac-muted:#aeaaaa}
 @media (max-width:749px){:root:root[data-look=light] body.rr-dark{--ac-line:#e3e2e2}}
 
-/* the shop's own bar: links in condensed capitals, BAG [n] */
-:root:root body.rr-dark .header{background:var(--ac-ground);border-bottom:0;min-height:72px}
-:root:root body.rr-dark .header :is(.shop-name,.saved-label,#bag-button>span:first-child){font:700 15px/15px var(--ac-cond);text-transform:uppercase;letter-spacing:0;color:var(--ac-ink)}
+/* ---- The bar (every shop page), as the reference's: text links at the left, a ticker, SEARCH,
+   SAVED and BAG [n] at the right, all in 15px condensed capitals. Phones: MENU at the left,
+   SEARCH and BAG [n] at the right. ---- */
+:root:root body.rr-dark .header{background:var(--ac-ground);border-bottom:0;min-height:72px;height:72px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px;box-shadow:none}
+:root:root body.rr-dark .header .header-left{display:flex;align-items:center;gap:16.5px;min-width:0;padding:0;margin:0}
+:root:root body.rr-dark .header :is(.ac-links a,.shop-name,.saved-label,#bag-button>span:first-child,.ac-search-link,.menu-t,.lk-t){font:700 15px/15px var(--ac-cond);text-transform:uppercase;letter-spacing:0;color:var(--ac-ink);text-decoration:none;white-space:nowrap}
+:root:root body.rr-dark .header .ac-links{display:flex;gap:16.5px;align-items:center}
+:root:root body.rr-dark .header .ac-links a[aria-current=page]{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+:root:root body.rr-dark .header .shop-name{display:none}
+:root:root body.rr-dark .header .menu-button{display:inline-flex;width:auto;height:auto;padding:0;border:0;background:transparent;gap:0}
+:root:root body.rr-dark .header .menu-button>span{display:none}
+:root:root body.rr-dark .header .look-switch{width:auto;height:auto;padding:0;border:0;background:transparent;display:inline-flex;margin-left:16px}
+:root:root body.rr-dark .header .look-switch svg{display:none!important}
+:root:root body.rr-dark .header .look-switch .lk-t-d{display:none}
+:root:root[data-look=light] body.rr-dark .header .look-switch .lk-t-w{display:none}
+:root:root[data-look=light] body.rr-dark .header .look-switch .lk-t-d{display:inline}
+:root:root body.rr-dark[data-page=shop] .header .brand{display:none}
+:root:root body.rr-dark .header .brand{position:absolute;left:50%;transform:translateX(-50%)}
+:root:root body.rr-dark .header .header-actions{display:flex;align-items:center;gap:17px;margin-left:auto}
+:root:root body.rr-dark .header .header-actions>*{border:0;padding:0;background:transparent;min-height:0;height:auto;box-shadow:none}
 :root:root body.rr-dark .header .saved-button svg{display:none}
-:root:root body.rr-dark .header #bag-button{border:0;background:transparent;padding:0;gap:6px;font:700 15px/15px var(--ac-cond);color:var(--ac-ink)}
-:root:root body.rr-dark .header #bag-button .bag-count{border:0;background:transparent;min-width:0;width:auto;height:auto;padding:0;font:700 15px/15px var(--ac-cond);color:var(--ac-ink);border-radius:0}
+:root:root body.rr-dark .header #bag-button{border:0;background:transparent;padding:0;gap:6px;font:700 15px/15px var(--ac-cond);color:var(--ac-ink);display:inline-flex;align-items:center}
+:root:root body.rr-dark .header #bag-button .bag-count{border:0;background:transparent;min-width:0;width:auto;height:auto;padding:0;font:700 15px/15px var(--ac-cond);color:var(--ac-ink);border-radius:0;display:inline-flex;gap:2.5px}
 :root:root body.rr-dark .header #bag-button .bag-count::before{content:"["}
 :root:root body.rr-dark .header #bag-button .bag-count::after{content:"]"}
-:root:root body.rr-dark .header .header-actions>*{border:0;padding-inline:14px}
-@media (max-width:749px){:root:root body.rr-dark .header{min-height:53px}}
-
-/* the shop page runs edge to edge, like the reference; the rest keeps the reference's margins */
-:root:root body.rr-dark[data-page=shop] .shell{max-width:none;margin:0;padding:0;border:0;background:var(--ac-ground)}
-:root:root body.rr-dark[data-page=shop] .shell>:not(.catalog){margin-inline:28px}
-:root:root body.rr-dark[data-page=shop] .crumb,:root:root body.rr-dark[data-page=shop] .shop-note{font:400 12px/1.4 var(--ac-body);color:var(--ac-ink)}
-:root:root body.rr-dark[data-page=shop] .catalog{padding:0;margin:0;font-family:var(--ac-body);color:var(--ac-ink)}
-/* the title: condensed capitals, RRT then the shelf, its count raised at its corner */
-:root:root body.rr-dark[data-page=shop] .catalog-top{padding:70px 28px 0;margin:0;display:flex;align-items:flex-start;justify-content:space-between;gap:28px}
-:root:root body.rr-dark[data-page=shop] .catalog-title{display:block;position:relative}
-:root:root body.rr-dark[data-page=shop] .catalog-title h1{font:700 48px/48px var(--ac-cond) !important;text-transform:uppercase;letter-spacing:0;color:var(--ac-ink);margin:0;display:inline}
-:root:root body.rr-dark[data-page=shop] .catalog-title h1::before{content:"RRT";display:inline-block;margin-right:40px}
-:root:root body.rr-dark[data-page=shop] #count{display:inline-block;vertical-align:top;margin:0 0 0 8px;font:700 13px/13px var(--ac-cond);letter-spacing:.195px;text-transform:uppercase;color:var(--ac-ink)}
-:root:root body.rr-dark[data-page=shop] #count:not(:empty)::before{content:"["}
-:root:root body.rr-dark[data-page=shop] #count:not(:empty)::after{content:"]"}
-:root:root body.rr-dark[data-page=shop] #pageCopy.sr{position:static;width:auto;height:auto;clip:auto;clip-path:none;overflow:visible;white-space:normal;margin:18px 28px 0 calc(28px + 152px);max-width:349px;font:400 14px/20px var(--ac-body);color:var(--ac-ink);padding:0 0 118px}
-/* the search: one outlined field at the right */
-:root:root body.rr-dark[data-page=shop] .catalog-top .hsearch{border:1px solid var(--ac-line);border-radius:3px;background:transparent;min-height:29px;width:min(320px,40%);padding:0 10px}
-:root:root body.rr-dark[data-page=shop] .catalog-top .hsearch input{font:400 13px/1.2 var(--ac-body);color:var(--ac-ink)}
-@media (max-width:749px){
-  :root:root body.rr-dark[data-page=shop] .shell>:not(.catalog){margin-inline:16px}
-  :root:root body.rr-dark[data-page=shop] .catalog-top{padding:60px 16px 0;flex-direction:column;gap:16px}
-  :root:root body.rr-dark[data-page=shop] .catalog-title h1{font-size:36px !important;line-height:36px !important}
-  :root:root body.rr-dark[data-page=shop] .catalog-title h1::before{display:block;margin:0 0 3px}
-  :root:root body.rr-dark[data-page=shop] #pageCopy.sr{display:none}
-  :root:root body.rr-dark[data-page=shop] .catalog-top .hsearch{width:100%}
-  :root:root body.rr-dark[data-page=shop] .catalog-top{padding-bottom:50px}
+/* the ticker: one line that runs right to left in a 231px window, as the reference's */
+:root:root body.rr-dark .header .ac-ticker{width:231px;overflow:hidden;margin-right:17px;font:700 15px/15px var(--ac-cond);text-transform:uppercase;color:var(--ac-ink);white-space:nowrap}
+:root:root body.rr-dark .header .ac-ticker span{display:inline-block;animation:acTick 16s linear -5s infinite;transform:translate3d(231px,0,0)}
+:root:root body.rr-dark .header .ac-ticker b{font:inherit}
+@keyframes acTick{0%{transform:translate3d(231px,0,0)}100%{transform:translate3d(-100%,0,0)}}
+@media (prefers-reduced-motion:reduce){:root:root body.rr-dark .header .ac-ticker span{animation:none;transform:none}}
+@media (max-width:1099px){:root:root body.rr-dark .header .ac-ticker{display:none}}
+@media (max-width:899px){
+  :root:root body.rr-dark .header .ac-links{display:none}
 }
-/* the filter row: a hairline over it, outlined condensed buttons, the open shelf in black */
-:root:root body.rr-dark[data-page=shop] .shelf-tools{position:sticky;top:0;z-index:30;background:var(--ac-ground);border-top:1px solid var(--ac-line);border-bottom:0;margin:0;padding:11px 20px 12px;gap:6px;display:flex;align-items:center;justify-content:space-between}
-:root:root body.rr-dark[data-page=shop] .shelf-tools .tabs{display:flex;gap:6px;border:0;margin:0;padding:0;overflow-x:auto;scrollbar-width:none}
-:root:root body.rr-dark[data-page=shop] :is(.shelf-tools .tabs a,.tabs.aisles a,.tabs.aisles button,.brand-bar a,.brand-bar button,.filters-btn,.stock-btn,.sort,.active-filters button){
-  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:29px;padding:9px 11px 5px 10px;border:1px solid var(--ac-line);border-radius:3px;background:transparent;color:var(--ac-ink);
-  font:700 13px/13px var(--ac-cond);letter-spacing:.26px;text-transform:uppercase;text-decoration:none;box-shadow:none;transition:all .3s ease}
-:root:root body.rr-dark[data-page=shop] :is(.shelf-tools .tabs a,.tabs.aisles a,.tabs.aisles button,.brand-bar a,.brand-bar button,.filters-btn,.stock-btn,.active-filters button):hover,
-:root:root body.rr-dark[data-page=shop] :is(.shelf-tools .tabs a,.tabs.aisles a,.tabs.aisles button,.brand-bar a,.brand-bar button)[aria-pressed=true]{background:var(--ac-ink);border-color:var(--ac-ink);color:var(--ac-soft)}
-:root:root body.rr-dark[data-page=shop] .shelf-tools .tabs a::after{display:none}
-:root:root body.rr-dark[data-page=shop] .tools-right{display:flex;gap:6px;align-items:center}
-:root:root body.rr-dark[data-page=shop] .sort select{font:700 13px/13px var(--ac-cond);text-transform:uppercase;color:var(--ac-ink);background:transparent;border:0;padding:0 2px;min-height:0}
-:root:root body.rr-dark[data-page=shop] .stock-btn input{width:13px;height:13px;margin:0 4px 0 0;accent-color:var(--ac-ink)}
-:root:root body.rr-dark[data-page=shop] :is(.tabs.aisles,.brand-bar,.active-filters,.notice){margin:0;padding:0 20px 11px;border:0;gap:6px}
-@media (max-width:749px){:root:root body.rr-dark[data-page=shop] .shelf-tools{padding:11px 16px;flex-wrap:wrap}}
+@media (max-width:749px){
+  :root:root body.rr-dark .header{min-height:53px;height:53px;padding:0 16px}
+  :root:root body.rr-dark .header .saved-button{display:none}
+  :root:root body.rr-dark .header .look-switch{margin-left:14px}
+}
+
+/* ---- The page: edge to edge, white, the reference's margins ---- */
+:root:root body.rr-dark[data-page=shop] .shell{max-width:none;margin:0;padding:0;border:0;background:var(--ac-ground)}
+/* the reference has no breadcrumb or seller line: the ticker and the foot say who sells */
+:root:root body.rr-dark[data-page=shop] :is(.crumb,.shop-note){display:none!important}
+:root:root body.rr-dark[data-page=shop] .coupon-strip{margin:0 28px}
+:root:root body.rr-dark[data-page=shop] .catalog{padding:0;margin:0;font-family:var(--ac-body);color:var(--ac-ink);position:relative}
+
+/* the hero: RRT, then the shelf in 48px condensed capitals with its count raised at its corner;
+   the copy under it, 152px in; the pet guide in the reference's orange box at the right */
+:root:root body.rr-dark[data-page=shop] .catalog-top{padding:70px 28px 0;margin:0;display:block;position:relative}
+:root:root body.rr-dark[data-page=shop] .catalog-title{display:block;position:static}
+:root:root body.rr-dark[data-page=shop] .ac-title{font:700 48px/1 var(--ac-cond)!important;text-transform:uppercase;letter-spacing:0;color:var(--ac-ink);margin:0 0 18px;display:flex;gap:40px;max-width:560px}
+:root:root body.rr-dark[data-page=shop] .ac-title a{color:inherit;text-decoration:none;padding-top:3px;margin-top:-3px}
+:root:root body.rr-dark[data-page=shop] .ac-title .ac-t{display:inline;position:relative}
+:root:root body.rr-dark[data-page=shop] .ac-title #pageTitle{font:inherit;text-transform:inherit}
+:root:root body.rr-dark[data-page=shop] .ac-qty{position:absolute;margin-left:8px;top:0;white-space:nowrap;font:700 12px/12px var(--ac-cond);letter-spacing:0;text-transform:uppercase;color:var(--ac-ink)}
+:root:root body.rr-dark[data-page=shop] .ac-qty:not(:empty)::before{content:"["}
+:root:root body.rr-dark[data-page=shop] .ac-qty:not(:empty)::after{content:"]"}
+:root:root body.rr-dark[data-page=shop] .ac-desc{margin:0 28px 0 calc(28px + 152px);max-width:349px;padding:0 0 118px;font:400 14px/20px var(--ac-body);color:var(--ac-ink)}
+/* the search opens under the bar, from SEARCH (or #search) */
+:root:root body.rr-dark[data-page=shop] .catalog-top .hsearch{display:none;position:fixed;left:0;right:0;top:72px;z-index:60;width:auto;margin:0;padding:0 28px;height:56px;align-items:center;gap:10px;
+  background:var(--ac-ground);border:0;border-top:1px solid var(--ac-line);border-bottom:1px solid var(--ac-line);border-radius:0}
+:root:root.ac-search-open body.rr-dark[data-page=shop] .catalog-top .hsearch{display:flex}
+:root:root body.rr-dark[data-page=shop] .catalog-top .hsearch input{flex:1;font:400 18px/1.3 var(--ac-body);color:var(--ac-ink);background:transparent;border:0;outline:0;min-width:0}
+:root:root body.rr-dark[data-page=shop] .catalog-top .hsearch svg{width:16px;height:16px}
+:root:root body.rr-dark[data-page=shop] .catalog-top .hsearch .sugg{top:100%}
+:root:root.ac-search-open body.rr-dark .header .ac-search-link{text-decoration:underline;text-underline-offset:3px}
+
+/* the pet guide: the reference's orange box, black type, its rules in a deeper orange */
+:root:root body.rr-dark[data-page=shop] .ac-guide{--ac-or:#ce5936;--ac-or-line:#9b1b01;position:relative;float:right;margin:0 28px 9px 28px;z-index:40;width:100%;max-width:369px;padding:20px 20px 18px;background:var(--ac-or);color:#000;font:400 14px/20px var(--ac-body)}
+:root:root body.rr-dark[data-page=shop] .ac-guide *{color:#000}
+:root:root body.rr-dark[data-page=shop] .ac-ghead{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;padding:10px 0;margin:0;background:transparent;border:0;cursor:pointer;font:700 13px/1 var(--ac-cond);letter-spacing:.195px;text-transform:uppercase;text-align:left}
+:root:root body.rr-dark[data-page=shop] .ac-gstate{white-space:nowrap}
+:root:root body.rr-dark[data-page=shop] .ac-ghead[aria-expanded=true] .o,:root:root body.rr-dark[data-page=shop] .ac-ghead[aria-expanded=false] .c{display:none}
+:root:root body.rr-dark[data-page=shop] .ac-ghead[aria-expanded=false]+.ac-gmain{display:none}
+:root:root body.rr-dark[data-page=shop] .ac-gmain{padding:8px 0 16px}
+:root:root body.rr-dark[data-page=shop] .ac-gtabs{display:grid;grid-template-columns:repeat(4,min-content);gap:4px;margin-bottom:24px}
+:root:root body.rr-dark[data-page=shop] .ac-gtab{display:flex;flex-direction:column;align-items:center;padding:0 8px 4px;background:transparent;border:1px solid transparent;border-radius:3px;cursor:pointer;font:400 14px/20px var(--ac-body)}
+:root:root body.rr-dark[data-page=shop] .ac-gtab[aria-selected=true]{border-color:#000}
+:root:root body.rr-dark[data-page=shop] .ac-gtab svg{width:54px;height:52px;fill:none;stroke:#000;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+:root:root body.rr-dark[data-page=shop] .ac-gtab svg circle{fill:#000;stroke:none}
+:root:root body.rr-dark[data-page=shop] .ac-gdesc{min-height:60px;margin-bottom:24px}
+:root:root body.rr-dark[data-page=shop] .ac-gdesc p{margin:0}
+:root:root body.rr-dark[data-page=shop] :is(.ac-gdesc p,.ac-gval>span):not(.on){display:none!important}
+:root:root body.rr-dark[data-page=shop] .ac-grow{display:grid;grid-template-columns:80px 1fr;padding:12px 0 8px;border-top:1px solid var(--ac-or-line);border-bottom:1px solid var(--ac-or-line)}
+:root:root body.rr-dark[data-page=shop] .ac-grow.ac-gfor{border:0;margin-top:9px;padding:8px 0 0}
+:root:root body.rr-dark[data-page=shop] .ac-gfor .ac-gval>span{display:flex;flex-wrap:wrap;gap:4px 4.5px}
+:root:root body.rr-dark[data-page=shop] .ac-tag{display:inline-flex;align-items:center;border:1px solid var(--ac-or-line);border-radius:3px;padding:6px 8px 5px;font:400 12px/1 var(--ac-body);text-decoration:none}
+:root:root body.rr-dark[data-page=shop] .ac-tag:hover,:root:root body.rr-dark[data-page=shop] .ac-tag:focus-visible{background:#000;color:var(--ac-or)!important;border-color:#000}
+
+@media (max-width:899px){:root:root body.rr-dark[data-page=shop] .ac-desc{display:none}:root:root body.rr-dark[data-page=shop] .catalog-top{padding-bottom:50px}}
+
+/* ---- The filter row: one FILTER button; it opens a panel of columns over the shelves ---- */
+:root:root body.rr-dark[data-page=shop] .ac-filters{position:sticky;top:0;z-index:50;display:block;clear:both;margin:0;padding:0;background:var(--ac-ground);border:0;border-top:1px solid var(--ac-line)}
+:root:root body.rr-dark[data-page=shop] .ac-factions{display:flex;align-items:center;gap:6px;padding:11px 20px 12px}
+:root:root body.rr-dark[data-page=shop] .ac-btn{display:inline-flex;align-items:center;gap:0;min-height:29px;padding:9px 11px 5px 10px;border:1px solid var(--ac-line);border-radius:3px;background:transparent;color:var(--ac-ink);
+  font:700 13px/13px var(--ac-cond);letter-spacing:.26px;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:all .3s ease;white-space:nowrap}
+:root:root body.rr-dark[data-page=shop] .ac-btn:hover{background:var(--ac-soft);border-color:var(--ac-soft)}
+:root:root body.rr-dark[data-page=shop] .ac-applied:not(:empty){margin-left:5px}
+:root:root body.rr-dark[data-page=shop] .ac-clear{color:var(--ac-muted);opacity:0;visibility:hidden}
+:root:root body.rr-dark[data-page=shop] .ac-close{display:none;margin-left:auto}
+:root:root.ac-fopen body.rr-dark[data-page=shop] .ac-fbtn{background:var(--ac-ink);border-color:var(--ac-ink);color:var(--ac-soft)}
+:root:root.ac-fopen body.rr-dark[data-page=shop] .ac-clear{opacity:1;visibility:visible}
+:root:root.ac-fopen body.rr-dark[data-page=shop] .ac-clear.on{color:var(--ac-ink)}
+:root:root.ac-fopen body.rr-dark[data-page=shop] .ac-close{display:inline-flex}
+:root:root.ac-fopen body.rr-dark[data-page=shop] .ac-applied{display:none}
+:root:root body.rr-dark[data-page=shop] .ac-pop{position:absolute;top:100%;left:0;width:100%;background:var(--ac-ground);border-top:1px solid var(--ac-line);border-bottom:1px solid var(--ac-line);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
+:root:root.ac-fopen body.rr-dark[data-page=shop] .ac-pop{opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s}
+:root:root body.rr-dark[data-page=shop] .ac-pgrid{display:grid;grid-template-columns:repeat(auto-fill,181px);max-height:462px;overflow:auto}
+:root:root body.rr-dark[data-page=shop] .ac-group{min-width:0;padding:28px 20px 60px;border-right:1px solid var(--ac-line)}
+:root:root body.rr-dark[data-page=shop] .ac-group:has(>.ac-items[hidden]),
+:root:root body.rr-dark[data-page=shop] .ac-g-show:not(:has(.ac-items>:not([hidden]))){display:none}
+:root:root body.rr-dark[data-page=shop] .ac-gh{font:700 12px/1 var(--ac-cond);letter-spacing:.24px;text-transform:uppercase;color:var(--ac-ink);margin-bottom:30px}
+:root:root body.rr-dark[data-page=shop] .ac-items{display:flex;flex-direction:column;align-items:flex-start;gap:3.5px;margin:0;padding:0;border:0;overflow:visible}
+:root:root body.rr-dark[data-page=shop] .ac-items[hidden]{display:none}
+:root:root body.rr-dark[data-page=shop] .ac-items>:is(a,button,label){display:inline-flex;align-items:baseline;gap:0;padding:0;margin:0;min-height:0;border:0;border-radius:0;background:transparent;box-shadow:none;cursor:pointer;
+  font:400 18px/130% var(--ac-body);letter-spacing:-.09px;text-transform:none;color:var(--ac-ink);text-decoration:none;white-space:normal;text-align:left}
+:root:root body.rr-dark[data-page=shop] .ac-items>:is(a,button,label)::before{content:"";width:0;height:8px;flex:none;align-self:center;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);transition:all .3s ease}
+:root:root body.rr-dark[data-page=shop] .ac-items>:is(a,button,label):is(:hover,[aria-pressed=true],:has(input:checked))::before{width:8px;margin-right:4px}
+:root:root body.rr-dark[data-page=shop] .ac-items>:is(a,button)::after{display:none}
+:root:root body.rr-dark[data-page=shop] .ac-items .stock-btn input{position:absolute;opacity:0;width:1px;height:1px}
+:root:root body.rr-dark[data-page=shop] .ac-items .filters-btn svg{display:none}
+:root:root body.rr-dark[data-page=shop] .ac-items .filters-btn b{font:inherit;margin-left:6px}
+:root:root body.rr-dark[data-page=shop] .ac-g-sort .sort{display:block;font-size:0;cursor:default}
+:root:root body.rr-dark[data-page=shop] .ac-g-sort .sort::before{display:none}
+:root:root body.rr-dark[data-page=shop] .ac-g-sort select{font:400 18px/130% var(--ac-body);letter-spacing:-.09px;color:var(--ac-ink);background:transparent;border:0;border-bottom:1px solid var(--ac-line);border-radius:0;padding:0 18px 2px 0;max-width:100%}
+:root:root body.rr-dark[data-page=shop] :is(.active-filters,.notice){margin:0;padding:0 20px 11px;border:0;gap:6px}
+:root:root body.rr-dark[data-page=shop] .active-filters button{display:inline-flex;align-items:center;gap:6px;min-height:29px;padding:9px 11px 5px 10px;border:1px solid var(--ac-line);border-radius:3px;background:transparent;color:var(--ac-ink);font:700 13px/13px var(--ac-cond);text-transform:uppercase}
+@media (max-width:749px){
+  :root:root body.rr-dark[data-page=shop] .ac-factions{padding:11px 16px 12px}
+  :root:root.ac-fopen body.rr-dark[data-page=shop] .ac-filters{position:fixed;top:0;left:0;right:0;z-index:200}
+  :root:root body.rr-dark[data-page=shop] .ac-pgrid{display:block;max-height:none;height:calc(100dvh - 53px);overflow-y:auto}
+  :root:root body.rr-dark[data-page=shop] .ac-group{display:grid;grid-template-columns:123px 1fr;padding:20px 0 17px;margin:0 16px;border-right:0;border-bottom:1px solid var(--ac-soft)}
+  :root:root body.rr-dark[data-page=shop] .ac-gh{margin:4px 0 0}
+}
+
+@media (max-width:749px){
+  :root:root body.rr-dark[data-page=shop] .catalog-top{padding:60px 16px 50px}
+  :root:root body.rr-dark[data-page=shop] .ac-title{font-size:36px!important;flex-direction:column;gap:3px;margin:0}
+  :root:root body.rr-dark[data-page=shop] .catalog-top .hsearch{top:53px;padding:0 16px}
+  /* the guide: a bar fixed at the foot of the screen; it opens upwards */
+  :root:root body.rr-dark[data-page=shop] .ac-guide{position:fixed;float:none;margin:0;top:auto;bottom:24px;left:10px;right:10px;width:auto;max-width:none;padding:0 20px;z-index:90}
+  :root:root body.rr-dark[data-page=shop] .ac-qty{position:static;display:inline-block;vertical-align:top;margin:0 0 0 8px}
+  :root:root body.rr-dark[data-page=shop] .ac-ghead{padding:22px 0}
+  :root:root body.rr-dark[data-page=shop] .ac-gmain{max-height:62dvh;overflow:auto}
+  :root:root body.rr-dark[data-page=shop] .ac-gtabs{grid-template-columns:repeat(4,1fr);justify-content:space-between}
+  :root:root body.rr-dark[data-page=shop] .ac-gtab{padding:0 2px 4px}
+  :root:root.ac-fopen body.rr-dark[data-page=shop] .ac-guide{display:none}
+}
 
 /* the grid: hairline cells, edge to edge */
 :root:root body.rr-dark :is(.grid,.product-grid){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:0;margin:0}
@@ -303,3 +402,83 @@
   :root:root body.rr-dark .product .atc{font-size:11px;padding-inline:9px}
 }
 :root:root body.rr-dark .product .atc .atc-p,:root:root body.rr-dark .product .atc .atc-p *{font:inherit;letter-spacing:inherit;min-width:0;padding:0;text-align:right}
+
+/* ---- The shop page's foot, as the reference's footer: three hairline columns. The first: the
+   app, two grey fields and the small print; the second empty; the third the link columns at the
+   top and the seller's handover at the foot, with the paw where the reference keeps its mascot.
+   Before it, the reference's long white pause. ---- */
+:root:root body.rr-dark[data-page=shop] .catalog-bottom{background:transparent;border:0;margin:0;padding:72px 28px 220px;font:400 12px/1.5 var(--ac-body);color:var(--ac-ink);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+:root:root body.rr-dark[data-page=shop] .catalog-bottom p{margin:0;font:inherit;color:inherit}
+:root:root body.rr-dark[data-page=shop] .catalog-bottom a{font:700 13px/13px var(--ac-cond);text-transform:uppercase;letter-spacing:.195px;color:var(--ac-ink);text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+:root:root body.rr-dark[data-page=shop] .catalog-bottom a svg{width:14px;height:14px}
+:root:root body.rr-dark[data-page=shop] .ac-foot{display:grid;grid-template-columns:1fr 1fr 2fr;grid-template-areas:"f1 f2 cols" "f1 f2 about";grid-template-rows:auto 1fr;border-top:1px solid var(--ac-line);min-height:632px;position:relative;font:400 14px/20px var(--ac-body);color:var(--ac-ink)}
+:root:root body.rr-dark[data-page=shop] .ac-foot :is(.care-banner,.seller){background:transparent;border:0;margin:0;padding:0;display:block;min-height:0}
+:root:root body.rr-dark[data-page=shop] .ac-foot :is(.care-banner,.seller)>div{margin:0;padding:0;max-width:none}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-f1{grid-area:f1;padding:28px 28px 120px!important;border-right:1px solid var(--ac-line)!important}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-f1 .eyebrow{display:none}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-f1 :is(h2,p){font:400 14px/20px var(--ac-body)!important;color:var(--ac-ink);margin:0;max-width:300px;letter-spacing:0;text-transform:none}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-f1 .underlink{border:0!important;padding:0!important;display:inline-flex;gap:6px;align-items:center;margin:14px 0 0;font:400 14px/20px var(--ac-body);color:var(--ac-ink);text-decoration:underline;text-underline-offset:3px}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-f1 .underlink svg{width:14px;height:14px}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-f1>div+div>p{margin-top:12px!important}
+:root:root body.rr-dark[data-page=shop] .ac-apps{display:flex;flex-direction:column;gap:4px;margin-top:24px}
+:root:root body.rr-dark[data-page=shop] .ac-field{display:block;background:var(--ac-soft);color:var(--ac-ink)!important;border-radius:2px;padding:10px 12px 9px;font:400 14px/20px var(--ac-body);text-decoration:none!important}
+:root:root body.rr-dark[data-page=shop] .ac-field:hover{background:var(--ac-ink);color:var(--ac-ground)!important}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-f2{grid-area:f2;border-right:1px solid var(--ac-line)}
+:root:root body.rr-dark[data-page=shop] .ac-cols{grid-area:cols;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:28px 28px 0}
+:root:root body.rr-dark[data-page=shop] .ac-cols h2{font:700 12px/1 var(--ac-cond);letter-spacing:.24px;text-transform:uppercase;color:var(--ac-ink);margin:4px 0 16px}
+:root:root body.rr-dark[data-page=shop] .ac-cols a{display:block;width:fit-content;font:400 14px/23px var(--ac-body);color:var(--ac-ink);text-decoration:none}
+:root:root body.rr-dark[data-page=shop] .ac-cols a:hover{text-decoration:underline;text-underline-offset:3px}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-about{grid-area:about;align-self:end;padding:40px 128px 28px 28px!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-about h2{font:700 12px/1 var(--ac-cond)!important;letter-spacing:.24px;text-transform:uppercase;color:var(--ac-ink);margin:0 0 10px}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-about :is(p,.small-note){font:400 14px/20px var(--ac-body)!important;color:var(--ac-ink);margin:0}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-about .small-note{margin-top:12px!important;font-size:12px!important;line-height:17px!important}
+:root:root body.rr-dark[data-page=shop] .ac-foot .ac-about a{color:var(--ac-ink);text-decoration:underline;text-underline-offset:3px}
+:root:root body.rr-dark[data-page=shop] .ac-mark{position:absolute;right:28px;bottom:28px;width:64px;height:64px;filter:var(--ac-mark-filter,none)}
+:root:root:not([data-look=light]) body.rr-dark[data-page=shop] .ac-mark{--ac-mark-filter:invert(1)}
+:root:root body.rr-dark[data-page=shop] .footer{margin:0;padding:18px 28px 28px;border:0;border-top:1px solid var(--ac-line);background:transparent;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;font:400 11px/1.4 var(--ac-body);color:var(--ac-ink)}
+:root:root body.rr-dark[data-page=shop] .footer p{margin:0;font:inherit;color:inherit}
+:root:root body.rr-dark[data-page=shop] .footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
+:root:root body.rr-dark[data-page=shop] .footer a{font:inherit;color:var(--ac-ink);text-decoration:none}
+:root:root body.rr-dark[data-page=shop] .footer a:hover{text-decoration:underline}
+@media (max-width:999px){
+  :root:root body.rr-dark[data-page=shop] .ac-foot{grid-template-columns:1fr 1fr;grid-template-areas:"f1 cols" "f1 about"}
+  :root:root body.rr-dark[data-page=shop] .ac-foot .ac-f2{display:none}
+  :root:root body.rr-dark[data-page=shop] .ac-foot .ac-about{grid-template-columns:minmax(0,1fr);padding-right:28px!important;padding-bottom:110px!important}
+}
+@media (max-width:749px){
+  :root:root body.rr-dark[data-page=shop] .catalog-bottom{padding:48px 16px 120px}
+  :root:root body.rr-dark[data-page=shop] .ac-foot{display:block;min-height:0}
+  :root:root body.rr-dark[data-page=shop] .ac-foot .ac-f1{padding:28px 16px 40px!important;border-right:0!important;border-bottom:1px solid var(--ac-line)!important}
+  :root:root body.rr-dark[data-page=shop] .ac-cols{grid-template-columns:repeat(2,minmax(0,1fr));padding:28px 16px 0}
+  :root:root body.rr-dark[data-page=shop] .ac-foot .ac-about{padding:32px 16px 110px!important}
+  :root:root body.rr-dark[data-page=shop] .ac-mark{right:16px;bottom:24px;width:52px;height:52px}
+  :root:root body.rr-dark[data-page=shop] .footer{padding:18px 16px 110px}
+}
+
+/* ---- The bag (dialog), in the reference's terms: condensed capitals, hairline boxes, a black
+   full-width CHECKOUT button, [ close ] for the cross ---- */
+:root:root body.rr-dark .bag-dialog{background:var(--ac-ground);color:var(--ac-ink);font-family:var(--ac-body)}
+:root:root body.rr-dark .bag-dialog .dialog-head{border-bottom:1px solid var(--ac-line);padding:22px 28px 20px;min-height:72px;align-items:center}
+:root:root body.rr-dark .bag-dialog .dialog-head h2{font:700 15px/15px var(--ac-cond)!important;text-transform:uppercase;letter-spacing:0;color:var(--ac-ink)}
+:root:root body.rr-dark .bag-dialog .dialog-head .close{width:auto;height:auto;padding:0;background:transparent;border:0;color:var(--ac-ink);font:700 13px/13px var(--ac-cond);text-transform:uppercase;letter-spacing:.195px}
+:root:root body.rr-dark .bag-dialog .dialog-head .close svg{display:none}
+:root:root body.rr-dark .bag-dialog .dialog-head .close::after{content:"[ close ]"}
+:root:root body.rr-dark .bag-dialog .bag-items{padding:20px 20px 8px}
+:root:root body.rr-dark .bag-dialog .bag-item{border:1px solid var(--ac-line);border-radius:0;background:var(--ac-ground);margin-bottom:-1px}
+:root:root body.rr-dark .bag-dialog .bag-shot{background:transparent}
+:root:root body.rr-dark .bag-dialog .bag-item h3{font:700 15px/1.1 var(--ac-cond)!important;text-transform:uppercase;letter-spacing:0;color:var(--ac-ink)}
+:root:root body.rr-dark .bag-dialog .bag-item .bag-var{font:400 12px/1.4 var(--ac-body);color:var(--ac-ink)}
+:root:root body.rr-dark .bag-dialog .bag-qty{font:700 13px/13px var(--ac-cond);text-transform:uppercase}
+:root:root body.rr-dark .bag-dialog .bag-item .quantity{border:1px solid var(--ac-line);border-radius:2px;height:29px}
+:root:root body.rr-dark .bag-dialog .bag-item .quantity button{width:28px;height:27px;background:transparent;border:0;color:var(--ac-ink);font:700 15px/1 var(--ac-cond)}
+:root:root body.rr-dark .bag-dialog .bag-item .quantity span{min-width:18px;text-align:center;font:700 13px/13px var(--ac-cond);padding-top:2px}
+:root:root body.rr-dark .bag-dialog .bag-line-total{font:700 13px/13px var(--ac-cond)!important;color:var(--ac-ink)}
+:root:root body.rr-dark .bag-dialog .bag-item .remove{color:var(--ac-ink)}
+:root:root body.rr-dark .bag-dialog .bag-footer{background:var(--ac-ground);border-top:1px solid var(--ac-line);padding:20px}
+:root:root body.rr-dark .bag-dialog .bag-footer .subtotal{font:700 15px/15px var(--ac-cond);text-transform:uppercase;color:var(--ac-ink)}
+:root:root body.rr-dark .bag-dialog .bag-footer .subtotal strong{font:inherit}
+:root:root body.rr-dark .bag-dialog .bag-footer p{font:400 12px/17px var(--ac-body);color:var(--ac-ink)}
+:root:root body.rr-dark .bag-dialog .bag-footer .primary{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;padding:12px 12px 9px;background:var(--ac-ink);border:1px solid var(--ac-ink);border-radius:3px;color:var(--ac-soft);font:700 13px/13px var(--ac-cond);letter-spacing:.195px;text-transform:uppercase}
+:root:root body.rr-dark .bag-dialog .bag-footer .primary:hover{background:var(--ac-soft);border-color:var(--ac-soft);color:var(--ac-ink)}
+:root:root body.rr-dark .bag-dialog .bag-footer .primary svg{width:14px;height:14px}
+:root:root body.rr-dark .bag-dialog .bag-empty h3{font:700 20px/1 var(--ac-cond)!important;text-transform:uppercase;color:var(--ac-ink)}

@@ -33,11 +33,14 @@ for (const f of ['shop.html', 'product.html', 'cart.html', 'saved.html', 'track.
 }
 {
   const s = fs.readFileSync(path.join(WEB, 'shop.html'), 'utf8');
-  // No welcome poster before the products (owner, 15 Dec 2026: "just wasted
-  // space"): the crumb, the one-line seller note, then straight to the shelves.
-  const order = ['class="crumb"', 'class="shop-note"', 'id="shelves"', 'class="care-banner"', 'id="seller"', 'class="footer"'].map((k) => s.indexOf(k));
+  // The whole page as the owner's reference (19 Dec 2026: "i need the whole acme range html theme
+  // applied"): the pet guide box, the title (RRT, the shelf, its count), the copy, the one FILTER
+  // button with its panel of columns, the shelves, then the foot (the app, the link columns, the
+  // seller's handover). No welcome poster before the products.
+  const order = ['class="ac-guide"', 'class="ac-title"', 'id="pageCopy"', 'id="acFilter"', 'id="acPop"', 'id="shelfBar"', 'id="sort"', 'id="grid"', 'class="ac-foot"', 'class="care-banner', 'class="ac-cols"', 'id="seller"', 'class="footer"'].map((k) => s.indexOf(k));
   ok(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])) && !s.includes('id="shopHero"') && s.includes('A neighbour.<br>A little help. A lot of good.')
-    && s.includes('>The shelves</h1>') && s.includes('A clear, simple handover.'), 'the front page: crumb, seller line, then straight to the shelves; care banner and seller after, no poster first');
+    && s.includes('id="pageTitle">The shelves<') && s.includes('A clear, simple handover.') && (s.match(/class="ac-gtab"/g) || []).length === 4,
+    'the front page in the reference\u2019s order: guide, title, copy, FILTER and its panel, the shelves, then the foot; no poster first');
   const css = fs.readFileSync(path.join(WEB, 'assets', 'rr-shop-dark.css'), 'utf8');
   ok(/--dk-bg:#050a0e/.test(css) && /--dk-blue:#d7e6fa/.test(css) && /font-family:Marcellus/.test(css) && /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(css)
     && fs.existsSync(path.join(WEB, 'assets', 'fonts', 'home-marcellus.f4adbf35.woff2')) && fs.existsSync(path.join(WEB, 'assets', 'home', 'everyday-good.44c70d25.jpg')),
@@ -89,7 +92,7 @@ const MEASURE = () => {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const name = el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : '');
-    const inScroller = el.closest('.tabs,.bag-items,.sugg');
+    const inScroller = el.closest('.tabs,.bag-items,.sugg,.ac-ticker');
     if (!inScroller && (r.right > W + 0.5 || r.left < -0.5)) bad.push('past the edge: ' + name);
     if (!el.children.length && cs.overflow !== 'visible' && el.scrollWidth > el.clientWidth + 1 && !/^(SELECT|INPUT)$/.test(el.tagName)) bad.push('cut: ' + name);
     const p = el.parentElement;
@@ -170,7 +173,7 @@ const MEASURE = () => {
     if (process.env.SHOTS) { // stand-in packshots (the mocked store has no photos), then a picture of the shelves
       const putShots = () => p.evaluate(() => { const svg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130"><rect x="22" y="10" width="56" height="110" rx="6" fill="#c8102e"/><rect x="30" y="40" width="40" height="30" fill="#fff"/></svg>');
         document.querySelectorAll('#grid .product-picture .product-open').forEach((a) => { if (a.dataset.shot) return; a.dataset.shot = '1'; if (a.closest('.product') === document.querySelector('#grid .product')) { a.querySelectorAll('img:not([src])').forEach((x) => x.remove()); return; } /* the first stays photo-less: shows the no-photo panel */ a.textContent = ''; const i = document.createElement('img'); a.appendChild(i); i.src = svg; }); });
-      await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white.png') }); await p.evaluate(() => window.scrollTo(0, document.getElementById('grid').getBoundingClientRect().top + scrollY - 60)); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-grid.png') }); await p.evaluate(() => window.scrollTo(0, 0));
+      await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white.png') }); await p.evaluate(() => window.scrollTo(0, document.getElementById('grid').getBoundingClientRect().top + scrollY - 60)); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-grid.png') }); await p.click('#acFilter'); await sleep(450); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-filter.png') }); await p.click('#acClose'); await sleep(300); for (let k = 0; k < 6; k++) { await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, document.documentElement.scrollHeight); }); await sleep(500); } await p.evaluate(() => { const f = document.querySelector('.ac-foot'); window.scrollTo(0, f.getBoundingClientRect().top + scrollY - 200); }); await sleep(500); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-foot.png') }); await p.click('#bag-button'); await sleep(500); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-bag.png') }); await p.keyboard.press('Escape'); await sleep(300); await p.evaluate(() => window.scrollTo(0, 0));
       await p.setViewportSize({ width: 390, height: 844 }); await sleep(500); await putShots(); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-phone.png') }); await p.evaluate(() => window.scrollTo(0, document.getElementById('grid').getBoundingClientRect().top + scrollY - 60)); await sleep(300); await p.screenshot({ path: path.join(process.env.SHOTS, 'shop-white-phone-grid.png') }); await p.setViewportSize({ width: 1280, height: 860 });
     }
     await p.evaluate(() => { try { localStorage.removeItem('rr-look'); } catch (e) { /* private */ } }); await p.reload({ waitUntil: 'load' }); await sleep(1400);

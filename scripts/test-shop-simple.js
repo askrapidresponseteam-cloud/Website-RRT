@@ -216,7 +216,7 @@ async function look(page) {
     // In stock only: a switch beside the sort; sold out gone, kept on reload.
     const stock = async () => page.evaluate(() => ({ shown: !document.getElementById('stockBtn').hidden, on: document.getElementById('stockOnly').checked }));
     check((await stock()).shown && !(await stock()).on, tag + ' current: an "In stock only" switch, off');
-    await page.click('#stockBtn');
+    await page.evaluate(() => document.documentElement.classList.add('ac-fopen')); /* the FILTER panel open, as a reader opens it */ await page.click('#stockBtn');
     await page.waitForTimeout(600);
     v = await look(page);
     check(v.tiles.length > 0 && !v.tiles.some((t) => /Sold out/i.test(t)), tag + ' current: in stock only hides what is sold out (' + v.tiles.length + ')');
@@ -224,12 +224,12 @@ async function look(page) {
     await page.waitForTimeout(1200);
     v = await look(page);
     check((await stock()).on && !v.tiles.some((t) => /Sold out/i.test(t)), tag + ' current: and stays on after a reload');
-    await page.click('#stockBtn');
+    await page.evaluate(() => document.documentElement.classList.add('ac-fopen')); /* the FILTER panel open, as a reader opens it */ await page.click('#stockBtn');
     await page.waitForTimeout(600);
     v = await look(page);
     check(!(await stock()).on && v.tiles.some((t) => /Sold out/i.test(t)), tag + ' current: off again, sold out back');
     // Highest discount: the whole listing (both pages) read, then sorted.
-    await page.selectOption('#sort', 'discount');
+    await page.evaluate(() => document.documentElement.classList.add('ac-fopen')); /* the FILTER panel open, as a reader opens it */ await page.selectOption('#sort', 'discount');
     await page.waitForFunction(() => !/Sorting/.test(document.getElementById('count').textContent) &&
       document.querySelectorAll('#grid > :not(.skel-tile)').length >= 40, null, { timeout: 15000 });
     await page.waitForTimeout(300);

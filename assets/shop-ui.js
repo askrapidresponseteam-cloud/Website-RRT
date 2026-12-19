@@ -1301,3 +1301,109 @@
   };
   /* END PUBLIC API */
 })(window);
+
+/* The shop page's reference chrome (owner, 19 Dec 2026: "i need the whole acme range html theme
+ * applied"): SEARCH opens the search bar under the top bar; FILTER opens the panel of columns
+ * (shelf, aisle, brand, show, sort) with CLEAR and CLOSE; the pet guide's tabs and its
+ * [ open ] / [ x ] toggle. Every control is the shop's own (ids unchanged); this only moves
+ * them into the reference's places. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  function ready(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
+  ready(function () {
+    var page = document.body && document.body.getAttribute('data-page');
+    // SEARCH: on the shop page it opens the bar; elsewhere the link goes to /shop#search.
+    var form = document.getElementById('search');
+    document.querySelectorAll('.ac-search-link').forEach(function (a) {
+      if (!form) return;
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        var open = !root.classList.contains('ac-search-open');
+        root.classList.toggle('ac-search-open', open);
+        if (open) { var i = form.querySelector('input'); if (i) i.focus(); }
+      });
+    });
+    if (form) {
+      var q = '';
+      try { q = new URLSearchParams(location.search).get('q') || ''; } catch (e) { q = ''; }
+      if (location.hash === '#search' || q) root.classList.add('ac-search-open');
+      if (q) { var inp = form.querySelector('input'); if (inp && !inp.value) inp.value = q; }
+      if (location.hash === '#search') setTimeout(function () { var i = form.querySelector('input'); if (i) i.focus(); }, 0);
+    }
+    if (page !== 'shop') return;
+
+    // FILTER
+    var btn = document.getElementById('acFilter'), close = document.getElementById('acClose'), clear = document.getElementById('acClear');
+    var box = document.getElementById('acFilters');
+    function setOpen(on) {
+      root.classList.toggle('ac-fopen', on);
+      if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
+    if (btn) btn.addEventListener('click', function () { setOpen(!root.classList.contains('ac-fopen')); });
+    if (close) close.addEventListener('click', function () { setOpen(false); if (btn) btn.focus(); });
+    // The Filters dialog (the With filters display) takes over from the panel: close the panel under it.
+    var fbtn = document.getElementById('filtersBtn');
+    if (fbtn) fbtn.addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (root.classList.contains('ac-fopen')) { setOpen(false); if (btn) btn.focus(); }
+      else if (root.classList.contains('ac-search-open') && form && form.contains(document.activeElement)) root.classList.remove('ac-search-open');
+    });
+    document.addEventListener('click', function (e) {
+      if (root.classList.contains('ac-fopen') && box && !box.contains(e.target) && !(e.target.closest && e.target.closest('dialog'))) setOpen(false);
+    });
+    if (clear) clear.addEventListener('click', function () {
+      try { localStorage.removeItem('rrt_shop_in_stock'); } catch (e) { /* private */ }
+    });
+    // The column headings follow what each row holds (the simplified display lists animals, then categories).
+    var NAMES = { 'Product categories': 'Shelf', 'Aisles': 'Aisle', 'Brands': 'Brand', 'Animals': 'Animal', 'Categories': 'Category' };
+    function applied() {
+      var n = 0, p;
+      try { p = new URLSearchParams(location.search); } catch (e) { p = null; }
+      if (p) ['shelf', 'a', 'brand', 'for', 'show'].forEach(function (k) { if (p.get(k)) n++; });
+      var st = document.getElementById('stockOnly'), sb = document.getElementById('stockBtn');
+      if (st && st.checked && sb && !sb.hidden) n++;
+      var so = document.getElementById('sort');
+      if (so && so.value && so.value !== 'featured') n++;
+      var fb = document.getElementById('filtersN');
+      if (fb && !fb.hidden) n += Number(fb.textContent) || 0;
+      var out = document.getElementById('acApplied');
+      // Only write what changed: the panel is watched for changes, and a write it did not need
+      // would wake the watcher again, for ever.
+      var txt = n ? '[' + n + ']' : '';
+      if (out && out.textContent !== txt) out.textContent = txt;
+      if (clear && clear.classList.contains('on') !== n > 0) clear.classList.toggle('on', n > 0);
+      document.querySelectorAll('#acFilters .ac-gh[data-for]').forEach(function (h) {
+        var bar = document.getElementById(h.getAttribute('data-for'));
+        var label = bar && NAMES[bar.getAttribute('aria-label')];
+        if (label && h.textContent !== '[ ' + label + ' ]') h.textContent = '[ ' + label + ' ]';
+      });
+    }
+    applied();
+    ['stockOnly', 'sort'].forEach(function (id) { var el = document.getElementById(id); if (el) el.addEventListener('change', applied); });
+    if (global_MO()) new MutationObserver(applied).observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label', 'hidden'] });
+    function global_MO() { return box && typeof MutationObserver === 'function'; }
+
+    // PET GUIDE: open on a computer, a closed bar on a phone; the tabs switch the copy.
+    var head = document.getElementById('acGuideHead'), guide = document.getElementById('acGuide');
+    if (head && guide) {
+      var phone = window.matchMedia && window.matchMedia('(max-width: 749px)').matches;
+      var shut = false;
+      try { shut = sessionStorage.getItem('rr_guide') === 'closed'; } catch (e) { shut = false; }
+      head.setAttribute('aria-expanded', (phone || shut) ? 'false' : 'true');
+      head.addEventListener('click', function () {
+        var open = head.getAttribute('aria-expanded') !== 'true';
+        head.setAttribute('aria-expanded', open ? 'true' : 'false');
+        try { sessionStorage.setItem('rr_guide', open ? 'open' : 'closed'); } catch (e) { /* private */ }
+      });
+      guide.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('.ac-gtab');
+        if (!t) return;
+        var k = t.getAttribute('data-k');
+        guide.querySelectorAll('.ac-gtab').forEach(function (b) { b.setAttribute('aria-selected', b === t ? 'true' : 'false'); });
+        guide.querySelectorAll('[data-k]:not(.ac-gtab)').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-k') === k); });
+      });
+    }
+  });
+})();

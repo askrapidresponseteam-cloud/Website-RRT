@@ -94,7 +94,7 @@ function feedItem(p, i) {
     });
     await page.goto(BASE + '/shop', { waitUntil: 'domcontentloaded' });
     const t0 = Date.now();
-    await page.selectOption('#sort', 'priceLow');
+    await page.evaluate(() => document.documentElement.classList.add('ac-fopen')); /* the FILTER panel open, as a reader opens it */ await page.selectOption('#sort', 'priceLow');
     await page.waitForFunction(() => document.querySelectorAll('#grid > :not(.skel-tile)').length >= 12, null, { timeout: 8000 })
       .catch(() => {});
     const ms = Date.now() - t0;
@@ -114,7 +114,7 @@ function feedItem(p, i) {
 
     // Off again: the sold-out items come back (the listing is read afresh, without the filter).
     asks.length = 0;
-    await page.click('#stockOnly');
+    await page.evaluate(() => document.documentElement.classList.add('ac-fopen')); /* the FILTER panel open, as a reader opens it */ await page.click('#stockOnly');
     await page.waitForFunction(() => /Sold out/.test(document.getElementById('grid').textContent), null, { timeout: 8000 }).catch(() => {});
     const back = await page.evaluate(() => /Sold out/.test(document.getElementById('grid').textContent));
     back && asks.some((a) => !/available_for_sale/.test(String(a.query || ''))) ? pass('switching in stock off reads everything again (sold out shown)') : fail('after switching off: ' + JSON.stringify({ back, asks: asks.slice(0, 2) }));

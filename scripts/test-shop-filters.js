@@ -193,6 +193,8 @@ async function look(page) {
   return lastLook;
 }
 async function openPanel(page) {
+  // Filters sits in the FILTER panel (the reference's one button): open that first.
+  if (!(await page.evaluate(() => document.documentElement.classList.contains('ac-fopen')))) await page.click('#acFilter');
   await page.click('#filtersBtn');
   await page.waitForSelector('dialog.fp[open]');
   return look(page);
@@ -290,7 +292,7 @@ async function show(page) {
     check(v.tiles.length > 0 && v.tiles.length < 10 && v.chips.some((c) => /Up to/.test(c)), tag + ' filters: price ' + v.tiles.length);
     // Highest discount: the same listing (the store's own order), sorted here.
     const before = v.tiles.length, n = asked.length;
-    await page.selectOption('#sort', 'discount');
+    await page.evaluate(() => document.documentElement.classList.add('ac-fopen')); /* the FILTER panel open, as a reader opens it */ await page.selectOption('#sort', 'discount');
     await page.waitForTimeout(700);
     v = await look(page);
     const again = asked.slice(n).filter((a) => a.kind === 'filtered' || a.kind === 'woo');
