@@ -13,7 +13,10 @@ const WEB = path.join(__dirname, '..');
 let failed = 0;
 const ok = (c, m) => { if (c) console.log('ok   ' + m); else { failed++; console.log('FAIL ' + m); } };
 const pages = fs.readdirSync(WEB).filter((f) => f.endsWith('.html')).concat(fs.readdirSync(path.join(WEB, 'report')).filter((f) => f.endsWith('.html')).map((f) => 'report/' + f));
-const missing = pages.filter((f) => { const s = fs.readFileSync(path.join(WEB, f), 'utf8'); return !/rr-site\.js/.test(s) && !/addEventListener\('contextmenu'/.test(s); });
+// Kept exactly as the owner gave it, apart from the font and the logo
+// (owner, 22 Dec 2026: "ditto this html only - only diff being font").
+const AS_GIVEN = ['paws-universe.html'];
+const missing = pages.filter((f) => AS_GIVEN.includes(f) ? false : true).filter((f) => { const s = fs.readFileSync(path.join(WEB, f), 'utf8'); return !/rr-site\.js/.test(s) && !/addEventListener\('contextmenu'/.test(s); });
 ok(!missing.length, 'every one of the ' + pages.length + ' pages blocks the right-click menu' + (missing.length ? ': not ' + missing.join(', ') : ''));
 function playwright() { for (const p of ['playwright', '/opt/npm-tools/node_modules/playwright']) { try { return require(p); } catch (e) { /* next */ } } return null; }
 const PW = playwright();

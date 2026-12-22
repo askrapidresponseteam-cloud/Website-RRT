@@ -279,7 +279,7 @@ function linksBlock(qs, laws) {
     '</div></details>' + LINKS_END;
 }
 
-const STATIC_PAGES = ['/', '/know-the-laws', '/talk-to-a-vet', '/for-vets', '/explainer', '/faq', '/network', '/app-guide', '/preview', '/lab-animal-rules', '/shop', '/policy', '/vet-terms'];
+const STATIC_PAGES = ['/', '/know-the-laws', '/talk-to-a-vet', '/for-vets', '/explainer', '/faq', '/network', '/app-guide', '/preview', '/lab-animal-rules', '/shop', '/policy', '/vet-terms', '/paws-universe'];
 function sitemap(qs, laws, today) {
   const row = (loc, mod) => '  <url><loc>' + SITE + loc + '</loc><lastmod>' + mod + '</lastmod></url>';
   return '<?xml version="1.0" encoding="UTF-8"?>\n' +
