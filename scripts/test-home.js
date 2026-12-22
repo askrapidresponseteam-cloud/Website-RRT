@@ -34,7 +34,8 @@ ok(['Every life.', 'A reason', 'to act.', 'Good humans. Greater together.', 'Fin
 ok(!/base64,/.test(home), 'pictures, fonts and the film are files, not built into the page');
 // 48 KB since the district atlas (10 Dec 2026; its map, styles and script are separate files);
 // 44 KB since "Why RRT today"; before it, 40 KB
-ok(home.length < 48000, 'the page itself is small (' + Math.round(home.length / 1024) + ' KB)');
+// 49000: was 48000; raised by the footer's Paws Universe link (22 Dec 2026), about 60 characters.
+ok(home.length < 49000, 'the page itself is small (' + Math.round(home.length / 1024) + ' KB)');
 ok(!new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(home), 'no long dashes');
 
 // Every link on the page leads somewhere this site has.
@@ -118,6 +119,17 @@ const MEASURE = () => {
     const closed = await page.evaluate(MEASURE);
     if (closed.sideways) problems.push(w + ' px: the page scrolls sideways');
     closed.bad.forEach((b) => problems.push(w + ' px: ' + b));
+    // A button under a big heading keeps clear of its letters (descenders
+    // like "y" and "p" hang below the line box): at least a quarter of the
+    // heading's size between them (owner: "how it works box is touching").
+    const tight = await page.evaluate(() => [...document.querySelectorAll('section h2')].map((h) => {
+      let n = h.nextElementSibling; while (n && !n.getBoundingClientRect().height) n = n.nextElementSibling;
+      if (!n || !/^(A|BUTTON)$/.test(n.tagName)) return null;
+      const gap = n.getBoundingClientRect().top - h.getBoundingClientRect().bottom;
+      const fs = parseFloat(getComputedStyle(h).fontSize);
+      return gap < fs * 0.25 ? '"' + n.textContent.trim() + '" is ' + Math.round(gap) + ' px under "' + h.textContent.trim() + '" (needs ' + Math.round(fs * 0.25) + ')' : null;
+    }).filter(Boolean));
+    tight.forEach((t) => problems.push(w + ' px: ' + t));
     await page.click('.burger');
     await sleep(450);
     const open = await page.evaluate(MEASURE);
