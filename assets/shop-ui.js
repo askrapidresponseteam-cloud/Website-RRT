@@ -538,7 +538,7 @@
           '<p class="qa-status" aria-live="polite"></p>' +
           '<p class="note">Sold and delivered by <span class="rr-store">' + esc(storeName()) + '</span>. ' +
             'The full product information and current availability are on the product page.</p>' +
-          '<a class="seller-link qa-more" href="#">View full product details <svg aria-hidden="true" style="width:12px;height:12px;vertical-align:middle;transform:rotate(-45deg);margin-left:4px"><use href="#i-arrow"/></svg></a>' +
+          '<a class="seller-link qa-more" href="#">View full product details <svg aria-hidden="true" style="width:12px;height:12px;vertical-align:middle;margin-left:4px"><use href="#i-arrow"/></svg></a>' +
         '</div>' +
       '</div>';
     document.body.appendChild(dlg);
