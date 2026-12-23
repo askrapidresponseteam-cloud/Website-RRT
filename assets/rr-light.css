@@ -595,3 +595,8 @@ html[data-look=light] .nwx .nwx-d { stroke: #6f87a866; }
 html[data-look=light] .nwx .nwx-st { stroke: #3d5c8c55; }
 /* pictures that were cut to sit on the dark ground keep it */
 html[data-look=light] .rr-coach-card { color-scheme: dark; }
+/* Every button on rapid-response.in has sharp corners, in both looks (owner, 23 Dec 2026:
+   "better if all the buttons on rapid response website have sharp corners and not rounded").
+   Buttons, button-styled links, option chips and step pills; text fields keep their shape.
+   This file is on every page, so the rule lives here. Checked by scripts/test-sharp-buttons.js. */
+:is(button,[role=button],input[type=submit],input[type=button],input[type=reset],a[class*=btn],[class*=-btn],[class*=-cta],.tv-btn,a.store,a.primary,.ra-join,.ac-tag,.ac-field,.ac-gtab,.chip,.fl-chips label,.fl-stages li,.nf-go a){border-radius:0!important}

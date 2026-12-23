@@ -168,7 +168,7 @@ const MEASURE = () => {
           return order + ', ' + btn + ', cell edge ' + cs.borderRightWidth + ' ' + cs.borderBottomWidth + ', button edge ' + bs.borderTopWidth + ' r' + bs.borderTopLeftRadius; })(),
         head: g('#grid .product h3', 'fontSize') + ' ' + g('#grid .product h3', 'fontWeight') + ' ' + g('.atc', 'fontSize'), cols: getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length }; });
     ok(look.ground === 'rgb(255, 255, 255)' && look.plate === 'rgb(255, 255, 255)' && look.blend === 'multiply' && look.title === 'uppercase' && /^"?RR Condensed/.test(look.font)
-      && /^name, brand, photo, button, ADD TO BAG \| price at the right \| full width, cell edge 1px 1px, button edge 1px r2px$/.test(look.layout) && look.head === '20px 700 13px' && look.cols === 4,
+      && /^name, brand, photo, button, ADD TO BAG \| price at the right \| full width, cell edge 1px 1px, button edge 1px r0px$/.test(look.layout) && look.head === '20px 700 13px' && look.cols === 4,
       'white theme, the reference: white, condensed capitals, hairline cells 4 across; name, brand, photo, then one full-width ADD TO BAG with the price at its right (' + JSON.stringify(look) + ')');
     if (process.env.SHOTS) { // stand-in packshots (the mocked store has no photos), then a picture of the shelves
       const putShots = () => p.evaluate(() => { const svg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130"><rect width="100" height="130" fill="#fff"/><rect x="22" y="10" width="56" height="110" rx="6" fill="#c8102e"/><rect x="30" y="40" width="40" height="30" fill="#fff"/></svg>');

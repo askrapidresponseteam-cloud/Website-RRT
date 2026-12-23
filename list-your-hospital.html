@@ -134,6 +134,27 @@ html[lang=hi] .fv-more summary{font-family:var(--sg-hindi);letter-spacing:0}
 .lh-note{margin:0 0 16px}
 .lh-loc{display:flex;gap:10px;margin-bottom:6px}
 .lh-loc .tv-btn{flex:none}
+/* The state dropdown: its own arrow, well inside the edge, same colours as the other fields in both looks
+   (owner, 23 Dec 2026: "dropdown too close to the edge. fix"). */
+#lhForm select.lh-select{-webkit-appearance:none;appearance:none;padding:10px 48px 10px 14px;background-color:var(--sg-mist);color:var(--tv-ink);border:1.5px solid var(--sg-line-strong);
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f6f7f8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 18px center;background-size:12px 8px;cursor:pointer}
+html[data-look=light] #lhForm select.lh-select{background-color:#ffffff;color:#090a0b;border-color:#06060635;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23222931' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+#lhForm select.lh-select option{color:#090a0b;background:#ffffff}
+/* Search your hospital: suggestions under the field, like Google Maps (free OpenStreetMap search, no paid API). */
+.lh-search{position:relative;flex:1;min-width:0}
+.lh-places{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px 0;list-style:none;background:var(--sg-paper);border:1.5px solid var(--sg-line-strong);border-radius:12px;box-shadow:var(--sg-shadow-card);max-height:min(360px,60vh);overflow:auto}
+.lh-places[hidden]{display:none}
+.lh-places li{padding:10px 14px;cursor:pointer;color:var(--tv-ink);line-height:1.35}
+.lh-places li[aria-selected=true],.lh-places li:hover{background:var(--sg-mist)}
+.lh-places .pn{display:block;font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.lh-places .pa{display:block;font-size:13.5px;color:var(--tv-mid);margin-top:2px;overflow-wrap:anywhere}
+.lh-places .pv{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;color:var(--tv-mid)}
+.lh-places .lh-gm{border-top:1px solid var(--sg-line-strong);margin-top:4px;padding-top:12px}
+.lh-places .lh-gm a{color:var(--sg-link,var(--tv-ink));font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.lh-places .lh-gm .pa{margin-top:4px}
+.lh-places .lh-wait{color:var(--tv-mid);cursor:default}
 .lh-found{margin:8px 0 0;font-size:15px;color:var(--tv-ink);line-height:1.5}
 .lh-found a{color:var(--sg-link,var(--tv-ink));margin-left:6px}
 .lh-status{font-size:17px;line-height:1.5;color:var(--tv-ink);margin:0 0 10px}
@@ -215,12 +236,12 @@ html[lang=hi] .fv-more summary{font-family:var(--sg-hindi);letter-spacing:0}
         <label class="fl-f"><span>District</span><input name="district" maxlength="60"></label>
       </div>
       <div class="lh-row">
-        <label class="fl-f"><span>State</span><select name="state" id="lhState" required><option value="">Choose</option></select></label>
+        <label class="fl-f"><span>State</span><select name="state" id="lhState" class="lh-select" required><option value="">Choose</option></select></label>
         <label class="fl-f"><span>PIN code</span><input name="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" required></label>
       </div>
       <fieldset class="fl-f"><legend>Where exactly is it?</legend>
-        <p class="lh-note">Paste your Google Maps link, or use this phone's location if you are at the hospital now. Directions on SOS go to this point.</p>
-        <div class="lh-loc"><input name="maps_link" maxlength="300" placeholder="https://maps.app.goo.gl/..." aria-label="Google Maps link"><button class="tv-btn" type="button" id="lhFind">Find</button></div>
+        <p class="lh-note">Search your hospital by name, or paste its Google Maps link. If you are at the hospital now, you can use this phone's location. Directions on SOS go to this point.</p>
+        <div class="lh-loc"><div class="lh-search"><input name="maps_link" id="lhPlace" maxlength="300" autocomplete="off" placeholder="Search your hospital, or paste a Google Maps link" aria-label="Search your hospital, or paste a Google Maps link" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lhPlaces"><ul class="lh-places" id="lhPlaces" role="listbox" aria-label="Places found" hidden></ul></div><button class="tv-btn" type="button" id="lhFind">Find</button></div>
         <button class="fl-link" type="button" id="lhHere">Use this phone's location</button>
         <p class="lh-found" id="lhFound" hidden></p>
       </fieldset>
@@ -344,7 +365,7 @@ html[lang=hi] .fv-more summary{font-family:var(--sg-hindi);letter-spacing:0}
       if (val('city').length < 2) return 'Please write the city or town.';
       if (!val('state')) return 'Please choose the state.';
       if (!/^[1-9]\d{5}$/.test(val('pin'))) return 'Please give the 6 digit PIN code.';
-      if (!coords) return 'Please paste your Google Maps link and press Find, or use this phone\'s location.';
+      if (!coords) return 'Please search your hospital and pick it, paste its Google Maps link, or use this phone\'s location.';
     }
     if (n === 4) {
       if (!$('#lh247').checked && (!val('open') || !val('close') || val('open') === val('close'))) return 'Please give your opening and closing times.';
@@ -369,31 +390,83 @@ html[lang=hi] .fv-more summary{font-family:var(--sg-hindi);letter-spacing:0}
   form.addEventListener('change', function () { if (!$('#lhErr').hidden) err(''); });
   form.addEventListener('input', function (e) {
     if (e.target.name === 'emergency_phone' || e.target.name === 'contact_mobile') $('#lhSameF').hidden = !(mode === 'apply' && digits(val('emergency_phone')) && digits(val('emergency_phone')) === digits(val('contact_mobile')));
-    if (e.target.name === 'maps_link') { coords = coords && coords.from === 'link' ? null : coords; if (!coords) $('#lhFound').hidden = true; }
+    if (e.target.name === 'maps_link' && coords && (coords.from === 'link' || coords.from === 'search')) { coords = null; $('#lhFound').hidden = true; }
   });
 
-  // -- location: a Google Maps link (read by our backend, no Maps API) or the phone's own GPS --
+  // -- location: search the hospital by name (free OpenStreetMap search through our backend, no
+  // paid API), a Google Maps link (read by our backend), or the phone's own GPS --
+  function isLink(t) { return /^\s*https?:\/\//i.test(t) || /^\s*-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*$/.test(t); }
   function showFound(c, how) {
     coords = c; var f = $('#lhFound');
-    f.innerHTML = 'Location ' + how + ': ' + c.lat.toFixed(5) + ', ' + c.lng.toFixed(5) +
+    f.innerHTML = esc(how) + ': ' + c.lat.toFixed(5) + ', ' + c.lng.toFixed(5) +
       ' <a href="https://www.google.com/maps/search/?api=1&query=' + c.lat + ',' + c.lng + '" target="_blank" rel="noopener">Check it on the map</a>';
-    f.hidden = false;
+    f.hidden = false; err('');
   }
+  var place = $('#lhPlace'), list = $('#lhPlaces'), found = [], pick = -1, seq = 0, tmr = null;
+  function closeList() { list.hidden = true; place.setAttribute('aria-expanded', 'false'); place.removeAttribute('aria-activedescendant'); pick = -1; }
+  function mark(i) {
+    pick = i;
+    Array.prototype.forEach.call(list.querySelectorAll('li[role=option]'), function (li, j) { li.setAttribute('aria-selected', String(j === i)); if (j === i) { place.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); } });
+  }
+  function gmUrl(q) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); }
+  function render(q, waiting) {
+    var h = '';
+    if (waiting) h += '<li class="lh-wait" role="presentation">Searching...</li>';
+    else if (!found.length) h += '<li class="lh-wait" role="presentation">No match in the free map. Try a shorter name, or add the area.</li>';
+    found.forEach(function (x, i) {
+      h += '<li role="option" id="lhP' + i + '" data-i="' + i + '" aria-selected="false"><span class="pn">' + esc(x.name) + (x.vet ? '<span class="pv">Veterinary</span>' : '') + '</span>' + (x.label ? '<span class="pa">' + esc(x.label) + '</span>' : '') + '</li>';
+    });
+    h += '<li class="lh-gm" role="presentation"><a href="' + gmUrl(q) + '" target="_blank" rel="noopener">Not here? Find it on Google Maps</a><span class="pa">Open your hospital there, press Share, copy the link and paste it here.</span></li>';
+    list.innerHTML = h; list.hidden = false; place.setAttribute('aria-expanded', 'true'); pick = -1;
+  }
+  function search(q, now) {
+    clearTimeout(tmr);
+    var text = q.trim(); if (text.length < 3 || isLink(text)) { closeList(); return; }
+    var city = val('city'); if (city && text.toLowerCase().indexOf(city.toLowerCase()) < 0) text += ' ' + city;
+    tmr = setTimeout(function () {
+      var my = ++seq; found = []; render(q, true);
+      call('GET', '/hospital/places?q=' + encodeURIComponent(text)).then(function (r) {
+        if (my !== seq || place.value.trim() !== q.trim()) return;
+        found = r.ok ? (r.body.places || []) : []; render(q, false);
+      });
+    }, now ? 0 : 350);
+  }
+  function choose(i) {
+    var x = found[i]; if (!x) return;
+    closeList(); place.value = x.name;
+    showFound({ lat: x.lat, lng: x.lng, from: 'search' }, 'Location of ' + x.name);
+    var a = x.address || {}, fill = function (n, v) { if (v && form.elements[n] && !val(n)) form.elements[n].value = v; };
+    fill('line', a.line); fill('city', a.city); fill('district', a.district); fill('pin', a.pin);
+    if (a.state && !val('state')) { var o = Array.prototype.find.call($('#lhState').options, function (op) { return op.value && op.value.toLowerCase() === String(a.state).toLowerCase(); }); if (o) $('#lhState').value = o.value; }
+  }
+  place.addEventListener('input', function () { search(place.value, false); });
+  place.addEventListener('keydown', function (e) {
+    var n = found.length;
+    if (e.key === 'ArrowDown' && !list.hidden && n) { e.preventDefault(); mark((pick + 1) % n); }
+    else if (e.key === 'ArrowUp' && !list.hidden && n) { e.preventDefault(); mark((pick - 1 + n) % n); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden && pick > -1) choose(pick); else $('#lhFind').click(); }
+    else if (e.key === 'Escape') closeList();
+  });
+  list.addEventListener('mousedown', function (e) { if (e.target.closest('li[role=option]')) e.preventDefault(); });
+  list.addEventListener('click', function (e) { var li = e.target.closest('li[role=option]'); if (li) choose(Number(li.dataset.i)); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.lh-search') && e.target.id !== 'lhFind') closeList(); });
   $('#lhFind').addEventListener('click', function () {
-    var link = val('maps_link'); if (!link) return err('Paste your Google Maps link first.');
-    var b = this; b.disabled = true; err('');
-    call('POST', '/hospital/locate', { link: link }).then(function (r) {
+    var text = val('maps_link');
+    if (!text) { place.focus(); return err('Type your hospital\'s name, or paste its Google Maps link.'); }
+    if (!isLink(text)) { err(''); return search(text, true); }
+    var b = this; b.disabled = true; err(''); closeList();
+    call('POST', '/hospital/locate', { link: text }).then(function (r) {
       b.disabled = false;
-      if (r.ok) { showFound({ lat: r.body.lat, lng: r.body.lng, from: 'link' }, 'found'); }
-      else err('We could not read a place in India from that link. In Google Maps, open your hospital, press Share, copy the link and paste it here. Or use this phone\'s location.');
+      if (r.ok) { showFound({ lat: r.body.lat, lng: r.body.lng, from: 'link' }, 'Location found'); }
+      else err('We could not read a place in India from that link. In Google Maps, open your hospital, press Share, copy the link and paste it here. Or search the name, or use this phone\'s location.');
     });
   });
   $('#lhHere').addEventListener('click', function () {
-    if (!navigator.geolocation) return err('This browser cannot share its location. Please paste your Google Maps link.');
-    err('');
+    if (!navigator.geolocation) return err('This browser cannot share its location. Please search your hospital or paste its Google Maps link.');
+    err(''); closeList();
     navigator.geolocation.getCurrentPosition(function (p) {
-      showFound({ lat: p.coords.latitude, lng: p.coords.longitude, from: 'gps' }, 'from this phone' + (p.coords.accuracy > 100 ? ' (about ' + Math.round(p.coords.accuracy) + ' m, please check)' : ''));
-    }, function () { err('Location was not shared. Please paste your Google Maps link instead.'); }, { enableHighAccuracy: true, timeout: 15000 });
+      showFound({ lat: p.coords.latitude, lng: p.coords.longitude, from: 'gps' }, 'Location from this phone' + (p.coords.accuracy > 100 ? ' (about ' + Math.round(p.coords.accuracy) + ' m, please check)' : ''));
+    }, function () { err('Location was not shared. Please search your hospital or paste its Google Maps link instead.'); }, { enableHighAccuracy: true, timeout: 15000 });
   });
 
   // -- talking to the backend --
@@ -428,7 +501,7 @@ html[lang=hi] .fv-more summary{font-family:var(--sg-hindi);letter-spacing:0}
       name: val('name'), kind: radio('kind') || 'hospital', emergency_phone: val('emergency_phone'), alt_phone: val('alt_phone'),
       contact_name: val('contact_name'), designation: val('designation'), contact_mobile: val('contact_mobile'), email: val('email'),
       address: { line: val('line'), city: val('city'), district: val('district'), state: val('state'), pin: val('pin') },
-      maps_link: val('maps_link'), is_24x7: $('#lh247').checked, emergency_cases: radio('emergency_cases') === 'yes',
+      maps_link: isLink(val('maps_link')) ? val('maps_link') : '', is_24x7: $('#lh247').checked, emergency_cases: radio('emergency_cases') === 'yes',
       community_animals: radio('community_animals') === 'yes', services: ticks('services'), facilities: val('facilities'),
       reg_number: val('reg_number'), reg_body: val('reg_body'),
     };
