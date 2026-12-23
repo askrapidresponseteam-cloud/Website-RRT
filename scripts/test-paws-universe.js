@@ -100,9 +100,10 @@ const AUDIT = ()=>{
     }
     // Phones: the opening screen reads top to bottom with nothing on top of
     // anything (owner, 23 Dec 2026: "fix alignment issue. the content has to
-    // look seamless on mobile screens"). care, for, life., the film and the
-    // line under it each stand clear of the others and of the logo bar, stay
-    // inside the card, and the page never scrolls sideways.
+    // look seamless on mobile screens", then "this also looks fucked.. up on
+    // mobile.."): "care for" on one line and "life." under it, then the film,
+    // then the line, all on one left edge with no stray gaps, clear of each
+    // other and of the logo bar, inside the card, never scrolling sideways.
     const PHONES = [[320, 568], [360, 640], [375, 667], [390, 844], [414, 896], [430, 932]];
     const lay = [];
     for (const [w, h] of PHONES) {
@@ -121,15 +122,22 @@ const AUDIT = ()=>{
           for (let j = i + 1; j < keys.length; j++) { const c = R[j]; if (a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom) out.push(names[keys[i]] + ' overlaps ' + names[keys[j]]); }
         }
         const [care, fr, life, film, line] = R;
-        if (!(care.top < fr.top && fr.top < life.top)) out.push('care, for, life. are out of order');
+        // "care for" on one line, "life." under it, then the film, then the line.
+        if (Math.abs(care.top - fr.top) > 4 || fr.left < care.right) out.push('"care for" is not one line');
+        if (life.top < care.bottom - 2) out.push('life. is not under "care for"');
         if (!(film.top >= life.bottom - 1 && line.top >= film.bottom - 1)) out.push('the film or the line is out of order');
+        // One left edge, and no stray gaps (owner: "this also looks fucked.. up on mobile..").
+        if ([life, film, line].some((r) => Math.abs(r.left - care.left) > 8)) out.push('the pieces do not share one left edge');
+        const fs = parseFloat(getComputedStyle(document.querySelector('.title-1')).fontSize);
+        if (life.top - care.bottom > fs * 0.25) out.push('a gap between "care for" and life.');
+        if (film.top - life.bottom > 48 || line.top - film.bottom > 40) out.push('a large gap between the pieces');
         if (document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls sideways');
         return out;
       });
       r.forEach((x) => lay.push(w + 'x' + h + ': ' + x));
       await p.close();
     }
-    ok(!lay.length, 'phones: the opening screen stacks care, for, life., the film and its line with nothing overlapping, at ' + PHONES.length + ' sizes' + (lay.length ? '\n     ' + lay.slice(0, 12).join('\n     ') : ''));
+    ok(!lay.length, 'phones: "care for" / "life.", the film and its line in one tight column with nothing overlapping, at ' + PHONES.length + ' sizes' + (lay.length ? '\n     ' + lay.slice(0, 12).join('\n     ') : ''));
     // Computers and laptops: the film never covers a letter of "care", "for",
     // "life." or the line under it (owner, 23 Dec 2026: "even in this view,
     // text is getting clipped"). Letters are measured by their ink, not their box.
