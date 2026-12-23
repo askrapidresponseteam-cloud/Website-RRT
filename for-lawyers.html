@@ -9,7 +9,6 @@
 <link href="/assets/favicon-32.png" rel="icon" sizes="32x32" type="image/png">
 <link href="/assets/apple-touch-icon.png" rel="apple-touch-icon">
 <meta content="Advocates: get verified once on Rapid Response and help members on animal matters when you have time. Free, or your fee straight to you. RRT takes nothing." name="description">
-<meta content="noindex,follow" name="robots">
 <link href="https://rapid-response.in/for-lawyers" rel="canonical">
 <style>
 /* Page styles only; the header and footer are the shared site chrome
@@ -162,6 +161,23 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
 .ws-panel{background:var(--sg-fog);border-radius:var(--sg-rc);padding:18px;min-width:0}
 .ws-panel h3{margin:0 0 12px;font-family:var(--sg-display);font-size:18px;font-weight:800;color:var(--tv-ink)}
 .ws-empty{color:var(--tv-low);margin:4px 0;font-size:15px}
+/* Your record (under +): a week, a month, all time, and the last seven days. */
+.ws-hist{margin-top:16px}
+.ws-hist summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;font-family:var(--sg-display);font-size:18px;font-weight:800;color:var(--tv-ink)}
+.ws-hist summary::-webkit-details-marker{display:none}
+.ws-hist summary::before{content:"+";flex:none;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--sg-mist);font-size:17px;line-height:1}
+.ws-hist[open] summary::before{transform:rotate(45deg)}
+.ws-rec-wrap{overflow-x:auto;margin-top:14px}
+.ws-rec{width:100%;border-collapse:collapse;font-size:15px}
+.ws-rec th,.ws-rec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--tv-line);white-space:nowrap}
+.ws-rec th{color:var(--tv-low);font-weight:700;font-size:13px}
+.ws-rec td{font-variant-numeric:tabular-nums;font-weight:700;color:var(--tv-ink)}
+.ws-rec td:first-child{font-weight:600;color:var(--tv-mid)}
+.ws-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:110px;margin-top:18px}
+.ws-days div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0;font-size:12px;color:var(--tv-low)}
+.ws-days b{font-size:13px;color:var(--tv-ink);font-variant-numeric:tabular-nums}
+.ws-days i{display:block;width:100%;max-width:34px;background:var(--sg-accent)}
+.ws-hist p{margin:14px 0 0;color:var(--tv-mid);font-size:15px}
 .of{padding:16px;border-radius:14px;background:var(--sg-mist);margin-bottom:12px}
 .of-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .of p{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
@@ -366,6 +382,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     <button class="fl-link" type="button" id="wsOut">Sign out</button>
   </header>
   <p class="ws-note" id="wsPresNote"></p>
+  <p class="ws-note" id="wsAlertNote" hidden><span id="wsAlertText">A sound plays here when a request comes in.</span> <button class="fl-link" type="button" id="wsAlerts">Also alert me when this page is in the background</button></p>
   <nav class="ws-tabs" aria-label="Workspace">
     <button type="button" data-v="home" aria-current="page">Overview</button><button type="button" data-v="cases">Consultations</button><button type="button" data-v="profile">Profile</button>
   </nav>
@@ -377,6 +394,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
       <section class="ws-panel"><h3>Incoming requests</h3><div id="wsOffers"></div></section>
       <section class="ws-panel"><h3>Your follow-up tasks</h3><div id="wsTasks"></div></section>
     </div>
+    <details class="ws-panel ws-hist" id="wsHist"><summary>Your record</summary><div id="wsHistBody"></div></details>
   </div>
 
   <div class="ws-view" data-view="cases" hidden>
@@ -686,7 +704,26 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     });
   }
   $$('.ws-pres button').forEach(function (b) { b.addEventListener('click', function () { setPresence(b.getAttribute('data-p')); }); });
+  // Alerts: a sound on this page, and (if allowed) a phone or computer alert while the page is in the background.
+  function renderAlerts() {
+    var N = window.Notification, n = $('#wsAlertNote'), b = $('#wsAlerts');
+    n.hidden = state.presence !== 'online';
+    if (!N) { b.hidden = true; return; }
+    b.hidden = N.permission !== 'default';
+    if (N.permission === 'denied') $('#wsAlertText').textContent = 'A sound plays here when a request comes in. Background alerts are blocked in this browser\'s settings.';
+    else if (N.permission === 'granted') $('#wsAlertText').textContent = 'A sound plays and an alert shows when a request comes in, even with this page in the background.';
+  }
+  $('#wsAlerts').addEventListener('click', function () {
+    try { var p = Notification.requestPermission(renderAlerts); if (p && p.then) p.then(renderAlerts); } catch (e) { renderAlerts(); }
+  });
+  function notify(n) {
+    try {
+      if (!window.Notification || Notification.permission !== 'granted' || !document.hidden) return;
+      new Notification('New legal help request', { body: n > 1 ? n + ' requests are waiting for a reply.' : 'A member is asking for help. Open Rapid Response to reply.', tag: 'rrt-legal-request' });
+    } catch (e) { /* no alert */ }
+  }
   function renderPresence() {
+    renderAlerts();
     $$('.ws-pres button').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-p') === state.presence)); });
     $('#wsPresNote').textContent = state.presence === 'online'
       ? 'You are online. New requests appear here while this page is open.'
@@ -712,20 +749,21 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
   function pollDash(now) {
     clearTimeout(timers.dash);
     var run = function () {
-      if (document.hidden) { timers.dash = setTimeout(run, 4000); return; }
+      // In the background the page still looks for requests while online (slower), so the alert can sound.
+      if (document.hidden && state.presence !== 'online') { timers.dash = setTimeout(run, 4000); return; }
       api('GET', '/lawyer/dashboard').then(function (r) {
         if (r.ok) {
           err($('#wsErr'), '');
           state.dash = r.body;
           state.presence = r.body.me.presence;
-          if (r.body.offers.length > state.lastOffers) beep();
+          if (r.body.offers.length > state.lastOffers) { beep(); notify(r.body.offers.length); }
           state.lastOffers = r.body.offers.length;
           document.title = (r.body.offers.length ? '(' + r.body.offers.length + ') ' : '') + 'For advocates - Rapid Response';
           renderPresence(); renderDash();
           if (state.view === 'cases') renderList();
           if (state.presence === 'online' && !timers.lease) setPresence('online');
         } else if (r.status === 401) { return signedOut(); } else err($('#wsErr'), why(r));
-        timers.dash = setTimeout(run, (state.dash && state.dash.poll_ms) || 15000);
+        timers.dash = setTimeout(run, document.hidden ? 20000 : ((state.dash && state.dash.poll_ms) || 15000));
       });
     };
     if (now) run(); else timers.dash = setTimeout(run, 15000);
@@ -779,6 +817,20 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
       return '<div class="tk"><span>' + esc(t.text) + (t.due ? '<small>Due ' + esc(when(t.due)) + '</small>' : '') + '</span><button class="fl-link" type="button" data-case="' + esc(t.case_id) + '">Open</button></div>';
     }).join('') : '<p class="ws-empty">No open tasks. Add them in a consultation\'s private notes.</p>';
     $$('#wsTasks [data-case]').forEach(function (b) { b.addEventListener('click', function () { openCase(b.getAttribute('data-case')); }); });
+    renderHistory();
+  }
+  function renderHistory() {
+    var h = state.dash && state.dash.history; if (!h) return;
+    var row = function (label, r) { return '<tr><td>' + esc(label) + '</td><td>' + r.consults + '</td><td>' + r.completed + '</td><td>' + r.calls + '</td></tr>'; };
+    var top = Math.max(1, Math.max.apply(null, h.days.map(function (d) { return d.consults; })));
+    var reply = h.avg_reply_ms == null ? '' : h.avg_reply_ms < 60000 ? 'under a minute' : Math.round(h.avg_reply_ms / 60000) + ' min';
+    $('#wsHistBody').innerHTML = '<div class="ws-rec-wrap"><table class="ws-rec"><thead><tr><th></th><th>Consultations</th><th>Completed</th><th>Calls</th></tr></thead><tbody>'
+      + row('Last 7 days', h.week) + row('Last 30 days', h.month) + row('All time', h.all) + '</tbody></table></div>'
+      + (h.week.consults === 0 ? '' : '<div class="ws-days" aria-label="Consultations in the last seven days">' + h.days.map(function (d) {
+        var day = new Date(d.day + 'T12:00:00+05:30').toLocaleDateString('en-IN', { weekday: 'short' });
+        return '<div><b>' + (d.consults || '') + '</b>' + (d.consults ? '<i style="height:' + Math.round(70 * d.consults / top) + 'px"></i>' : '') + '<span>' + esc(day) + '</span></div>';
+      }).join('') + '</div>')
+      + '<p>Replied to ' + h.replied + ' request' + (h.replied === 1 ? '' : 's') + ', passed on ' + h.passed + '.' + (reply ? ' Average time to reply: ' + esc(reply) + '.' : '') + '</p>';
   }
 
   // Consultations: search, filter, sort, table or by status.
@@ -1038,7 +1090,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
 </script>
 <!-- rr:footer -->
 </div>
-<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/for-vets">For vets</a><a href="/paws-universe">Paws Universe, Ahmedabad</a><a href="/list-your-hospital">List your hospital</a><a href="/faq">Help</a><a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div><div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>A free network for animal welfare in India.</span></div></footer>
+<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/for-vets">For vets</a><a href="/paws-universe">Paws Universe, Ahmedabad</a><a href="/list-your-hospital">List your hospital</a><a href="/for-lawyers">For advocates</a><a href="/faq">Help</a><a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div><div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>A free network for animal welfare in India.</span></div></footer>
 </div>
 <script src="/assets/rr-site-dark.js" defer></script><script src="/assets/rr-site.js" defer></script>
 <!-- /rr:footer -->

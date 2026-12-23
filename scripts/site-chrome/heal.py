@@ -30,7 +30,8 @@ NIGHT = {'faq.html': ('faq', 'content'), 'know-the-laws.html': ('laws', 'content
          'explainer.html': ('explainer', 'plain'), 'lab-animal-rules.html': ('lab-animal-rules', 'plain'),
          'network.html': ('network', 'plain'), 'invite.html': ('invite', 'plain'),
          'for-vets.html': ('for-vets', 'plain'), 'for-lawyers.html': ('for-lawyers', 'plain'),
-         'list-your-hospital.html': ('list-your-hospital', 'plain')}
+         'list-your-hospital.html': ('list-your-hospital', 'plain'),
+         'call.html': ('call', 'plain')}
 # Content pages in the homepage's look (chrome.install_darksite): page -> its data-page name.
 DARK_PAGES = {'app-guide.html': 'app-guide', 'vet.html': 'vet'}
 PLAIN = {}   # shared light chrome, own styling (none left: see NIGHT)

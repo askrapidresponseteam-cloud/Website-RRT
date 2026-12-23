@@ -362,7 +362,7 @@ def darksite_header():
 
 def darksite_footer():
     return ('<!-- rr:footer -->\n</__WRAP__>\n<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt="">'
-            '<b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/for-vets">For vets</a><a href="/paws-universe">Paws Universe, Ahmedabad</a><a href="/list-your-hospital">List your hospital</a><a href="/faq">Help</a>'
+            '<b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/for-vets">For vets</a><a href="/paws-universe">Paws Universe, Ahmedabad</a><a href="/list-your-hospital">List your hospital</a><a href="/for-lawyers">For advocates</a><a href="/faq">Help</a>'
             '<a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div>'
             '<div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>A free network for animal welfare in India.</span></div></footer>\n'
             '</div>\n<script src="/assets/rr-site-dark.js" defer></script><script src="/assets/rr-site.js" defer></script>\n<!-- /rr:footer -->')

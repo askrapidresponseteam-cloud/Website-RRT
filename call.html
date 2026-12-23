@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta content="width=device-width,initial-scale=1.0,viewport-fit=cover" name="viewport">
+<meta content="#FFFFFF" name="theme-color">
+<title>Call - Rapid Response</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link href="/assets/favicon.svg" rel="icon" type="image/svg+xml">
+<link href="/assets/favicon-32.png" rel="icon" sizes="32x32" type="image/png">
+<link href="/assets/apple-touch-icon.png" rel="apple-touch-icon">
+<meta content="A private Rapid Response call: up to 5 minutes, phone to phone, nothing recorded." name="description">
+<style>
+/* rapid-response.in/call: RRT's own 5 minute call (backend/functions/rrt_calls.js).
+   The two phones talk straight to each other (WebRTC); this page only finds
+   the other phone through the rrtCall function, keeps the 5 minutes and
+   offers the MiroTalk backup when the phones cannot reach each other.
+   Shown one stage at a time: join, waiting, the call, the end. */
+:root{--tv-ink:var(--sg-ink);--tv-mid:var(--sg-graphite);--tv-low:var(--sg-slate);--tv-line:var(--sg-line);--tv-soft:var(--sg-mist);--tv-ok:var(--sg-go-text);--tv-okbg:var(--sg-go-bg);
+  --tv-sans:var(--sg-sans);--tv-pad:clamp(18px,6vw,96px)}
+*,*:before,*:after{box-sizing:border-box}
+html,body{margin:0;background:var(--sg-paper);color:var(--tv-ink)}
+body{font-family:var(--tv-sans);-webkit-font-smoothing:antialiased;line-height:1.55;font-size:16px;font-weight:500}
+a{color:inherit}
+.cl{max-width:880px;margin:0 auto;padding:clamp(28px,5vh,56px) var(--tv-pad) 64px}
+.cl h1{font-family:var(--sg-display);font-weight:800;font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:var(--sg-track-display);margin:0;color:var(--tv-ink);overflow-wrap:anywhere}
+.cl-lead{font-size:clamp(16px,1.8vw,18px);line-height:1.5;color:var(--tv-mid);max-width:46ch;margin:14px 0 0;overflow-wrap:anywhere}
+.cl-stage[hidden]{display:none}
+.cl-status{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:4px 14px;min-height:30px;border-radius:var(--sg-pill);background:var(--sg-fog);color:var(--tv-mid);font-size:14px;font-weight:600;max-width:100%;overflow-wrap:anywhere}
+.cl-status[hidden]{display:none}
+.cl-status .dot{width:8px;height:8px;border-radius:50%;background:var(--sg-disabled);flex:none}
+.cl-status.on{background:var(--tv-okbg);color:var(--tv-ok);font-weight:700}
+.cl-status.on .dot{background:var(--sg-go);box-shadow:0 0 0 3px #12A05C33}
+.cl-status.warn{background:#F5A62326;color:var(--tv-ink)}
+.cl-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.cl-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:var(--sg-btn-h);padding:0 24px;border:1.5px solid var(--tv-ink);border-radius:0;background:var(--sg-paper);color:var(--tv-ink);
+  font-family:var(--sg-display);font-size:14px;font-weight:700;letter-spacing:var(--sg-track-button);text-decoration:none;cursor:pointer;transition:background var(--sg-ease),border-color var(--sg-ease)}
+.cl-btn:hover{background:var(--sg-mist)}
+.cl-btn:active{transform:scale(.985)}
+.cl-btn.dark{background:var(--sg-accent);border-color:var(--sg-accent);color:var(--sg-on-accent)}
+.cl-btn.dark:hover,.cl-btn.dark:active{background:var(--sg-accent-press);border-color:var(--sg-accent-press)}
+.cl-btn.stop{background:#C62828;border-color:#C62828;color:#fff}
+.cl-btn.stop:hover{background:#A51F1F;border-color:#A51F1F}
+.cl-btn[aria-pressed=true]{background:var(--sg-mist)}
+.cl-btn[hidden]{display:none}
+.cl-btn:focus-visible{outline:2px solid var(--tv-ink);outline-offset:3px}
+.cl-btn:disabled{opacity:.55;cursor:default}
+.cl-more{margin-top:28px;max-width:62ch}
+.cl-more details{border-top:1px solid var(--tv-line);border-bottom:1px solid var(--tv-line)}
+.cl-more summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 2px;font-family:var(--sg-display);font-size:16px;font-weight:700;color:var(--tv-ink)}
+.cl-more summary::-webkit-details-marker{display:none}
+.cl-more summary::before{content:"+";flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--sg-mist);font-size:18px;line-height:1}
+.cl-more details[open] summary::before{transform:rotate(45deg)}
+.cl-more p{margin:0 0 14px 40px;color:var(--tv-mid);font-size:15px;line-height:1.55}
+/* The call: the other person large, you small in the corner. */
+.cl-room{position:relative;margin-top:18px;background:#0E1726;aspect-ratio:4/3;max-height:max(240px,min(calc(100svh - 400px),640px));width:100%;overflow:hidden}
+.cl-room video{display:block;width:100%;height:100%;object-fit:cover;background:#0E1726}
+.cl-room #clRemote{object-fit:contain}
+.cl-me{position:absolute;right:12px;bottom:12px;width:clamp(84px,24%,180px);aspect-ratio:3/4;border:2px solid #ffffffb3;background:#1B2638;overflow:hidden}
+.cl-me[hidden]{display:none}
+.cl-me video{transform:scaleX(-1)}
+.cl-voice{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;padding:20px}
+.cl-voice[hidden]{display:none}
+.cl-voice .ring{width:92px;height:92px;border-radius:50%;border:2px solid #ffffff73;display:grid;place-items:center}
+.cl-voice p{margin:0;font-size:16px;font-weight:600;color:#ffffffd9}
+.cl-time{position:absolute;left:12px;top:12px;padding:4px 10px;background:#000000a6;color:#fff;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.cl-time[hidden]{display:none}
+.cl-time.low{background:#C62828}
+.cl-backup{margin-top:18px;padding:14px 16px;border:1.5px solid var(--sg-line-strong);max-width:62ch}
+.cl-backup[hidden]{display:none}
+.cl-backup p{margin:0 0 12px;color:var(--tv-mid);font-size:15px}
+@media (max-width:560px){
+  .cl-room{aspect-ratio:3/4;max-height:max(240px,calc(100svh - 300px))}
+  .cl-cta .cl-btn{flex:1 1 auto;padding:0 14px}
+}
+@media (prefers-reduced-motion:reduce){.cl-btn{transition:none}.cl-btn:active{transform:none}}
+</style>
+<!-- rr:head --><style>/* rr: sizes before any stylesheet */.rr-mark{width:32px;height:32px;flex:none}:where(.rr-chrome svg){max-width:48px;max-height:48px}.rr-chrome .rr-scrim,.rr-chrome .rr-mob[hidden]{display:none}@media (min-width:900px){.rr-chrome .rr-tabs{display:none}}</style><link rel="preload" href="/assets/fonts/marcellus-latin-400.8a539799.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/manrope-latin-500.19874318.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/archivo-latin-800.c26cda24.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/noto-sans-devanagari-devanagari-400.f86f14cb.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-fonts.css"><link rel="stylesheet" href="/assets/rr-fonts-devanagari.css"><link rel="stylesheet" href="/assets/rr-signal.css"><link rel="stylesheet" href="/assets/rr-site.css"><link rel="stylesheet" href="/assets/rr-page.css"><link rel="preload" href="/assets/fonts/bricolage-800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-blue.css"><script>/* rr: shop switch as last read */try{if(localStorage.getItem('rrt_store_open')==='false')document.documentElement.classList.add('rr-shop-off')}catch(e){}</script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/app/*"}}]},"eagerness":"moderate"}]}</script><!-- /rr:head --><!-- rr:dark --><link rel="preload" href="/assets/fonts/home-marcellus.f4adbf35.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-site-dark.css"><meta name="theme-color" content="#050a0e"><script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')document.documentElement.setAttribute('data-look','light')}catch(e){}</script><link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script><!-- /rr:dark -->
+</head>
+<body class="rr-darksite rr-night" data-page="call">
+<!-- rr:header -->
+<a class="sr" href="#content">Skip to content</a><header class="header scrolled"><button class="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button><button class="look-switch" type="button" data-look-switch aria-label="Switch to the white theme" aria-pressed="false"><svg class="lk-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="lk-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button><a class="brand" href="/" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav class="header-actions" aria-label="Quick links"><a class="shop-link" href="/shop">Shop</a><a class="get-app" href="/#get-app">Get the app</a></nav></header>
+<div class="menu" id="navigation" inert><nav aria-label="Main navigation"><a href="/">Home</a><a href="/#about">The idea</a><a href="/#care">Ways to help</a><a href="/#network">Your district</a><a href="/#get-app">Join the network</a><a href="/for-vets">For vets</a><a href="/shop">Shop</a></nav><div class="menu-bottom"><a href="/app">Raise an SOS</a><a href="mailto:ask@rapid-response.in">ask@rapid-response.in</a></div></div>
+<div class="frame page-frame"><div class="page-body" id="content"><div class="rr-lang ds-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><span aria-hidden="true">|</span><button type="button" data-l="hi" aria-pressed="false" lang="hi">हिंदी</button></div>
+<!-- /rr:header -->
+<main class="cl rr-page" id="clMain">
+  <!-- 1. Join -->
+  <section class="cl-stage" id="clJoin">
+    <h1 id="clTitle">Your call</h1>
+    <p class="cl-lead">Up to 5 minutes. Phone to phone, nothing is recorded.</p>
+    <div class="cl-cta"><button class="cl-btn dark" id="clGo" type="button">Join the call</button></div>
+    <p class="cl-status warn" id="clJoinNote" hidden></p>
+    <div class="cl-more"><details><summary>How this call works</summary>
+      <p>Your phone connects straight to the other person's phone. Rapid Response only introduces the two phones. It never hears, sees or keeps the call, and your number is not shared.</p>
+      <p>Each side uses its own mobile data or Wi-Fi. The call ends by itself after 5 minutes; start a new one from the chat if you need more time.</p>
+      <p>If the two phones cannot reach each other, a backup call opens on MiroTalk, a free video call service.</p>
+    </details></div>
+  </section>
+
+  <!-- 2. Waiting and the call -->
+  <section class="cl-stage" id="clCall" hidden>
+    <p class="cl-status" id="clState"><span class="dot"></span><span id="clStateText">Starting your camera</span></p>
+    <div class="cl-room" id="clRoom">
+      <video id="clRemote" autoplay playsinline></video>
+      <div class="cl-voice" id="clVoice" hidden><div class="ring"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#fff" stroke-width="1.6" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></div><p>Voice call</p></div>
+      <div class="cl-me" id="clMeBox"><video id="clMe" autoplay playsinline muted></video></div>
+      <span class="cl-time" id="clTime" hidden aria-live="off">5:00</span>
+    </div>
+    <div class="cl-cta">
+      <button class="cl-btn" id="clMute" type="button" aria-pressed="false">Mute</button>
+      <button class="cl-btn" id="clCam" type="button" aria-pressed="false">Camera off</button>
+      <button class="cl-btn stop" id="clEnd" type="button">End call</button>
+    </div>
+    <div class="cl-backup" id="clBackup" hidden>
+      <p>Not connecting? Some mobile networks block direct calls. The backup call works on any network.</p>
+      <button class="cl-btn dark" id="clUseBackup" type="button">Use the backup call</button>
+    </div>
+  </section>
+
+  <!-- 3. The end -->
+  <section class="cl-stage" id="clDone" hidden>
+    <h1 id="clDoneTitle">Call ended</h1>
+    <p class="cl-lead" id="clDoneText">Thank you for helping.</p>
+    <div class="cl-cta"><a class="cl-btn" id="clBack" href="/">Rapid Response home</a></div>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var API = window.RRT_CALL_API || 'https://asia-south1-rrt-new-backend.cloudfunctions.net/rrtCall';
+  var $ = function (id) { return document.getElementById(id); };
+  var hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  var C = hash.get('c') || '';
+  var ROLE = /^[a-z]{2,12}$/.test(hash.get('r') || '') ? hash.get('r') : '';
+  var ID = (C.split('.')[0] || '');
+  var TOKEN = (function () {
+    // Kept on this phone, so opening the call again from the chat (a new tab)
+    // keeps this person's place instead of taking the other person's.
+    var k = 'rrcall:' + ID, t = '';
+    try { t = localStorage.getItem(k) || ''; } catch (e) { /* private mode */ }
+    if (!/^[A-Za-z0-9_-]{24}$/.test(t)) {
+      var a = new Uint8Array(18); crypto.getRandomValues(a);
+      t = btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      try { localStorage.setItem(k, t); } catch (e) { /* kept for this visit only */ }
+    }
+    return t;
+  })();
+
+  var call = null, ice = [], pc = null, epoch = -1, local = null, offset = 0;
+  var connectedOnce = false, finished = false, joinedAt = 0, pollTimer = 0, tickTimer = 0, busy = false, rejoins = 0, dropTimer = 0, failedEarly = false;
+
+  function post(path, extra) {
+    var body = { c: C, token: TOKEN, role: ROLE || undefined };
+    for (var k in extra || {}) body[k] = extra[k];
+    return fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); })
+      .catch(function () { return { status: 0, body: {} }; });
+  }
+  function show(stage) { ['clJoin', 'clCall', 'clDone'].forEach(function (s) { $(s).hidden = s !== stage; }); }
+  function state(text, kind) { $('clStateText').textContent = text; $('clState').className = 'cl-status' + (kind ? ' ' + kind : ''); }
+
+  var ENDS = {
+    time: ['Time is up', 'Calls last up to 5 minutes. Start a new call from the chat if you need more time.'],
+    mine: ['Call ended', 'You ended the call.'],
+    other: ['Call ended', 'The other person ended the call.'],
+    expired: ['This call has expired', 'The other person did not join in time, or the link is old. Start a new call from the chat.'],
+    full: ['This call is full', 'Two people are already on this call.'],
+    no_call: ['This link does not work', 'Open the call again from the chat in the Rapid Response app.'],
+    media: ['The call needs your microphone', 'Allow the microphone for this page in your browser settings, then open the call again from the chat.'],
+    network: ['No connection', 'Check your mobile data or Wi-Fi, then open the call again from the chat.']
+  };
+  function finish(why) {
+    if (finished) return; finished = true;
+    clearTimeout(pollTimer); clearInterval(tickTimer); clearTimeout(dropTimer);
+    try { if (pc) pc.close(); } catch (e) { /* closed */ }
+    if (local) local.getTracks().forEach(function (t) { t.stop(); });
+    var e = ENDS[why] || ENDS.other;
+    $('clDoneTitle').textContent = e[0]; $('clDoneText').textContent = e[1];
+    show('clDone'); document.title = e[0] + ' - Rapid Response';
+  }
+  function goBackup(url) {
+    if (finished || !/^https:\/\/(c2c|p2p)\.mirotalk\.com\//.test(url || '')) return;
+    finished = true; clearTimeout(pollTimer); clearInterval(tickTimer);
+    try { if (pc) pc.close(); } catch (e) { /* closed */ }
+    if (local) local.getTracks().forEach(function (t) { t.stop(); });
+    $('clDoneTitle').textContent = 'Opening the backup call'; $('clDoneText').textContent = 'Moving you and the other person to MiroTalk.';
+    $('clBack').textContent = 'Open the backup call'; $('clBack').href = url;
+    show('clDone');
+    setTimeout(function () { location.href = url; }, 600);
+  }
+
+  // ---- the two phones -------------------------------------------------------
+  function gathered(p) {
+    return new Promise(function (res) {
+      if (p.iceGatheringState === 'complete') return res();
+      var t = setTimeout(res, 3000);
+      p.addEventListener('icegatheringstatechange', function () { if (p.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+    });
+  }
+  function newPc() {
+    if (pc) { try { pc.close(); } catch (e) { /* closed */ } }
+    var p = new RTCPeerConnection({ iceServers: ice });
+    pc = p;
+    if (local) local.getTracks().forEach(function (t) { p.addTrack(t, local); });
+    if (!call.audio_only && !(local && local.getVideoTracks().length)) p.addTransceiver('video', { direction: 'recvonly' });
+    p.ontrack = function (e) {
+      var v = $('clRemote');
+      if (e.streams && e.streams[0]) { if (v.srcObject !== e.streams[0]) v.srcObject = e.streams[0]; }
+      else { var s = v.srcObject || new MediaStream(); s.addTrack(e.track); v.srcObject = s; }
+      var pl = v.play(); if (pl && pl.catch) pl.catch(function () { /* plays on the next tap */ });
+    };
+    var onState = function () {
+      if (pc !== p) return;
+      var s = p.connectionState || p.iceConnectionState;
+      if (s === 'connected' || s === 'completed') { clearTimeout(dropTimer); onConnected(); }
+      else if (s === 'failed') { onDrop(true); }
+      else if (s === 'disconnected') { clearTimeout(dropTimer); dropTimer = setTimeout(function () { onDrop(false); }, 6000); }
+    };
+    p.onconnectionstatechange = onState; p.oniceconnectionstatechange = onState;
+    return p;
+  }
+  function makeOffer() {
+    var p = newPc(), ep = epoch;
+    return p.createOffer().then(function (o) { return p.setLocalDescription(o); }).then(function () { return gathered(p); })
+      .then(function () { if (pc === p && ep === epoch) return post('/call/signal', { epoch: ep, type: 'offer', sdp: p.localDescription.sdp }); });
+  }
+  function answer(sdp) {
+    var p = newPc(), ep = epoch;
+    p._answered = true;
+    return p.setRemoteDescription({ type: 'offer', sdp: sdp }).then(function () { return p.createAnswer(); })
+      .then(function (a) { return p.setLocalDescription(a); }).then(function () { return gathered(p); })
+      .then(function () { if (pc === p && ep === epoch) return post('/call/signal', { epoch: ep, type: 'answer', sdp: p.localDescription.sdp }); });
+  }
+  function onConnected() {
+    if (connectedOnce) { state('On the call', 'on'); return; }
+    connectedOnce = true; $('clBackup').hidden = true;
+    state('On the call', 'on');
+    post('/call/connected').then(function (r) { if (r.body && r.body.call) take(r.body.call); });
+  }
+  function onDrop(failed) {
+    if (finished) return;
+    if (!connectedOnce) { failedEarly = failedEarly || failed; showBackup(); return; }
+    state('Reconnecting', 'warn');
+    // The other person may have ended the call: ask first, then reconnect.
+    post('/call/poll').then(function (r) {
+      if (finished) return;
+      if (r.status === 200) { take(r.body.call); if (finished) return; }
+      else if (r.status !== 0) return finish(r.body.error === 'ended' ? 'other' : 'expired');
+      if (rejoins >= 3) { showBackup(); return; }
+      rejoins++;
+      post('/call/join').then(function (j) { if (j.status === 200) take(j.body.call); });
+    });
+  }
+  function showBackup() { if (!finished && call && !$('clUseBackup').disabled) $('clBackup').hidden = false; }
+
+  // ---- the call as RRT sees it ----------------------------------------------
+  function take(c) {
+    call = c; offset = c.now - Date.now();
+    if (c.fallback) return goBackup(c.fallback);
+    if (c.state === 'ended') return finish(c.ends_at && c.now >= c.ends_at ? 'time' : 'other');
+    if (c.state === 'expired') return finish('expired');
+    if (c.epoch !== epoch) {
+      epoch = c.epoch;
+      if (pc) { try { pc.close(); } catch (e) { /* closed */ } pc = null; }
+      if (c.slot === 'b' && c.peer) makeOffer();
+    }
+    if (c.ends_at && !tickTimer) tickTimer = setInterval(tick, 250);
+    if (!connectedOnce) state(c.peer ? 'Connecting' : 'Waiting for the other person to join');
+  }
+  function tick() {
+    if (!call || !call.ends_at) return;
+    var left = Math.max(0, call.ends_at - (Date.now() + offset));
+    var s = Math.ceil(left / 1000), t = $('clTime');
+    t.hidden = false; t.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+    t.className = 'cl-time' + (s <= 30 ? ' low' : '');
+    if (left <= 0) finish('time');
+  }
+  function poll() {
+    if (finished) return;
+    if (busy) { pollTimer = setTimeout(poll, 400); return; }
+    busy = true;
+    post('/call/poll').then(function (r) {
+      busy = false;
+      if (finished) return;
+      if (r.status === 0) { /* a moment without signal: try again */ }
+      else if (r.status !== 200) return finish(r.body.error === 'ended' ? 'other' : (ENDS[r.body.error] ? r.body.error : 'expired'));
+      else {
+        take(r.body.call);
+        if (finished) return;
+        (r.body.signals || []).forEach(function (s) {
+          if (s.type === 'offer' && call.slot === 'a' && !(pc && pc._answered)) answer(s.sdp);
+          if (s.type === 'answer' && call.slot === 'b' && pc && pc.signalingState === 'have-local-offer') pc.setRemoteDescription({ type: 'answer', sdp: s.sdp }).catch(function () { /* a newer offer is on its way */ });
+        });
+        if (!connectedOnce && Date.now() - joinedAt > 20000) showBackup();
+      }
+      // Few checks keep a call inside Firebase's free tier: every 2.5 s while
+      // waiting, every second while the two connect, every 15 s on the call
+      // (the clock runs on the phone; a hang-up shows at once through the call itself).
+      pollTimer = setTimeout(poll, connectedOnce ? 15000 : call && call.peer ? 1000 : 2500);
+    });
+  }
+
+  // ---- buttons ----------------------------------------------------------------
+  function media(audioOnly) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('no media'));
+    var want = { audio: { echoCancellation: true, noiseSuppression: true } };
+    if (!audioOnly) want.video = { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } };
+    return navigator.mediaDevices.getUserMedia(want).catch(function (e) {
+      if (audioOnly) throw e;
+      return navigator.mediaDevices.getUserMedia({ audio: want.audio });   // no camera: the call goes on as voice
+    });
+  }
+  $('clGo').addEventListener('click', function () {
+    var b = $('clGo'); b.disabled = true; b.textContent = 'Joining';
+    post('/call/join').then(function (r) {
+      if (r.status === 0) { b.disabled = false; b.textContent = 'Join the call'; $('clJoinNote').hidden = false; $('clJoinNote').textContent = 'No connection. Check your mobile data or Wi-Fi and try again.'; return; }
+      if (r.status !== 200) return finish(ENDS[r.body.error] ? r.body.error : (r.body.error === 'ended' ? 'other' : 'no_call'));
+      ice = r.body.ice || []; call = r.body.call;
+      if (call.fallback) return goBackup(call.fallback);
+      show('clCall');
+      state(call.audio_only ? 'Starting your microphone' : 'Starting your camera');
+      return media(call.audio_only).then(function (s) {
+        local = s; joinedAt = Date.now();
+        var video = s.getVideoTracks().length > 0;
+        $('clMe').srcObject = s; $('clMeBox').hidden = !video; $('clCam').hidden = !video;
+        $('clVoice').hidden = !call.audio_only;
+        epoch = -1; take(call); poll();
+      }, function () {
+        post('/call/end'); finish('media');
+      });
+    });
+  });
+  $('clMute').addEventListener('click', function () {
+    if (!local) return;
+    var on = this.getAttribute('aria-pressed') !== 'true';
+    local.getAudioTracks().forEach(function (t) { t.enabled = !on; });
+    this.setAttribute('aria-pressed', String(on)); this.textContent = on ? 'Unmute' : 'Mute';
+  });
+  $('clCam').addEventListener('click', function () {
+    if (!local) return;
+    var off = this.getAttribute('aria-pressed') !== 'true';
+    local.getVideoTracks().forEach(function (t) { t.enabled = !off; });
+    this.setAttribute('aria-pressed', String(off)); this.textContent = off ? 'Camera on' : 'Camera off';
+  });
+  $('clEnd').addEventListener('click', function () { post('/call/end'); finish('mine'); });
+  $('clUseBackup').addEventListener('click', function () {
+    var b = this; b.disabled = true; b.textContent = 'Opening';
+    post('/call/fallback').then(function (r) {
+      if (r.status === 200 && r.body.call && r.body.call.fallback) return goBackup(r.body.call.fallback);
+      b.disabled = false; b.textContent = 'Use the backup call';
+    });
+  });
+  $('clRoom').addEventListener('click', function () { var v = $('clRemote'); if (v.paused && v.srcObject) v.play().catch(function () {}); });
+
+  if (!/^c[A-Za-z0-9_-]{18,24}\.[A-Za-z0-9_-]{30,40}$/.test(C)) finish('no_call');
+  else show('clJoin');
+})();
+</script>
+<!-- rr:footer -->
+</div>
+<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/for-vets">For vets</a><a href="/paws-universe">Paws Universe, Ahmedabad</a><a href="/list-your-hospital">List your hospital</a><a href="/for-lawyers">For advocates</a><a href="/faq">Help</a><a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div><div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>A free network for animal welfare in India.</span></div></footer>
+</div>
+<script src="/assets/rr-site-dark.js" defer></script><script src="/assets/rr-site.js" defer></script>
+<!-- /rr:footer -->
+</body></html>
