@@ -98,5 +98,67 @@ const AUDIT = ()=>{
       ok(!errors.length, n + ': no script errors (' + errors.join('; ') + ')');
       await p.close();
     }
+    // Phones: the opening screen reads top to bottom with nothing on top of
+    // anything (owner, 23 Dec 2026: "fix alignment issue. the content has to
+    // look seamless on mobile screens"). care, for, life., the film and the
+    // line under it each stand clear of the others and of the logo bar, stay
+    // inside the card, and the page never scrolls sideways.
+    const PHONES = [[320, 568], [360, 640], [375, 667], [390, 844], [414, 896], [430, 932]];
+    const lay = [];
+    for (const [w, h] of PHONES) {
+      const p = await b.newPage({ viewport: { width: w, height: h } });
+      await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+      await p.goto(BASE + '/paws-universe.html', { waitUntil: 'load' });
+      await p.waitForTimeout(600);
+      const r = await p.evaluate(() => {
+        const names = { '.title-1': 'care', '.title-2': 'for', '.title-3': 'life.', '.story': 'the film', '.hero-copy': 'the line' };
+        const box = (s) => document.querySelector(s).getBoundingClientRect();
+        const keys = Object.keys(names); const R = keys.map(box); const hero = box('.hero'); const bar = box('.header .wordmark'); const out = [];
+        for (let i = 0; i < keys.length; i++) {
+          const a = R[i];
+          if (a.left < hero.left - 1 || a.right > hero.right + 1) out.push(names[keys[i]] + ' runs out of the card');
+          if (a.left < bar.right && a.right > bar.left && a.top < bar.bottom && a.bottom > bar.top) out.push(names[keys[i]] + ' sits under the logo');
+          for (let j = i + 1; j < keys.length; j++) { const c = R[j]; if (a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom) out.push(names[keys[i]] + ' overlaps ' + names[keys[j]]); }
+        }
+        const [care, fr, life, film, line] = R;
+        if (!(care.top < fr.top && fr.top < life.top)) out.push('care, for, life. are out of order');
+        if (!(film.top >= life.bottom - 1 && line.top >= film.bottom - 1)) out.push('the film or the line is out of order');
+        if (document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls sideways');
+        return out;
+      });
+      r.forEach((x) => lay.push(w + 'x' + h + ': ' + x));
+      await p.close();
+    }
+    ok(!lay.length, 'phones: the opening screen stacks care, for, life., the film and its line with nothing overlapping, at ' + PHONES.length + ' sizes' + (lay.length ? '\n     ' + lay.slice(0, 12).join('\n     ') : ''));
+    // Computers and laptops: the film never covers a letter of "care", "for",
+    // "life." or the line under it (owner, 23 Dec 2026: "even in this view,
+    // text is getting clipped"). Letters are measured by their ink, not their box.
+    const SCREENS = [[900, 600], [1024, 768], [1100, 900], [1190, 770], [1280, 720], [1280, 800], [1366, 768], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440]];
+    const cover = [];
+    for (const [w, h] of SCREENS) {
+      const p = await b.newPage({ viewport: { width: w, height: h } });
+      await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+      await p.goto(BASE + '/paws-universe.html', { waitUntil: 'load' });
+      await p.waitForTimeout(700);
+      const r = await p.evaluate(() => {
+        const cv = document.createElement('canvas').getContext('2d');
+        const st = document.querySelector('.story').getBoundingClientRect(); const out = [];
+        const names = { '.title-1': 'care', '.title-2': 'for', '.title-3': 'life.', '.hero-copy': 'the line' };
+        for (const sel of Object.keys(names)) {
+          const el = document.querySelector(sel); const g = el.getBoundingClientRect(); let R = g;
+          if (sel !== '.hero-copy') {
+            const cs = getComputedStyle(el); const fs = parseFloat(cs.fontSize); cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            const m = cv.measureText(el.textContent); const lh = parseFloat(cs.lineHeight) || fs;
+            const base = g.top + (lh - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+            R = { left: g.left, right: g.right, top: base - m.actualBoundingBoxAscent, bottom: base + m.actualBoundingBoxDescent };
+          }
+          if (R.left < st.right && R.right > st.left && R.top < st.bottom && R.bottom > st.top) out.push('the film covers ' + names[sel] + ' by ' + Math.round(Math.min(R.bottom, st.bottom) - Math.max(R.top, st.top)) + ' px');
+        }
+        return out;
+      });
+      r.forEach((x) => cover.push(w + 'x' + h + ': ' + x));
+      await p.close();
+    }
+    ok(!cover.length, 'computers: the film covers no letter of the hero words, at ' + SCREENS.length + ' sizes' + (cover.length ? '\n     ' + cover.slice(0, 12).join('\n     ') : ''));
   } finally { await b.close(); server.kill(); }
 })().then(() => { console.log(failed ? 'paws universe: ' + failed + ' failed' : 'paws universe: all passed'); process.exit(failed ? 1 : 0); });

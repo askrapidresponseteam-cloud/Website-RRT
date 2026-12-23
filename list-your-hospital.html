@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta content="width=device-width,initial-scale=1.0,viewport-fit=cover" name="viewport">
+<meta content="#FFFFFF" name="theme-color">
+<title>List your hospital - Rapid Response</title>
+<meta property="og:site_name" content="Rapid Response">
+<meta property="og:locale" content="en_IN">
+<link href="/assets/favicon.svg" rel="icon" type="image/svg+xml">
+<link href="/assets/favicon-32.png" rel="icon" sizes="32x32" type="image/png">
+<link href="/assets/apple-touch-icon.png" rel="apple-touch-icon">
+<meta content="Veterinary hospitals and clinics: list your hospital on Rapid Response for free. People handling an animal SOS near you see your emergency number, directions and hours." name="description">
+<link href="https://rapid-response.in/list-your-hospital" rel="canonical">
+<style>
+/* Page styles only; the header and footer are the shared site chrome
+   (assets/rr-site.css). Theme (assets/rr-signal.css): paper page, square
+   cards with hairlines, ink titles in Archivo, one red button (the store
+   button for this phone), a red wash only for the emergency note. */
+:root{--tv-ink:var(--sg-ink);--tv-mid:var(--sg-graphite);--tv-low:var(--sg-slate);--tv-line:var(--sg-line);--tv-soft:var(--sg-mist);--tv-red:var(--sg-stop);--tv-ok:var(--sg-go-text);--tv-okbg:var(--sg-go-bg);
+  --tv-sans:var(--sg-sans);--tv-pad:clamp(18px,7vw,120px)}
+*,*:before,*:after{box-sizing:border-box}
+html,body{margin:0;background:var(--sg-paper);color:var(--tv-ink)}
+body{font-family:var(--tv-sans);-webkit-font-smoothing:antialiased;line-height:1.55;font-size:16px;font-weight:500}
+html[lang=hi] body{font-family:var(--sg-hindi)}
+[data-lang]{display:none}
+html[lang=en] [data-lang=en],html[lang=hi] [data-lang=hi]{display:revert}
+a{color:inherit}
+.tv{max-width:1040px;margin:0 auto;padding:clamp(32px,6vh,64px) var(--tv-pad) 72px}
+.tv-eyebrow{font-family:var(--sg-mono);font-size:12px;font-weight:500;letter-spacing:var(--sg-track-label);text-transform:none;color:var(--tv-low);margin:0 0 14px}
+html[lang=hi] .tv-eyebrow{font-family:var(--sg-hindi);letter-spacing:0;font-size:13px}
+.tv h1{font-family:var(--sg-display);font-weight:800;font-size:clamp(40px,5.6vw,60px);line-height:1.02;letter-spacing:var(--sg-track-display);margin:0;max-width:14ch;color:var(--tv-ink)}
+html[lang=hi] .tv h1{font-family:var(--sg-hindi);font-weight:700;letter-spacing:0;font-size:clamp(34px,5.2vw,52px);line-height:1.15}
+.tv-lead{font-size:clamp(17px,1.8vw,19px);line-height:1.5;color:var(--tv-mid);max-width:44ch;margin:16px 0 0}
+.tv-status{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:0 14px;min-height:30px;border-radius:var(--sg-pill);background:var(--sg-fog);color:var(--tv-mid);font-size:14px;font-weight:600}
+.tv-status[hidden]{display:none}
+.tv-status .dot{width:8px;height:8px;border-radius:50%;background:var(--sg-disabled);flex:none}
+.tv-status.on{background:var(--tv-okbg);color:var(--tv-ok);font-weight:700}
+.tv-status.on .dot{background:var(--sg-go);box-shadow:0 0 0 3px #12A05C33}
+.tv-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+/* Buttons: 56px, square, Archivo 700 UPPERCASE, tracked. The dark one is
+   the page's primary action, so it is red with white text; the others are
+   outline (paper with an ink border). */
+.tv-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:var(--sg-btn-h);padding:0 26px;border:1.5px solid var(--tv-ink);border-radius:0;background:var(--sg-paper);color:var(--tv-ink);
+  font-family:var(--sg-display);font-size:14px;font-weight:700;letter-spacing:var(--sg-track-button);text-transform:none;text-decoration:none;cursor:pointer;transition:background var(--sg-ease),border-color var(--sg-ease),transform var(--sg-ease)}
+html[lang=hi] .tv-btn{font-family:var(--sg-hindi);font-size:16px;font-weight:700;letter-spacing:0;text-transform:none}
+.tv-btn:hover{background:var(--sg-mist)}
+.tv-btn:active{transform:scale(.985)}
+.tv-btn.dark{background:var(--sg-accent);border-color:var(--sg-accent);color:var(--sg-on-accent)}
+.tv-btn.dark:hover,.tv-btn.dark:active{background:var(--sg-accent-press);border-color:var(--sg-accent-press)}
+.tv-btn[hidden]{display:none}
+.tv-btn:focus-visible{outline:2px solid var(--tv-ink);outline-offset:3px}
+.tv-have{font-size:15px;color:var(--tv-low);margin:14px 0 0}
+.tv-have b{color:var(--tv-ink);font-weight:700}
+.tv-sect{margin-top:clamp(44px,7vh,64px)}
+.tv-sect h2{font-family:var(--sg-display);font-weight:800;font-size:clamp(24px,3vw,30px);line-height:1.2;margin:0 0 18px;letter-spacing:var(--sg-track-title);color:var(--tv-ink)}
+html[lang=hi] .tv-sect h2{font-family:var(--sg-hindi);font-weight:700;letter-spacing:0}
+.tv-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(4,1fr)}
+.tv-steps li{padding:20px;background:var(--sg-paper);border-radius:var(--sg-rc);box-shadow:var(--sg-shadow-card)}
+.tv-steps .n{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--tv-ink);color:#fff;font-family:var(--sg-display);font-size:15px;font-weight:800;line-height:1}
+.tv-steps .h{font-family:var(--sg-display);font-weight:700;letter-spacing:var(--sg-track-title);margin:14px 0 6px;font-size:17px;line-height:1.3;color:var(--tv-ink)}
+.tv-steps .p{color:var(--tv-mid);font-size:15px;line-height:1.5;margin:0}
+.tv-trust{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.tv-trust div{padding:20px;background:var(--sg-paper);border-radius:var(--sg-rc);box-shadow:var(--sg-shadow-card)}
+.tv-trust b{display:block;font-family:var(--sg-display);font-size:17px;font-weight:700;letter-spacing:var(--sg-track-title);margin-bottom:4px;color:var(--tv-ink)}
+html[lang=hi] :is(.tv-steps .h,.tv-trust b){font-family:var(--sg-hindi);letter-spacing:0}
+.tv-trust div>span{color:var(--tv-mid);font-size:15px;line-height:1.5}
+/* Emergency: a red wash notice with its wash border (type stays ink and
+   graphite on the tint). */
+.tv-sos{margin:16px 0 0;padding:14px 18px;border-radius:0;border:1px solid var(--sg-wash-line);background:var(--sg-wash);color:var(--tv-mid);font-size:15px;line-height:1.5}
+.tv-sos b{color:var(--tv-ink);font-weight:800}
+.tv-vets{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 22px;background:var(--sg-paper);border-radius:var(--sg-rc);box-shadow:var(--sg-shadow-card)}
+.tv-vets p{margin:0;color:var(--tv-mid);max-width:52ch}
+.tv-vets b{color:var(--tv-ink);font-weight:700}
+@media (max-width:860px){.tv-steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){
+  .tv-steps,.tv-trust{grid-template-columns:1fr}
+  .tv-cta .tv-btn{width:100%}
+  .tv-vets .tv-btn{width:100%}
+}
+
+/* For vets: the demo film (portrait, never wider than a phone) and the + expanders. */
+.fv-film{max-width:360px;margin:0 auto}
+.fv-film video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:var(--sg-mist);border-radius:var(--sg-rc)}
+.fv-steps{grid-template-columns:repeat(3,1fr)}
+.fv-more details{border-top:1px solid var(--tv-line);padding:0}
+.fv-more details:last-of-type{border-bottom:1px solid var(--tv-line)}
+.fv-more summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 2px;font-family:var(--sg-display);font-size:17px;font-weight:700;color:var(--tv-ink)}
+html[lang=hi] .fv-more summary{font-family:var(--sg-hindi);letter-spacing:0}
+.fv-more summary::-webkit-details-marker{display:none}
+.fv-more summary::before{content:"+";flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--sg-mist);font-size:18px;line-height:1}
+.fv-more details[open] summary::before{transform:rotate(45deg)}
+.fv-more details p{margin:0 0 16px 40px;color:var(--tv-mid);font-size:15px;line-height:1.55;max-width:62ch}
+.fv-links{margin:20px 0 0;color:var(--tv-mid)}
+@media (max-width:860px){.fv-steps{grid-template-columns:1fr}}
+</style>
+<style>
+/* List your hospital: the advocates' page styles (fl-*), plus a few of its own.
+   Site tokens only, so the dark and white themes both work. */
+.fl button,.fl input,.fl select,.fl textarea{font:inherit;color:inherit}
+.fl-card{margin-top:28px;padding:clamp(18px,3vw,32px);background:var(--sg-fog);border-radius:var(--sg-rc);max-width:760px}
+.fl-card[hidden],.fl-stage[hidden],.fl-done[hidden],.fl-err[hidden],#lhOut[hidden],.fl-check[hidden],#lhHours[hidden]{display:none}
+.fl-card-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.fl-card-head h2,.fl-card-head h3{margin:0;font-family:var(--sg-display);font-weight:800;font-size:clamp(22px,2.6vw,28px);color:var(--tv-ink)}
+.fl-link{background:none;border:0;padding:6px 2px;color:var(--sg-link,var(--tv-ink));text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:600}
+.fl-stages{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0}
+.fl-stages[hidden]{display:none}
+.fl-stages li{padding:6px 14px;border-radius:var(--sg-pill);background:var(--sg-mist);color:var(--tv-low);font-size:14px;font-weight:600}
+.fl-stages li.on{background:var(--sg-accent);color:var(--sg-on-accent)}
+.fl-stages li.done{color:var(--tv-ink)}
+.fl-f{display:flex;flex-direction:column;gap:8px;margin:0 0 18px;border:0;padding:0;min-width:0;flex:1}
+.fl-f>span,.fl-f>legend{font-size:15px;font-weight:600;color:var(--tv-ink);padding:0}
+.fl-f>legend{margin-bottom:10px}
+.fl-f input,.fl-f select,.fl-f textarea,.lh-loc input{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--sg-line-strong);border-radius:12px;background:var(--sg-mist);color:var(--tv-ink);font-size:16px;box-sizing:border-box}
+.fl-f textarea{min-height:96px;resize:vertical;line-height:1.45}
+.fl-f input[type=file]{padding:8px;font-size:14px}
+.fl-f input:focus-visible,.fl-f select:focus-visible,.fl-f textarea:focus-visible,.lh-loc input:focus-visible{outline:2px solid var(--tv-ink);outline-offset:2px}
+.fl-chips{display:flex;flex-wrap:wrap;gap:10px}
+.fl-chips label{display:inline-flex;align-items:center;gap:10px;min-height:42px;padding:0 16px;border-radius:var(--sg-pill);border:1.5px solid var(--sg-line-strong);cursor:pointer;font-size:15px;font-weight:600;color:var(--tv-ink)}
+.fl-chips input{width:18px;height:18px;margin:0;accent-color:var(--sg-accent)}
+.fl-chips label:has(input:checked){background:var(--sg-accent);color:var(--sg-on-accent);border-color:var(--sg-accent)}
+.fl-check{display:flex;align-items:flex-start;gap:12px;margin:0 0 16px;font-size:15px;line-height:1.45;cursor:pointer;color:var(--tv-ink)}
+.fl-check input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--sg-accent)}
+.fl-err{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--sg-stop-bg);color:var(--sg-stop-text);font-weight:600;font-size:15px}
+.fl-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:6px}
+.fl-actions[hidden]{display:none}
+.fl-done h3{font-family:var(--sg-display);font-size:22px;margin:0 0 8px;color:var(--tv-ink)}
+.fl-done p{margin:0;color:var(--tv-mid);line-height:1.5}
+.fl-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(3,1fr)}
+.fl-steps li{padding:20px;background:var(--sg-paper);border-radius:var(--sg-rc);box-shadow:var(--sg-shadow-card)}
+.fl-steps .n{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--tv-ink);color:var(--sg-paper);font-family:var(--sg-display);font-size:15px;font-weight:800;line-height:1}
+.fl-steps .h{font-family:var(--sg-display);font-weight:700;margin:14px 0 6px;font-size:17px;line-height:1.3;color:var(--tv-ink)}
+.fl-steps .p{color:var(--tv-mid);font-size:15px;line-height:1.5;margin:0}
+.lh-row{display:flex;gap:14px}
+.lh-hint,.lh-note{font-size:14px;line-height:1.5;color:var(--tv-mid);margin:0}
+.lh-note{margin:0 0 16px}
+.lh-loc{display:flex;gap:10px;margin-bottom:6px}
+.lh-loc .tv-btn{flex:none}
+.lh-found{margin:8px 0 0;font-size:15px;color:var(--tv-ink);line-height:1.5}
+.lh-found a{color:var(--sg-link,var(--tv-ink));margin-left:6px}
+.lh-status{font-size:17px;line-height:1.5;color:var(--tv-ink);margin:0 0 10px}
+.lh-sum{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:10px 18px;margin:22px 0;font-size:15px;line-height:1.5}
+.lh-sum dt{color:var(--tv-mid)}
+.lh-sum dd{margin:0;color:var(--tv-ink);overflow-wrap:anywhere}
+.lh-msg{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:var(--sg-mist);color:var(--tv-ink);font-size:15px;line-height:1.5}
+.lh-msg[hidden],.lh-note[hidden],.lh-found[hidden]{display:none}
+@media (max-width:760px){.fl-steps{grid-template-columns:1fr}}
+@media (max-width:560px){.lh-row{flex-direction:column;gap:0}.lh-sum{grid-template-columns:1fr;gap:2px}.lh-sum dd{margin-bottom:10px}.fl-actions .tv-btn{flex:1}.lh-loc{flex-direction:column}}
+</style>
+<script src="/assets/rr-shop-switch.js"></script><!-- rr:head --><style>/* rr: sizes before any stylesheet */.rr-mark{width:32px;height:32px;flex:none}:where(.rr-chrome svg){max-width:48px;max-height:48px}.rr-chrome .rr-scrim,.rr-chrome .rr-mob[hidden]{display:none}@media (min-width:900px){.rr-chrome .rr-tabs{display:none}}</style><link rel="preload" href="/assets/fonts/marcellus-latin-400.8a539799.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/manrope-latin-500.19874318.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/archivo-latin-800.c26cda24.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/noto-sans-devanagari-devanagari-400.f86f14cb.woff2" as="font" type="font/woff2" crossorigin><script>/* rr: Hindi fonts before first paint */try{if((localStorage.getItem('lang')||localStorage.getItem('rr-lang'))==='hi')['noto-sans-devanagari-latin-400.1ea6a2f0.woff2','noto-sans-devanagari-latin-500.18745d03.woff2','noto-sans-devanagari-devanagari-500.c9e45ff2.woff2','noto-sans-devanagari-devanagari-600.fcfcaacd.woff2'].forEach(function(f){var l=document.createElement('link');l.rel='preload';l.as='font';l.type='font/woff2';l.crossOrigin='anonymous';l.href='/assets/fonts/'+f;document.head.appendChild(l)})}catch(e){}</script><link rel="stylesheet" href="/assets/rr-fonts.css"><link rel="stylesheet" href="/assets/rr-fonts-devanagari.css"><link rel="stylesheet" href="/assets/rr-signal.css"><link rel="stylesheet" href="/assets/rr-site.css"><link rel="stylesheet" href="/assets/rr-page.css"><link rel="preload" href="/assets/fonts/bricolage-800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-blue.css"><script>/* rr: shop switch as last read */try{if(localStorage.getItem('rrt_store_open')==='false')document.documentElement.classList.add('rr-shop-off')}catch(e){}</script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/app/*"}}]},"eagerness":"moderate"}]}</script><!-- /rr:head --><!-- rr:dark --><link rel="preload" href="/assets/fonts/home-marcellus.f4adbf35.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-site-dark.css"><meta name="theme-color" content="#050a0e"><script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')document.documentElement.setAttribute('data-look','light')}catch(e){}</script><link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script><!-- /rr:dark -->
+
+</head>
+<body class="rr-darksite rr-night" data-page="list-your-hospital">
+<!-- rr:header -->
+<a class="sr" href="#content">Skip to content</a><header class="header scrolled"><button class="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button><button class="look-switch" type="button" data-look-switch aria-label="Switch to the white theme" aria-pressed="false"><svg class="lk-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="lk-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button><a class="brand" href="/" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav class="header-actions" aria-label="Quick links"><a class="shop-link" href="/shop">Shop</a><a class="get-app" href="/#get-app">Get the app</a></nav></header>
+<div class="menu" id="navigation" inert><nav aria-label="Main navigation"><a href="/">Home</a><a href="/#about">The idea</a><a href="/#care">Ways to help</a><a href="/#network">Your district</a><a href="/#get-app">Join the network</a><a href="/for-vets">For vets</a><a href="/shop">Shop</a></nav><div class="menu-bottom"><a href="/app">Raise an SOS</a><a href="mailto:ask@rapid-response.in">ask@rapid-response.in</a></div></div>
+<div class="frame page-frame"><div class="page-body" id="content"><div class="rr-lang ds-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><span aria-hidden="true">|</span><button type="button" data-l="hi" aria-pressed="false" lang="hi">हिंदी</button></div>
+<!-- /rr:header -->
+<!-- rr:band -->
+<section class="rr-band" id="lhBand"><div class="rr-band-grid"><div class="rr-band-copy"><p class="tv-eyebrow rr-ph-eye">For veterinary hospitals and clinics</p><h1 class="rr-ph-h1">Be found in the first minutes</h1><p class="tv-lead rr-ph-lead">When someone near you raises an animal SOS on RRT, they see your emergency number, directions and hours. Free. No commission, no paid placement.</p></div></div></section>
+<!-- /rr:band -->
+<main class="tv fl lh rr-page rr-wide" id="lhMain">
+
+<!-- What it is, then apply -->
+<div id="lhOut">
+  <div class="tv-cta">
+    <button class="tv-btn dark" type="button" id="lhGoApply">List your hospital</button>
+  </div>
+  <p class="tv-have">Already applied? Open the private link in the email we sent you.</p>
+
+  <section class="tv-sect" aria-labelledby="lhHow">
+    <h2 id="lhHow">How it works</h2>
+    <ol class="fl-steps">
+      <li><span class="n">1</span><p class="h">Apply</p><p class="p">Your hospital, contact person, location, hours and registration. About 10 minutes.</p></li>
+      <li><span class="n">2</span><p class="h">We check</p><p class="p">The RRT team checks your details and documents and emails you.</p></li>
+      <li><span class="n">3</span><p class="h">Shown on SOS near you</p><p class="p">Only inside an active SOS nearby, never as a public list.</p></li>
+    </ol>
+  </section>
+
+  <section class="tv-sect fv-more" aria-labelledby="lhMore">
+    <h2 id="lhMore">More details</h2>
+    <details><summary>What people on an SOS see</summary>
+      <p>Your hospital's name, how far it is from the SOS, your emergency number with a call button, directions in Google Maps, your listed hours and whether you are open now, whether you are open 24 hours, take emergency cases and community animals, and whether RRT has verified you. They are told to call before they go.</p></details>
+    <details><summary>What we never show</summary>
+      <p>The contact person's name, mobile number and email, your registration details and documents. Only the RRT team sees them. Only the emergency number you choose is shown, and only to people on an active SOS near you.</p></details>
+    <details><summary>Free, always</summary>
+      <p>RRT never charges hospitals, never takes a commission and never sells placement or ranking. Hospitals are ordered only by whether they are open now, whether they take emergency cases, and distance.</p></details>
+    <details><summary>Keeping your details right</summary>
+      <p>Your private link (in the email) lets you send changes at any time. A new number, hours or location is checked by our team before it shows. Every 90 days we ask you to confirm your details with one click. If we do not hear back within 30 days, your hospital stops showing on SOS until you confirm.</p></details>
+    <details><summary>Who can apply</summary>
+      <p>Veterinary hospitals and clinics in India with a registration or licence you can show (for example a veterinary council registration, a municipal or trade licence, or a shop and establishment certificate).</p></details>
+  </section>
+</div>
+
+<!-- Apply, in stages -->
+<section class="fl-card" id="lhApply" hidden aria-labelledby="lhApplyH">
+  <div class="fl-card-head"><h2 id="lhApplyH">List your hospital</h2><button class="fl-link" type="button" id="lhClose">Back</button></div>
+  <ol class="fl-stages" aria-label="Steps"><li data-s="1">Hospital</li><li data-s="2">Contact</li><li data-s="3">Location</li><li data-s="4">Hours and care</li><li data-s="5">Registration</li></ol>
+  <form id="lhForm" novalidate>
+    <div class="fl-stage" data-stage="1">
+      <label class="fl-f"><span>Hospital or clinic name</span><input name="name" maxlength="90" autocomplete="organization" required></label>
+      <fieldset class="fl-f"><legend>It is a</legend><div class="fl-chips"><label><input type="radio" name="kind" value="hospital" checked><span>Hospital</span></label><label><input type="radio" name="kind" value="clinic"><span>Clinic</span></label></div></fieldset>
+      <label class="fl-f"><span>Emergency number (shown to people on an SOS near you)</span><input name="emergency_phone" type="tel" inputmode="tel" maxlength="20" placeholder="For example 0820 252 0999 or 98450 12345" required><small class="lh-hint">A front desk or hospital number is best. Please do not use a doctor's personal number.</small></label>
+      <label class="fl-f"><span>Second number (optional, also shown)</span><input name="alt_phone" type="tel" inputmode="tel" maxlength="20"></label>
+    </div>
+    <div class="fl-stage" data-stage="2" hidden>
+      <p class="lh-note">Only the RRT team sees these. They are never shown on SOS.</p>
+      <label class="fl-f"><span>Contact person</span><input name="contact_name" maxlength="80" autocomplete="name" required></label>
+      <label class="fl-f"><span>Designation</span><input name="designation" maxlength="60" placeholder="For example Chief veterinarian, Administrator" required></label>
+      <label class="fl-f"><span>Contact person's mobile</span><input name="contact_mobile" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required></label>
+      <label class="fl-f"><span>Email (we send your acknowledgement and private link here)</span><input name="email" type="email" maxlength="120" autocomplete="email" required></label>
+    </div>
+    <div class="fl-stage" data-stage="3" hidden>
+      <label class="fl-f"><span>Address</span><input name="line" maxlength="200" autocomplete="street-address" placeholder="Building, street, area" required></label>
+      <div class="lh-row">
+        <label class="fl-f"><span>City or town</span><input name="city" maxlength="60" autocomplete="address-level2" required></label>
+        <label class="fl-f"><span>District</span><input name="district" maxlength="60"></label>
+      </div>
+      <div class="lh-row">
+        <label class="fl-f"><span>State</span><select name="state" id="lhState" required><option value="">Choose</option></select></label>
+        <label class="fl-f"><span>PIN code</span><input name="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" required></label>
+      </div>
+      <fieldset class="fl-f"><legend>Where exactly is it?</legend>
+        <p class="lh-note">Paste your Google Maps link, or use this phone's location if you are at the hospital now. Directions on SOS go to this point.</p>
+        <div class="lh-loc"><input name="maps_link" maxlength="300" placeholder="https://maps.app.goo.gl/..." aria-label="Google Maps link"><button class="tv-btn" type="button" id="lhFind">Find</button></div>
+        <button class="fl-link" type="button" id="lhHere">Use this phone's location</button>
+        <p class="lh-found" id="lhFound" hidden></p>
+      </fieldset>
+    </div>
+    <div class="fl-stage" data-stage="4" hidden>
+      <label class="fl-check"><input type="checkbox" name="is_24x7" id="lh247"><span>Open 24 hours, every day</span></label>
+      <div id="lhHours">
+        <div class="lh-row">
+          <label class="fl-f"><span>Opens at</span><input name="open" type="time" value="09:00"></label>
+          <label class="fl-f"><span>Closes at</span><input name="close" type="time" value="21:00"></label>
+        </div>
+        <fieldset class="fl-f"><legend>Closed on (leave empty if open every day)</legend><div class="fl-chips" id="lhDays"></div></fieldset>
+      </div>
+      <fieldset class="fl-f"><legend>Do you take emergency and rescue cases?</legend><div class="fl-chips"><label><input type="radio" name="emergency_cases" value="yes"><span>Yes</span></label><label><input type="radio" name="emergency_cases" value="no"><span>No</span></label></div></fieldset>
+      <fieldset class="fl-f"><legend>Do you treat community (street) animals?</legend><div class="fl-chips"><label><input type="radio" name="community_animals" value="yes"><span>Yes</span></label><label><input type="radio" name="community_animals" value="no"><span>No</span></label></div></fieldset>
+      <fieldset class="fl-f"><legend>Services and facilities</legend><div class="fl-chips" id="lhServices"></div></fieldset>
+      <label class="fl-f"><span>Anything else people should know (optional)</span><textarea name="facilities" maxlength="600" rows="3"></textarea></label>
+    </div>
+    <div class="fl-stage" data-stage="5" hidden>
+      <label class="fl-f"><span>Registration or licence number</span><input name="reg_number" maxlength="60" required></label>
+      <label class="fl-f"><span>Issued by</span><input name="reg_body" maxlength="100" placeholder="For example State Veterinary Council, Municipal Corporation" required></label>
+      <label class="fl-f" id="lhDocsF"><span>Documents (registration, licence or certificate): PDF, JPG or PNG, up to 5 MB each, up to 6</span><input name="documents" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" required></label>
+      <label class="fl-check"><input type="checkbox" name="details_true"><span>These details are correct and I may list this hospital</span></label>
+      <label class="fl-check"><input type="checkbox" name="show_number"><span>The emergency number may be shown to people on an active SOS near us</span></label>
+      <label class="fl-check"><input type="checkbox" name="terms"><span>I understand RRT never charges, takes commission or sells placement, and never says we will take a case</span></label>
+      <label class="fl-check" id="lhSameF" hidden><input type="checkbox" name="same_number"><span>The emergency number is the contact person's own mobile, and that is fine to show</span></label>
+    </div>
+    <p class="fl-err" id="lhErr" role="alert" hidden></p>
+    <div class="fl-actions"><button class="tv-btn" type="button" id="lhPrev" hidden>Back</button><button class="tv-btn dark" type="submit" id="lhNext">Next</button></div>
+  </form>
+  <div class="fl-done" id="lhDone" hidden>
+    <h3>Application received</h3>
+    <p id="lhDoneText"></p>
+  </div>
+</section>
+
+<!-- The hospital's own view, from its private link -->
+<section class="fl-card" id="lhSelf" hidden aria-labelledby="lhSelfH">
+  <div class="fl-card-head"><h2 id="lhSelfH">Your listing</h2></div>
+  <p class="lh-status" id="lhStatus"></p>
+  <p class="lh-note" id="lhStatusNote" hidden></p>
+  <div class="fl-actions" id="lhConfirmBox" hidden><button class="tv-btn dark" type="button" id="lhConfirm">Our details are still right</button></div>
+  <dl class="lh-sum" id="lhSum"></dl>
+  <div class="fl-actions"><button class="tv-btn" type="button" id="lhEdit">Change details</button></div>
+  <p class="lh-msg" id="lhSelfMsg" role="status" hidden></p>
+</section>
+
+<section class="fl-card" id="lhBad" hidden>
+  <div class="fl-card-head"><h2>This link does not work</h2></div>
+  <p class="lh-note">It may be old: a newer link replaces it. Write to <a href="mailto:ask@rapid-response.in">ask@rapid-response.in</a> from the email you applied with and we will send a new one.</p>
+</section>
+</main>
+
+<script>
+/* List your hospital (rapid-response.in/list-your-hospital): apply in stages,
+ * and the hospital's own view from its private link (#k=...). Talks to the
+ * hospitalListing function (backend hospital_api.js). Applying needs a
+ * Firebase sign-in (anonymous, as on the advocates' page). */
+(function () {
+  'use strict';
+  var API = window.HOSPITAL_API || 'https://asia-south1-rrt-new-backend.cloudfunctions.net/hospitalListing';
+  var FB = { apiKey: 'AIzaSyAJBTF9xCIgl27yaf72DPug9nLdG-KddGs', authDomain: 'rrt-new-backend.firebaseapp.com', projectId: 'rrt-new-backend',
+    storageBucket: 'rrt-new-backend.firebasestorage.app', messagingSenderId: '854343594593', appId: '1:854343594593:web:ff6e8722fbd00607377020' };
+  var STATES = ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh',
+    'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand',
+    'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha',
+    'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
+  var SERVICES = [['opd', 'Outpatient (OPD)'], ['emergency', 'Emergency and trauma'], ['surgery', 'Surgery'], ['icu', 'ICU or critical care'],
+    ['xray', 'X-ray'], ['ultrasound', 'Ultrasound'], ['lab', 'Lab tests'], ['pharmacy', 'Pharmacy'], ['ambulance', 'Ambulance'],
+    ['ward', 'In-patient or isolation ward'], ['large', 'Large animals (cattle, horses)'], ['birds', 'Birds and exotic animals']];
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var LAST = 5;
+  var $ = function (q) { return document.querySelector(q); };
+  var form = $('#lhForm');
+  var stage = 1; var mode = 'apply'; var key = null; var current = null; var coords = null;
+
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function chips(box, name, list, type) {
+    box.innerHTML = list.map(function (x) { return '<label><input type="' + (type || 'checkbox') + '" name="' + name + '" value="' + esc(x[0]) + '"><span>' + esc(x[1]) + '</span></label>'; }).join('');
+  }
+  $('#lhState').insertAdjacentHTML('beforeend', STATES.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join(''));
+  chips($('#lhDays'), 'closed', DAYS.map(function (d, i) { return [String(i), d]; }));
+  chips($('#lhServices'), 'services', SERVICES);
+
+  function val(n) { var e = form.elements[n]; return e ? String(e.value || '').trim() : ''; }
+  function radio(n) { var e = form.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : ''; }
+  function ticks(n) { return Array.prototype.map.call(form.querySelectorAll('input[name="' + n + '"]:checked'), function (e) { return e.value; }); }
+  function digits(p) { var d = String(p || '').replace(/[^\d+]/g, '').replace(/^\+91/, '').replace(/\D/g, ''); if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2); return d; }
+  function phoneOk(p) { var d = digits(p); return /^[6-9]\d{9}$/.test(d) || /^0[1-9]\d{8,9}$/.test(d) || /^[1-5]\d{9}$/.test(d); }
+  function err(msg) { var e = $('#lhErr'); e.textContent = msg; e.hidden = !msg; if (msg) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+
+  function setStage(n) {
+    stage = n;
+    Array.prototype.forEach.call(form.querySelectorAll('.fl-stage'), function (s) { s.hidden = Number(s.dataset.stage) !== n; });
+    Array.prototype.forEach.call(document.querySelectorAll('#lhApply .fl-stages li'), function (li) {
+      var s = Number(li.dataset.s); li.classList.toggle('on', s === n); li.classList.toggle('done', s < n);
+    });
+    $('#lhPrev').hidden = n === 1;
+    $('#lhNext').textContent = n < LAST ? 'Next' : (mode === 'edit' ? 'Send changes' : 'Send application');
+    err('');
+    var first = form.querySelector('.fl-stage[data-stage="' + n + '"] input:not([type=checkbox]):not([type=radio]), .fl-stage[data-stage="' + n + '"] select');
+    if (first && document.activeElement && document.activeElement.tagName !== 'BODY') first.focus({ preventScroll: true });
+  }
+  function hoursOn() { var on = !$('#lh247').checked; $('#lhHours').hidden = !on; }
+  $('#lh247').addEventListener('change', hoursOn);
+
+  function check(n) {
+    if (n === 1) {
+      if (val('name').length < 3) return 'Please write the hospital or clinic name.';
+      if (!phoneOk(val('emergency_phone'))) return 'Please give an emergency number we can call: a mobile, or a landline with its STD code.';
+      if (val('alt_phone') && !phoneOk(val('alt_phone'))) return 'The second number does not look right. Leave it empty if you have none.';
+    }
+    if (n === 2) {
+      if (val('contact_name').length < 2) return "Please write the contact person's name.";
+      if (val('designation').length < 2) return "Please write the contact person's designation.";
+      if (!phoneOk(val('contact_mobile'))) return "Please give the contact person's mobile number.";
+      if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(val('email'))) return 'Please give an email address we can write to.';
+    }
+    if (n === 3) {
+      if (val('line').length < 5) return 'Please write the address.';
+      if (val('city').length < 2) return 'Please write the city or town.';
+      if (!val('state')) return 'Please choose the state.';
+      if (!/^[1-9]\d{5}$/.test(val('pin'))) return 'Please give the 6 digit PIN code.';
+      if (!coords) return 'Please paste your Google Maps link and press Find, or use this phone\'s location.';
+    }
+    if (n === 4) {
+      if (!$('#lh247').checked && (!val('open') || !val('close') || val('open') === val('close'))) return 'Please give your opening and closing times.';
+      if (!$('#lh247').checked && ticks('closed').length === 7) return 'A hospital closed every day cannot be listed.';
+      if (!radio('emergency_cases')) return 'Please say whether you take emergency and rescue cases.';
+      if (!radio('community_animals')) return 'Please say whether you treat community animals.';
+    }
+    if (n === 5) {
+      if (val('reg_number').length < 3) return 'Please give the registration or licence number.';
+      if (val('reg_body').length < 3) return 'Please say who issued it.';
+      var files = form.elements.documents.files;
+      if (mode === 'apply' && !files.length) return 'Please add at least one document.';
+      if (files.length > 6) return 'Up to 6 documents, please.';
+      for (var i = 0; i < files.length; i++) if (files[i].size > 5 * 1048576) return files[i].name + ' is larger than 5 MB.';
+      if (mode === 'apply') {
+        if (!form.elements.details_true.checked || !form.elements.show_number.checked || !form.elements.terms.checked) return 'Please tick the three boxes.';
+        if (digits(val('emergency_phone')) === digits(val('contact_mobile')) && !form.elements.same_number.checked) return "Please confirm it is fine to show the contact person's own mobile, or give a hospital number instead.";
+      }
+    }
+    return '';
+  }
+  form.addEventListener('change', function () { if (!$('#lhErr').hidden) err(''); });
+  form.addEventListener('input', function (e) {
+    if (e.target.name === 'emergency_phone' || e.target.name === 'contact_mobile') $('#lhSameF').hidden = !(mode === 'apply' && digits(val('emergency_phone')) && digits(val('emergency_phone')) === digits(val('contact_mobile')));
+    if (e.target.name === 'maps_link') { coords = coords && coords.from === 'link' ? null : coords; if (!coords) $('#lhFound').hidden = true; }
+  });
+
+  // -- location: a Google Maps link (read by our backend, no Maps API) or the phone's own GPS --
+  function showFound(c, how) {
+    coords = c; var f = $('#lhFound');
+    f.innerHTML = 'Location ' + how + ': ' + c.lat.toFixed(5) + ', ' + c.lng.toFixed(5) +
+      ' <a href="https://www.google.com/maps/search/?api=1&query=' + c.lat + ',' + c.lng + '" target="_blank" rel="noopener">Check it on the map</a>';
+    f.hidden = false;
+  }
+  $('#lhFind').addEventListener('click', function () {
+    var link = val('maps_link'); if (!link) return err('Paste your Google Maps link first.');
+    var b = this; b.disabled = true; err('');
+    call('POST', '/hospital/locate', { link: link }).then(function (r) {
+      b.disabled = false;
+      if (r.ok) { showFound({ lat: r.body.lat, lng: r.body.lng, from: 'link' }, 'found'); }
+      else err('We could not read a place in India from that link. In Google Maps, open your hospital, press Share, copy the link and paste it here. Or use this phone\'s location.');
+    });
+  });
+  $('#lhHere').addEventListener('click', function () {
+    if (!navigator.geolocation) return err('This browser cannot share its location. Please paste your Google Maps link.');
+    err('');
+    navigator.geolocation.getCurrentPosition(function (p) {
+      showFound({ lat: p.coords.latitude, lng: p.coords.longitude, from: 'gps' }, 'from this phone' + (p.coords.accuracy > 100 ? ' (about ' + Math.round(p.coords.accuracy) + ' m, please check)' : ''));
+    }, function () { err('Location was not shared. Please paste your Google Maps link instead.'); }, { enableHighAccuracy: true, timeout: 15000 });
+  });
+
+  // -- talking to the backend --
+  function call(method, path, body, opts) {
+    opts = opts || {};
+    var h = { 'Content-Type': 'application/json' };
+    if (key) h['X-Hospital-Key'] = key;
+    var go = function (tok) {
+      if (tok) h.Authorization = 'Bearer ' + tok;
+      return fetch(API + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
+        .catch(function () { return { ok: false, status: 0, body: {} }; });
+    };
+    return opts.auth ? firebaseToken().then(go, function () { return { ok: false, status: 0, body: { error: 'sign_in' } }; }) : go(null);
+  }
+  function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+  function firebaseToken() {
+    if (window.HOSPITAL_TEST_ID_TOKEN) return Promise.resolve(window.HOSPITAL_TEST_ID_TOKEN);
+    var base = '/assets/vendor/firebase-10.14.1/';
+    var p = window.firebase && window.firebase.auth ? Promise.resolve() : loadScript(base + 'firebase-app-compat.js').then(function () { return loadScript(base + 'firebase-auth-compat.js'); });
+    return p.then(function () {
+      if (!window.firebase.apps.length) window.firebase.initializeApp(FB);
+      var a = window.firebase.auth();
+      return a.currentUser ? a.currentUser : a.signInAnonymously().then(function (c) { return c.user; });
+    }).then(function (u) { return u.getIdToken(); });
+  }
+  function fileB64(file) {
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1] || ''); }; r.onerror = rej; r.readAsDataURL(file); });
+  }
+  function details() {
+    var d = {
+      name: val('name'), kind: radio('kind') || 'hospital', emergency_phone: val('emergency_phone'), alt_phone: val('alt_phone'),
+      contact_name: val('contact_name'), designation: val('designation'), contact_mobile: val('contact_mobile'), email: val('email'),
+      address: { line: val('line'), city: val('city'), district: val('district'), state: val('state'), pin: val('pin') },
+      maps_link: val('maps_link'), is_24x7: $('#lh247').checked, emergency_cases: radio('emergency_cases') === 'yes',
+      community_animals: radio('community_animals') === 'yes', services: ticks('services'), facilities: val('facilities'),
+      reg_number: val('reg_number'), reg_body: val('reg_body'),
+    };
+    if (coords) { d.lat = coords.lat; d.lng = coords.lng; }
+    if (!d.is_24x7) d.hours = { open: val('open'), close: val('close'), closed_days: ticks('closed').map(Number) };
+    return d;
+  }
+  var FIELD_STAGE = { name: 1, kind: 1, emergency_phone: 1, alt_phone: 1, contact_name: 2, designation: 2, contact_mobile: 2, email: 2,
+    'address.line': 3, 'address.city': 3, 'address.state': 3, 'address.pin': 3, location: 3, hours: 4, emergency_cases: 4,
+    community_animals: 4, reg_number: 5, reg_body: 5, documents: 5, consent: 5, same_number: 5 };
+  var SAY = { number_already_listed: 'This emergency number is already listed for another hospital. Write to ask@rapid-response.in if that is a mistake.',
+    already_applied: 'An application from this browser is already being reviewed. Open the private link in your email to see it.',
+    too_large: 'The documents are too large together. Please send smaller files (photos or PDFs under 5 MB each).',
+    file_type_not_allowed: 'A document is not a PDF, JPG or PNG.', file_too_large: 'A document is larger than 5 MB.', file_refused: 'A PDF was refused because it contains active content. Please print it to PDF again and retry.' };
+  function serverError(r) {
+    var b = r.body || {};
+    if (b.fields && b.fields.length) {
+      var st = Math.min.apply(null, b.fields.map(function (f) { return FIELD_STAGE[f] || LAST; }));
+      setStage(st);
+      return err(SAY[b.file_error] || ('Please check: ' + b.fields.join(', ').replace(/address\./g, '').replace(/_/g, ' ') + '.'));
+    }
+    err(SAY[b.error] || (r.status === 0 ? 'Could not reach RRT. Please check your connection and try again.' : 'Something went wrong. Please try again in a minute.'));
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var m = check(stage); if (m) return err(m);
+    if (stage < LAST) return setStage(stage + 1);
+    for (var i = 1; i < LAST; i++) { m = check(i); if (m) { setStage(i); return err(m); } }
+    var btn = $('#lhNext'); btn.disabled = true; btn.textContent = 'Sending...';
+    var files = Array.prototype.slice.call(form.elements.documents.files || []);
+    Promise.all(files.map(function (f) { return fileB64(f).then(function (data) { return { name: f.name, data: data }; }); })).then(function (docs) {
+      if (mode === 'edit') return call('POST', '/hospital/self/update', { details: details(), documents: docs });
+      var body = details(); body.documents = docs;
+      body.consent = { details_true: true, show_number: true, terms: true, same_number: form.elements.same_number.checked };
+      return call('POST', '/hospital/apply', body, { auth: true });
+    }).then(function (r) {
+      btn.disabled = false; setStage(stage);
+      if (!r.ok) return serverError(r);
+      if (mode === 'edit') {
+        var b = r.body; current = b.hospital || current;
+        var msg = [];
+        if (b.applied && b.applied.length) msg.push('Saved: ' + b.applied.join(', ').replace(/_/g, ' ') + '.');
+        if (b.waiting_for_review && b.waiting_for_review.length) msg.push('Sent to our team before it shows on SOS: ' + b.waiting_for_review.join(', ').replace(/_/g, ' ') + '. Your listing stays as it was until then.');
+        if (!msg.length) msg.push('Nothing changed.');
+        showSelf(msg.join(' '));
+        return;
+      }
+      form.hidden = true; $('#lhPrev').hidden = true;
+      document.querySelector('#lhApply .fl-stages').hidden = true;
+      $('#lhDoneText').innerHTML = 'Reference <b>' + esc(r.body.application.ref) + '</b>. ' +
+        (r.body.acknowledgement_sent ? 'We emailed an acknowledgement and your private link to <b>' + esc(val('email')) + '</b>.' : 'Keep this reference. Our team will email you at <b>' + esc(val('email')) + '</b>.') +
+        ' We will write once we have checked your details.';
+      $('#lhDone').hidden = false;
+      $('#lhDone').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+  });
+  $('#lhPrev').addEventListener('click', function () { setStage(Math.max(1, stage - 1)); });
+
+  function openApply() {
+    mode = 'apply'; $('#lhOut').hidden = true; $('#lhApply').hidden = false; $('#lhApplyH').textContent = 'List your hospital';
+    setStage(1); $('#lhApply').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  $('#lhGoApply').addEventListener('click', openApply);
+  $('#lhClose').addEventListener('click', function () {
+    if (mode === 'edit') { $('#lhApply').hidden = true; $('#lhSelf').hidden = false; return; }
+    $('#lhApply').hidden = true; $('#lhOut').hidden = false;
+  });
+
+  // -- the hospital's own view ------------------------------------------------
+  var STATUS = { pending: 'Waiting for review', more_info: 'We need a little more from you', approved: 'Listed', rejected: 'Not listed' };
+  function hoursText(d) {
+    if (d.is_24x7) return 'Open 24 hours, every day';
+    var h = d.hours; if (!h) return '';
+    var c = (h.closed_days || []).map(function (i) { return DAYS[i]; });
+    return h.open + ' to ' + h.close + (c.length ? ', closed ' + c.join(', ') : ', every day');
+  }
+  function showSelf(msg) {
+    var x = current; var d = x.details;
+    $('#lhOut').hidden = true; $('#lhApply').hidden = true; $('#lhSelf').hidden = false; $('#lhBad').hidden = true;
+    var st = STATUS[x.status] || x.status;
+    if (x.status === 'approved' && x.listing !== 'active') st = 'Listed, but not shown on SOS for now';
+    if (x.status === 'approved' && x.lapsed) st = 'Not shown on SOS until you confirm your details';
+    $('#lhStatus').innerHTML = '<b>' + esc(d.name) + '</b> (' + esc(x.ref) + '): ' + esc(st) + (x.verified ? '. Verified by RRT.' : '.');
+    var note = x.review_note ? 'From the RRT team: ' + x.review_note : '';
+    if (x.pending_changes) note += (note ? ' ' : '') + 'Changes waiting for our team: ' + x.pending_changes.fields.join(', ').replace(/_/g, ' ') + '.';
+    $('#lhStatusNote').textContent = note; $('#lhStatusNote').hidden = !note;
+    $('#lhConfirmBox').hidden = !(x.status === 'approved' && (x.recheck_due || x.lapsed));
+    var rows = [['Emergency number (shown on SOS)', d.emergency_phone + (d.alt_phone ? ', ' + d.alt_phone : '')],
+      ['Address', [d.address.line, d.address.city, d.address.district, d.address.state, d.address.pin].filter(Boolean).join(', ')],
+      ['Hours', hoursText(d)], ['Emergency cases', d.emergency_cases ? 'Yes' : 'No'], ['Community animals', d.community_animals ? 'Yes' : 'No'],
+      ['Contact person (RRT team only)', d.contact_name + ', ' + d.designation + ', ' + d.contact_mobile + ', ' + d.email],
+      ['Documents', (x.documents || []).map(function (f) { return f.name; }).join(', ') || 'None']];
+    $('#lhSum').innerHTML = rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('');
+    $('#lhEdit').hidden = x.status === 'rejected';
+    var m = $('#lhSelfMsg'); m.textContent = msg || ''; m.hidden = !msg;
+  }
+  function fill(d) {
+    var set = function (n, v) { if (form.elements[n]) form.elements[n].value = v == null ? '' : v; };
+    ['name', 'emergency_phone', 'alt_phone', 'contact_name', 'designation', 'contact_mobile', 'email', 'maps_link', 'facilities', 'reg_number', 'reg_body'].forEach(function (n) { set(n, d[n]); });
+    set('line', d.address.line); set('city', d.address.city); set('district', d.address.district); set('state', d.address.state); set('pin', d.address.pin);
+    form.querySelector('input[name=kind][value="' + (d.kind || 'hospital') + '"]').checked = true;
+    form.querySelector('input[name=emergency_cases][value="' + (d.emergency_cases ? 'yes' : 'no') + '"]').checked = true;
+    form.querySelector('input[name=community_animals][value="' + (d.community_animals ? 'yes' : 'no') + '"]').checked = true;
+    $('#lh247').checked = d.is_24x7; hoursOn();
+    if (d.hours) { set('open', d.hours.open); set('close', d.hours.close); }
+    Array.prototype.forEach.call(form.querySelectorAll('input[name=closed]'), function (c) { c.checked = !!(d.hours && d.hours.closed_days.indexOf(Number(c.value)) > -1); });
+    Array.prototype.forEach.call(form.querySelectorAll('input[name=services]'), function (c) { c.checked = (d.services || []).indexOf(c.value) > -1; });
+    if (d.lat != null) showFound({ lat: d.lat, lng: d.lng, from: 'saved' }, 'saved');
+  }
+  $('#lhEdit').addEventListener('click', function () {
+    mode = 'edit'; fill(current.details);
+    Array.prototype.forEach.call(form.querySelectorAll('[name=details_true],[name=show_number],[name=terms]'), function (c) { c.closest('label').hidden = true; });
+    $('#lhSameF').hidden = true; form.elements.documents.required = false;
+    $('#lhDocsF').querySelector('span').textContent = 'Add documents (optional): PDF, JPG or PNG, up to 5 MB each';
+    $('#lhApplyH').textContent = 'Change details'; $('#lhSelf').hidden = true; $('#lhApply').hidden = false; form.hidden = false;
+    setStage(1); $('#lhApply').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+  $('#lhConfirm').addEventListener('click', function () {
+    var b = this; b.disabled = true;
+    call('POST', '/hospital/self/confirm').then(function (r) {
+      b.disabled = false;
+      if (!r.ok) return showSelf('Could not confirm just now. Please try again.');
+      return call('GET', '/hospital/self').then(function (s) { if (s.ok) current = s.body.hospital; showSelf('Thank you. Your details are confirmed' + (r.body.back_on_sos ? ' and your hospital shows on SOS again.' : '.')); });
+    });
+  });
+  function fromLink() {
+    var m = /[#&]k=([A-Za-z0-9_-]{32,64})/.exec(location.hash);
+    if (!m) return;
+    key = m[1];
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* keep the hash */ }
+    $('#lhOut').hidden = true;
+    call('GET', '/hospital/self').then(function (r) {
+      if (!r.ok) { $('#lhSelf').hidden = true; $('#lhApply').hidden = true; $('#lhOut').hidden = true; $('#lhBad').hidden = false; return; }
+      current = r.body.hospital; showSelf('');
+    });
+  }
+  fromLink();
+  addEventListener('hashchange', fromLink);
+})();
+</script>
+<!-- rr:footer -->
+</div>
+<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/for-vets">For vets</a><a href="/paws-universe">Paws Universe, Ahmedabad</a><a href="/list-your-hospital">List your hospital</a><a href="/faq">Help</a><a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div><div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>A free network for animal welfare in India.</span></div></footer>
+</div>
+<script src="/assets/rr-site-dark.js" defer></script><script src="/assets/rr-site.js" defer></script>
+<!-- /rr:footer -->
+</body>
+</html>

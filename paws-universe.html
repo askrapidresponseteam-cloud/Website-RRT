@@ -33,7 +33,7 @@ dialog{border:1px solid #aad1ee33;background:var(--night);color:var(--sky);paddi
 @media(max-aspect-ratio:1),(max-width:650px){.hero{margin:7px;height:calc(100svh - 14px - var(--disc,0px));min-height:660px;border-radius:12px;--sw:min(88%,440px);--sy:44%}.header{padding:17px 15px}.wordmark{font-size:22px}.actions a{display:none}.actions{gap:0}.hero-title{font-size:clamp(57px,15vw,103px);line-height:.93;letter-spacing:-.035em}.title-1{left:8%;top:14%;bottom:auto}.title-2{left:auto;right:12%;top:24%;bottom:auto}.title-3{left:12%;right:auto;top:61%;bottom:auto}.story{width:var(--sw);top:var(--sy);border-radius:9px}.hero-copy{bottom:12%;right:7%;width:70%;font-size:21px;line-height:1.12}.scroll-cue{left:9%;bottom:0;font-size:10px}.motion{bottom:20px;right:15px;font-size:10px;padding:8px 10px}.dock{bottom:calc(12px + env(safe-area-inset-bottom,0px));min-height:42px}.dock a{font-size:10px;padding:14px 13px}.scroll-thumb{right:3px;width:3px;height:50px}.overview{height:300vh}.cutout{width:50vw;right:-18vw}.scene .copy{font-size:32px;max-width:84vw}.scene .large{font-size:17vw;line-height:1}.scene .large em{font-size:28px;padding:0 .2em}.scene .mid{font-size:33px;max-width:82vw}.scene .meet{font-size:15.5vw}.steps{height:280vh}.step-stage{--fw:min(67vw,270px);grid-template-rows:auto auto auto;gap:20px;align-content:center;padding:72px 24px 88px;overflow:hidden}.step-media{grid-row:2;width:var(--fw);aspect-ratio:1;max-height:34vh}.step-heading{position:static;width:100%;font-size:36px;text-align:center;grid-row:1;line-height:1.04}.step-right{position:static;width:100%;max-width:380px;text-align:center;grid-row:3}.step-right p{font-size:22px}.step-right .pill{margin-top:15px}.step-dots{right:13px;top:50%}.contact-frame{margin:7px}.contact-layout{grid-template-columns:1fr;gap:32px;padding:70px 0 85px;width:86%}.contact-layout h2{font-size:65px}.contact-layout .note{font-size:22px}.transparency{font-size:12px}.contact-data{padding:18px}.data address,.data a{font-size:21px}.data .number{font-size:32px}.faq{padding:70px 24px}.faq-inner{grid-template-columns:1fr;gap:35px}.faq h2{font-size:58px}.faq summary{font-size:24px}.faq details p{font-size:20px}.footer-film{min-height:450px}.footer-film h2{font-size:15vw}.footer{flex-direction:column;padding:35px 24px 100px}.footer .wordmark{font-size:29px}}
 @media(max-height:740px) and (min-aspect-ratio:1){.hero{min-height:560px}.hero-title{font-size:min(10.7vw,18svh)}.hero-copy{font-size:18px}.title-1{bottom:calc(100% - 28svh)}.step-heading{font-size:34px}.step-right p{font-size:21px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.overview,.steps{height:auto}.overview-stage,.step-stage{position:relative;height:auto;min-height:80vh}.overview-stage{display:block}.scene{position:relative;opacity:1!important;min-height:65vh}.step-stage{height:90vh}.letter{opacity:1!important;--weight:360!important}*{animation:none!important;transition:none!important}}
-</style>
+/* Phones: the hero flows top to bottom (owner, 23 Dec 2026: "fix alignment issue. the content has to look seamless on mobile screens"). care, for, the film, life. and the line under it stack in order, so no word sits behind the film and nothing overlaps; the hero grows if a phone is short instead of squeezing words together. Bigger screens keep the original layout. */@media(max-aspect-ratio:1),(max-width:650px){.hero{display:grid;grid-template-columns:1fr;align-content:center;row-gap:clamp(6px,1.6svh,14px);height:auto;min-height:calc(100svh - 14px - var(--disc,0px));padding:clamp(84px,12svh,104px) 7% calc(76px + env(safe-area-inset-bottom,0px))}.hero-title{display:contents}.hero-title span{position:relative;z-index:2;inset:auto;line-height:.98}.hero .title-1{justify-self:start;margin-left:2%}.hero .title-2{justify-self:end;margin-right:6%;margin-top:-.12em}.hero .story{position:relative;top:auto;left:auto;translate:none;width:100%;max-width:520px;justify-self:center;margin:clamp(4px,1.2svh,12px) 0}.hero .title-3{justify-self:start;margin-left:10%}.hero .hero-copy{position:relative;inset:auto;width:auto;max-width:30ch;justify-self:end;text-align:left;font-size:clamp(17px,5vw,21px)}}</style>
 </head>
 <body>
 <p class="disclose" role="note"><b>Not an advertisement.</b> RRT lists Paws Universe so people can reach timely veterinary care. RRT receives no payment, referral fee or commission from Paws Universe.</p>
@@ -89,4 +89,30 @@ q('#play-story').addEventListener('click',()=>{video.pause();dialog.showModal();
 function closeMenu(){mp.hidden=true;menu.setAttribute('aria-expanded','false')};menu.addEventListener('click',()=>{mp.hidden=false;menu.setAttribute('aria-expanded','true');q('#menu-close').focus()});q('#menu-close').addEventListener('click',()=>{closeMenu();menu.focus()});mp.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));addEventListener('keydown',e=>{if(e.key==='Escape'&&!mp.hidden){closeMenu();menu.focus()}});
 })();
 </script>
+<script>/* The film never covers a word (owner, 23 Dec 2026: "even in this view, text is getting clipped").
+On computers and laptops the hero words sit around the film by design; on some screen sizes the film
+reached over "care", "life." or the line under it. This measures the words' own letters (not their boxes)
+and, only where they meet, moves the film up or down a little and, if that is not enough, makes it a
+little smaller, so every letter stays clear. Phones use their own stacked layout and are left alone. */
+(function(){var hero=document.querySelector('.hero'),story=document.querySelector('.story');if(!hero||!story)return;
+var cv=document.createElement('canvas').getContext('2d');
+function ink(el){var cs=getComputedStyle(el),fs=parseFloat(cs.fontSize);cv.font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
+var t=el.textContent,m=cv.measureText(t),fa=m.fontBoundingBoxAscent||fs*.9,fd=m.fontBoundingBoxDescent||fs*.25,lh=parseFloat(cs.lineHeight)||fs;
+var base=el.offsetTop+(lh-(fa+fd))/2+fa,pad=fs*.05;
+return {l:el.offsetLeft-pad,r:el.offsetLeft+el.offsetWidth+pad,t:base-(m.actualBoundingBoxAscent||fa)-pad,b:base+(m.actualBoundingBoxDescent||0)+pad}}
+function box(el){return {l:el.offsetLeft,r:el.offsetLeft+el.offsetWidth,t:el.offsetTop,b:el.offsetTop+el.offsetHeight}}
+function hit(a,b){var g=8;return a.l<b.r+g&&a.r>b.l-g&&a.t<b.b+g&&a.b>b.t-g}
+function fit(){hero.style.removeProperty('--sw');hero.style.removeProperty('--sy');
+if(getComputedStyle(hero).display==='grid')return;
+var w=story.offsetWidth,h=story.offsetHeight,cx=story.offsetLeft,cy=story.offsetTop,H=hero.clientHeight;
+var hd=document.querySelector('.header'),top0=hd?hd.offsetTop+hd.offsetHeight+8:0;
+var t1=ink(document.querySelector('.title-1')),t2el=document.querySelector('.title-2'),t2=ink(t2el),t3=ink(document.querySelector('.title-3'));
+var cp=document.querySelector('.hero-copy'),words=[t1,t3,cp?box(cp):null].filter(Boolean);
+for(var s=1;s>=.55;s-=.025){for(var i=0;i<=30;i++){var dy=(i%2?1:-1)*Math.ceil(i/2)*6,ww=w*s,hh=h*s;
+var r={l:cx-ww/2,r:cx+ww/2,t:cy+dy-hh/2,b:cy+dy+hh/2};if(r.t<top0||r.b>H-8)continue;
+var sh=(w-ww)/2,f={l:t2.l-sh,r:t2.r-sh,t:t2.t,b:t2.b};
+if(words.some(function(x){return hit(r,x)})||hit(r,f))continue;
+if(s<1)hero.style.setProperty('--sw',ww.toFixed(1)+'px');if(dy)hero.style.setProperty('--sy',(cy+dy).toFixed(1)+'px');return}}}
+var tm;function later(){clearTimeout(tm);tm=setTimeout(fit,120)}
+fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);addEventListener('load',fit);addEventListener('resize',later)})();</script>
 </body></html>
