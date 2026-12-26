@@ -85,6 +85,8 @@ html[lang=hi] :is(.tv-steps .h,.tv-trust b){font-family:var(--sg-hindi);letter-s
 
 /* For vets: the demo film (portrait, never wider than a phone) and the + expanders. */
 .fv-film{max-width:360px;margin:0 auto}
+.fv-film video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
+.fv-sound{display:block;width:100%;min-height:48px;margin-top:12px;padding:12px 16px;background:none;border:1px solid currentColor;color:inherit;font:inherit;font-weight:700;cursor:pointer}.fv-sound:focus-visible{outline:2px solid currentColor;outline-offset:3px}.fv-sound[hidden]{display:none}
 .fv-film video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:var(--sg-mist);border-radius:var(--sg-rc)}
 .fv-steps{grid-template-columns:repeat(3,1fr)}
 .fv-more details{border-top:1px solid var(--tv-line);padding:0}
@@ -123,10 +125,27 @@ html[lang=hi] .fv-more summary{font-family:var(--sg-hindi);letter-spacing:0}
   <section class="tv-sect" aria-labelledby="fvWatch">
     <h2 id="fvWatch"><span data-lang="en">Watch: every step, from download to consultation (2 minutes)</span><span data-lang="hi">देखें: डाउनलोड से परामर्श तक हर कदम (2 मिनट)</span></h2>
     <div class="fv-film">
-      <video id="fvVideo" controls playsinline preload="none" poster="/assets/video/vet-onboarding-poster.jpg" width="1080" height="1920" aria-label="Step by step: open rapid-response.in in Chrome, install the app, sign up, apply as a vet, get verified and take a consultation">
+      <video id="fvVideo" muted loop playsinline preload="none" poster="/assets/video/vet-onboarding-poster.jpg" width="1080" height="1920" aria-label="Step by step: open rapid-response.in in Chrome, install the app, sign up, apply as a vet, get verified and take a consultation">
         <source src="/assets/video/vet-onboarding.mp4" type="video/mp4">
       </video>
+      <button class="fv-sound" id="fvSound" type="button" aria-pressed="false"><span data-lang="en">Sound on</span><span data-lang="hi">आवाज़ चालू करें</span></button>
     </div>
+    <script>
+    /* The film plays by itself, without sound, while it is on screen; sound is the one control. */
+    (function () {
+      var v = document.getElementById('fvVideo'), b = document.getElementById('fvSound'), seen = false;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) { v.controls = true; b.hidden = true; return; }
+      function go() { if (!seen || document.hidden) { v.pause(); return; } var p = v.play(); if (p && p.catch) p.catch(function () { /* the first touch starts it */ }); }
+      new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; go(); }, { threshold: 0.25 }).observe(v);
+      document.addEventListener('visibilitychange', go);
+      ['pointerup', 'touchend'].forEach(function (t) { document.addEventListener(t, function () { if (seen && v.paused) go(); }, { passive: true }); });
+      b.addEventListener('click', function () {
+        v.muted = !v.muted; b.setAttribute('aria-pressed', String(!v.muted));
+        b.children[0].textContent = v.muted ? 'Sound on' : 'Mute'; b.children[1].textContent = v.muted ? 'आवाज़ चालू करें' : 'आवाज़ बंद करें';
+        go();
+      });
+    })();
+    </script>
   </section>
 
   <section class="tv-sect" aria-labelledby="fvHow">

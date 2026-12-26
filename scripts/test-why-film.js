@@ -32,7 +32,11 @@ async function page(b, w, phone, look) {
     const u = r.request().url();
     if (u.startsWith(BASE)) return r.continue();
     if (u.startsWith('https://i.ytimg.com/')) return r.fulfill({ status: 200, contentType: 'image/png', body: PNG });
-    if (u.startsWith('https://www.youtube-nocookie.com/embed/')) { frames.push(u); return r.fulfill({ status: 200, contentType: 'text/html', body: '<body style="background:#000;color:#fff">YouTube player</body>' }); }
+    if (u.startsWith('https://www.youtube-nocookie.com/embed/')) { frames.push(u); return r.fulfill({ status: 200, contentType: 'text/html', body: `<body style="background:#000;color:#fff">YouTube player<script>
+      // a stand-in that answers as YouTube's player does
+      window.got = []; var st = -1; function tell() { parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { playerState: st } }), '*'); }
+      addEventListener('message', function (e) { var m = JSON.parse(e.data); if (m.event === 'command') { got.push(m.func); if (m.func === 'playVideo') st = 1; if (m.func === 'pauseVideo') st = 2; } else if (st === -1) st = 1; tell(); });
+      </script></body>` }); }
     return r.abort();
   });
   await p.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
@@ -62,23 +66,27 @@ async function page(b, w, phone, look) {
     await ctx.close();
   }
 
-  // tap to play: YouTube's player right there, with sound, from 0:14; the page stays
+  // plays by itself without sound once on screen, from 0:14; sound is the only control
   for (const [w, phone] of [[1280, false], [390, true]]) {
-    const { ctx, p, left, frames, errs } = await page(b, w, phone);
-    await p.locator('#why-film').scrollIntoViewIfNeeded();
-    ok(!(await p.locator('#why iframe').count()), (phone ? 'phone' : w) + ': nothing from YouTube loads until the tap');
-    if (phone) await p.tap('#why-film'); else await p.click('#why-film');
-    await sleep(700);
+    const { ctx, p, left, frames, errs } = await page(b, w, phone); const at = phone ? 'phone' : w;
+    ok(!(await p.locator('#why iframe').count()), at + ': nothing from YouTube loads before the section is on screen');
+    ok(!(await p.locator('#why .why-film-play, #why button:visible').count()), at + ': no play button');
+    await p.locator('#why-film').scrollIntoViewIfNeeded(); await p.waitForSelector('#why-film.on', { timeout: 6000 });
     const src = await p.locator('#why iframe').getAttribute('src').catch(() => '');
-    ok(/^https:\/\/www\.youtube-nocookie\.com\/embed\/_vttKohpF-U\?/.test(src || ''), (phone ? 'phone' : w) + ': the tap plays the feature on the page (' + src + ')');
-    ok(/autoplay=1/.test(src) && /start=14/.test(src) && /playsinline=1/.test(src), (phone ? 'phone' : w) + ': it starts at once, from 0:14, inside the page on a phone');
-    ok(frames.length === 1, (phone ? 'phone' : w) + ': YouTube’s player opened once');
-    const allow = await p.locator('#why iframe').getAttribute('allow');
-    ok(/autoplay/.test(allow || '') && /fullscreen/.test(allow || ''), (phone ? 'phone' : w) + ': the player may play with sound and go full screen');
+    ok(/^https:\/\/www\.youtube-nocookie\.com\/embed\/_vttKohpF-U\?/.test(src || '') && /autoplay=1/.test(src) && /mute=1/.test(src) && /controls=0/.test(src) && /loop=1/.test(src) && /start=14/.test(src) && /playsinline=1/.test(src), at + ': it plays by itself, silent, from 0:14, without YouTube\u2019s buttons');
+    ok(frames.length === 1, at + ': YouTube\u2019s player opened once');
+    const fr = p.frames().find((f) => f.url().includes('youtube-nocookie'));
+    if (phone) await p.tap('#why-sound'); else await p.click('#why-sound');
+    await sleep(200);
+    ok((await fr.evaluate(() => got)).includes('unMute') && /^mute$/i.test((await p.textContent('#why-sound')).trim()), at + ': Sound on turns the sound on, and becomes Mute');
+    await p.evaluate(() => scrollTo(0, 0)); await sleep(500);
+    ok((await fr.evaluate(() => got.at(-1))) === 'pauseVideo', at + ': off the screen it stops by itself');
+    await p.locator('#why-film').scrollIntoViewIfNeeded(); await sleep(500);
+    ok((await fr.evaluate(() => got.at(-1))) === 'playVideo', at + ': back on the screen it carries on');
     const box = await p.locator('#why iframe').boundingBox();
-    ok(box && Math.abs(box.width / box.height - 16 / 9) < 0.05 && box.width <= w, (phone ? 'phone' : w) + ': the player is 16:9 and fits (' + (box ? Math.round(box.width) + ' x ' + Math.round(box.height) : 'none') + ')');
-    ok(!left.length, (phone ? 'phone' : w) + ': the page never leaves for YouTube');
-    ok(!errs.length, (phone ? 'phone' : w) + ': no script errors' + (errs.length ? ': ' + errs.join('; ') : ''));
+    ok(box && Math.abs(box.width / box.height - 16 / 9) < 0.05 && box.width <= w, at + ': the player is 16:9 and fits');
+    ok(!left.length, at + ': the page never leaves for YouTube');
+    ok(!errs.length, at + ': no script errors' + (errs.length ? ': ' + errs.join('; ') : ''));
     await ctx.close();
   }
 
@@ -91,15 +99,13 @@ async function page(b, w, phone, look) {
       const bad = await p.evaluate(() => {
         const out = [], sec = document.querySelector('#why'), W = document.documentElement.clientWidth;
         if (document.documentElement.scrollWidth > W + 1) out.push('sideways scroll');
-        for (const el of sec.querySelectorAll('h2, p, .why-film, .why-film-tag, .why-film-play')) {
+        for (const el of sec.querySelectorAll('h2, p, .why-film, .why-bar, .why-sound')) {
           const r = el.getBoundingClientRect();
           if (r.left < -0.5 || r.right > W + 0.5) out.push(el.className || el.tagName);
           if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'hidden') out.push('cut: ' + (el.className || el.tagName));
         }
         const t = sec.querySelector('.why-text').getBoundingClientRect(), f = sec.querySelector('.why-film').getBoundingClientRect();
         if (!(t.bottom <= f.top + 1 || t.right <= f.left + 1)) out.push('words over the video');
-        const tag = sec.querySelector('.why-film-tag').getBoundingClientRect(), play = sec.querySelector('.why-film-play').getBoundingClientRect();
-        if (!(tag.right <= play.left || tag.top >= play.bottom || tag.bottom <= play.top)) out.push('label over the play button');
         const c = getComputedStyle(sec.querySelector('.why-text')).color, bg = getComputedStyle(document.body).backgroundColor;
         return { out, c, bg };
       });

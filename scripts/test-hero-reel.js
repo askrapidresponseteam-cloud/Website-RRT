@@ -62,11 +62,10 @@ async function run(b, withFile, w, phone) {
   ok(st.hero, w + ' px: the homepage film waits while it plays');
   ok(st.link === 'https://www.instagram.com/reel/DgakVh9z5af/ _blank noopener', w + ' px: Instagram opens only from its own link, in a new tab (' + st.link + ')');
   if (withFile) {
-    await press('#hero-reel-tap'); await sleep(300);
-    const paused = await p.evaluate(() => document.getElementById('hero-reel-video').paused);
+    const still = await p.evaluate(() => { const v = document.getElementById('hero-reel-video'); return v.loop && !v.paused && !document.querySelector('#hero-reel-tap, #hero-reel-again'); });
     await press('#hero-reel-sound'); await sleep(200);
     const muted = await p.evaluate(() => document.getElementById('hero-reel-video').muted);
-    ok(paused && muted, w + ' px: a tap on the film pauses it, and Mute mutes it');
+    ok(still && muted, w + ' px: it goes on by itself, no play or pause; Mute mutes it');
   }
   await p.keyboard.press('Escape'); await sleep(500);
   const after = await p.evaluate(() => ({ open: document.getElementById('hero-reel').open, reel: document.getElementById('hero-reel-video').paused, hero: !document.getElementById('hero-video').paused, focus: document.activeElement.id, ig: document.getElementById('hero-reel-ig').getAttribute('src') }));

@@ -163,7 +163,7 @@ const MEASURE = () => {
     await page.close();
   }
 
-  // The film plays by itself, silently, with its three chapters and Pause.
+  // The film plays by itself, silently, with its three chapters; no play or pause button (owner, 26 Dec 2026).
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(BASE + '/', { waitUntil: 'load' });
@@ -171,9 +171,8 @@ const MEASURE = () => {
     const f = await page.evaluate(() => { const v = document.querySelector('.hero-video'); return { playing: !v.paused && v.currentTime > 0.3, muted: v.muted, w: v.videoWidth, d: Math.round(v.duration) }; });
     await page.click('[data-slide="2"]'); await sleep(300);
     const chapter = await page.evaluate(() => { const v = document.querySelector('.hero-video'); return v.currentTime >= 10.4 && document.querySelector('[data-slide="2"]').getAttribute('aria-pressed') === 'true'; });
-    await page.click('.pause'); await sleep(200);
-    const paused = await page.evaluate(() => document.querySelector('.hero-video').paused && document.querySelector('.pause').textContent === 'Play');
-    ok(f.playing && f.muted && f.w === 1920 && f.d === 18 && chapter && paused, 'the film plays by itself without sound (1920 wide, 18 s), the chapters jump and Pause stops it' + (f.playing && chapter && paused ? '' : ' ' + JSON.stringify({ f, chapter, paused })));
+    const paused = await page.evaluate(() => !document.querySelector('.hero-video').paused && ![...document.querySelectorAll('button')].some((b) => /\b(play|pause|motion|watch again)\b/i.test(b.textContent + ' ' + (b.getAttribute('aria-label') || ''))));
+    ok(f.playing && f.muted && f.w === 1920 && f.d === 18 && chapter && paused, 'the film plays by itself without sound (1920 wide, 18 s), the chapters jump, and nothing on the page is a play or pause button' + (f.playing && chapter && paused ? '' : ' ' + JSON.stringify({ f, chapter, paused })));
     await page.close();
   }
 

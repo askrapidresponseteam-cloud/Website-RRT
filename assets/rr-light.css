@@ -63,6 +63,8 @@ html[data-look=light] .look-switch .lk-moon { display: block; }
 :where(html[data-look=light]) .why{border-top:1px solid #06060612}
 :where(html[data-look=light]) .why h2 em{color:#0c2a54}
 :where(html[data-look=light]) .why .why-text{color:#2f3943}
+:where(html[data-look=light]) .why-sound{background:none;border:1px solid currentColor;color:inherit}
+:where(html[data-look=light]) .why-sound:focus-visible{outline:2px solid currentColor}
 :where(html[data-look=light]) .why-credit{color:#445366}
 
 /* ---- from assets/rr-site-dark.css ---- */
@@ -368,7 +370,6 @@ html:has(body.rr-dark):where([data-look=light]){background:#ffffff}
 :where(html[data-look=light]) .ra-status[data-state=live]:before{background:var(--ra-mint);box-shadow:0 0 10px #00371d}
 :where(html[data-look=light]) .ra-refresh{background:transparent;border:1px solid #06060624}
 :where(html[data-look=light]) .ra-world-top>span{color:#4f6079}
-:where(html[data-look=light]) .ra-motion{background:none;border:0;border-bottom:1px solid #06060625;color:#3e4b5e!important}
 :where(html[data-look=light]) .ra-universe{background:radial-gradient(ellipse at 48% 49%,#c6daff29,transparent 65%)}
 :where(html[data-look=light]) .ra-universe:before, :where(html[data-look=light]) .ra-universe:after{border:1px solid #3c5b9a0c}
 :where(html[data-look=light]) .ra-district{stroke:#395d8d4d}
