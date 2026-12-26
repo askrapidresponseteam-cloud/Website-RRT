@@ -17,6 +17,11 @@ body[data-page^=pack] ::placeholder{color:#66717e;opacity:1}
 .pk :is(h1,h2),.pk-dialog h2,.pka :is(h1,h2){font-family:Marcellus,Georgia,serif;font-weight:400;text-transform:uppercase;margin:0;letter-spacing:-.02em}
 body.rr-darksite .page-body.pk{display:grid;grid-template-columns:210px minmax(0,640px) 270px;gap:48px;justify-content:center;padding:40px 32px 72px;align-items:start}
 
+/* A short page still fills the screen: the footer sits at the bottom, never floating with blank space under it. */
+body.rr-darksite[data-page=pack] .frame.page-frame{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body.rr-darksite[data-page=pack] .page-body.pk{flex:1 0 auto;width:100%}
+body.rr-darksite[data-page=pack] .footer{flex:none}
+
 /* left */
 .pk-side,.pk-right{position:sticky;top:112px}
 .pk-nav{display:grid}
@@ -105,7 +110,7 @@ body[data-page^=pack] .pk-box textarea{border:0;padding:0;font-size:19px;line-he
 .pk-dialog{border:0;padding:0;width:min(480px,calc(100vw - 32px));max-width:none;max-height:min(86dvh,760px);background:#fff;color:var(--ink);overflow:auto}.pk-dialog::backdrop{background:#090a0b8c}
 .pk-d-in{padding:26px}.pk-d-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:16px}.pk-dialog h2{font-size:29px;line-height:1.08;overflow-wrap:anywhere;min-width:0}
 .pk-x{width:44px;height:44px;display:grid!important;place-items:center;margin:-8px -10px 0 0;flex:none}
-.pk-dialog p{margin:0 0 16px;color:var(--soft)}.pk-dialog .pk-btn{width:100%;margin-top:8px}.pk-dialog label.f{display:block;margin:0 0 16px;font-size:14px;font-weight:700}.pk-dialog label.f input,.pk-dialog label.f textarea{margin-top:7px;font-weight:400;font-size:16px}
+.pk-dialog p{margin:0 0 16px;color:var(--soft)}.pk-dialog .pk-err{color:var(--red)}.pk-dialog .pk-btn{width:100%;margin-top:8px}.pk-dialog label.f{display:block;margin:0 0 16px;font-size:14px;font-weight:700}.pk-dialog label.f input,.pk-dialog label.f textarea{margin-top:7px;font-weight:400;font-size:16px}
 .pk-dialog label.f small{display:block;font-weight:400;color:var(--low);margin-top:6px}
 .pk-check{display:flex;gap:14px;align-items:flex-start;margin:0 0 16px;font-size:15px;cursor:pointer}
 body[data-page^=pack] input[type=checkbox]{width:22px;height:22px;flex:none;padding:0;margin:0;border:1px solid var(--ink);display:grid;place-content:center;cursor:pointer}
@@ -130,6 +135,7 @@ body[data-page^=pack] :is(button,a){-webkit-tap-highlight-color:transparent;touc
   body.rr-darksite .page-body.pk{display:block;padding:22px max(24px,env(safe-area-inset-right)) 48px max(24px,env(safe-area-inset-left))}
   .pk-main{max-width:640px;margin:0 auto}.pk-side{display:none}.pk-head-r{display:flex}
   body[data-page=pack]{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  body.rr-darksite[data-page=pack] .frame.page-frame{min-height:calc(100dvh - 64px - env(safe-area-inset-bottom))}
   body[data-page^=pack] :is(input,textarea,select){font-size:16px}
   .pk-dock{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;z-index:20;background:#fff;border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   .pk-dock button{display:grid;place-items:center;align-content:center;gap:3px;height:63px;font-size:11px;line-height:1.2;color:var(--soft);text-align:center;transition:transform .12s}.pk-dock button:active{transform:scale(.92)}.pk-dock .pk-i{width:36px;height:36px}.pk-dock [aria-current]{color:var(--ink);font-weight:700}
