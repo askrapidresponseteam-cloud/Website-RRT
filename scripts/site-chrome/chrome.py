@@ -353,7 +353,7 @@ def darksite_header():
             '<a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt=""><b>rapid<small>RESPONSE</small></b></a>'
             '<nav class="header-actions" aria-label="Quick links"><a class="shop-link" href="/shop">Shop</a><a class="get-app" href="/#get-app">Get the app</a></nav></header>\n'
             '<div class="menu" id="navigation" inert><nav aria-label="Main navigation"><a href="/">Home</a><a href="/#about">The idea</a><a href="/#care">Ways to help</a>'
-            '<a href="/#network">Your district</a><a href="/#get-app">Join the network</a><a href="/for-vets">For vets</a><a href="/shop">Shop</a></nav>'
+            '<a href="/#network">Your district</a><a href="/#get-app">Join the network</a><a href="/for-vets">For vets</a><a href="/pack">Pack</a><a href="/shop">Shop</a></nav>'
             '<div class="menu-bottom"><a href="/app">Raise an SOS</a><a href="mailto:ask@rapid-response.in">ask@rapid-response.in</a></div></div>\n'
             '<div class="frame page-frame"><__WRAP__ class="page-body" id="content">'
             # The language switch (assets/rr-site.js hides it on a page with no Hindi).
@@ -362,7 +362,7 @@ def darksite_header():
 
 def darksite_footer():
     return ('<!-- rr:footer -->\n</__WRAP__>\n<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="' + DARK_MARK + '" alt="">'
-            '<b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/for-vets">For vets</a><a href="/paws-universe">Paws Universe, Ahmedabad</a><a href="/list-your-hospital">List your hospital</a><a href="/for-lawyers">For advocates</a><a href="/faq">Help</a>'
+            '<b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/pack">Pack</a><a href="/know-the-laws">Know the laws</a><a href="/for-vets">For vets</a><a href="/paws-universe">Paws Universe, Ahmedabad</a><a href="/list-your-hospital">List your hospital</a><a href="/for-lawyers">For advocates</a><a href="/faq">Help</a>'
             '<a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div>'
             '<div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>A free network for animal welfare in India.</span></div></footer>\n'
             '</div>\n<script src="/assets/rr-site-dark.js" defer></script><script src="/assets/rr-site.js" defer></script>\n<!-- /rr:footer -->')

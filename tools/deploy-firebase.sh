@@ -22,6 +22,7 @@ FB="npx --yes firebase-tools@15"
 echo "== checks"
 node tools/firebase-config.js --check
 node functions-web/proxy.test.js
+node functions-web/pack.test.js
 [ -d node_modules ] || npm ci --no-audit --no-fund
 (cd functions-web && npm ci --no-audit --no-fund)
 

@@ -93,12 +93,13 @@ const firebase = {
     ignore: ['**/.*', '**/node_modules/**'],
     redirects: (vercel.redirects || []).map((r) => ({ source: toGlob(r.source), destination: r.destination, type: r.permanent ? 301 : 302 })),
     rewrites: [
+      { source: '/pack-api/**', function: { functionId: 'packApi', region: REGION } },   // Pack's own backend (functions-web/pack)
       ...prefixes.map((p) => ({ source: p + '/**', function: { functionId: FUNCTION_ID, region: REGION } })),
       ...pageRewrites,
     ],
     headers,
   },
-  functions: [{ source: 'functions-web', codebase: 'web', runtime: 'nodejs22', ignore: ['node_modules', '*.test.js', '*.md'] }],
+  functions: [{ source: 'functions-web', codebase: 'web', runtime: 'nodejs22', ignore: ['node_modules', '*.test.js', '*.md', 'pack/fakedb.js'] }],
 };
 
 const routes = { region: REGION, functionId: FUNCTION_ID, proxies };
