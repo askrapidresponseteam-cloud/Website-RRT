@@ -21,7 +21,7 @@ const FIELDS = {
   name: ['Pack', 'text', 24, 0, 'Name shown on the page', 'Words'],
   tagline: ['Animal people, across India.', 'text', 80, 0, 'Line under the name', 'Words'],
   prompt: ['Ask, offer or share something', 'text', 60, 0, 'Write box hint', 'Words'],
-  welcome: ['Ask for help, offer some, or share a good moment. Be kind, keep it real, and leave phone numbers out.', 'text', 240, 0, 'Welcome note (empty = hidden)', 'Words'],
+  welcome: ['Someone giving animals a hard time? A society, a group, anyone. Tell your pack and get help. Leave phone numbers out.', 'text', 240, 0, 'Welcome note (empty = hidden)', 'Words'],
   contact: ['ask@rapid-response.in', 'text', 80, 0, 'Email for complaints', 'Words'],
   officer: ['', 'text', 80, 0, 'Grievance officer name (shown in the rules)', 'Words'],
   postMax: [500, 'int', 100, 1000, 'Longest post (letters)', 'Limits'],
@@ -36,7 +36,7 @@ const FIELDS = {
   muteAtStrikes: [2, 'int', 1, 20, 'Strikes before a pause', 'Safety'],
   muteDays: [7, 'int', 1, 90, 'Days a pause lasts', 'Safety'],
   banAtStrikes: [3, 'int', 2, 20, 'Strikes before removal', 'Safety'],
-  blockedWords: ['', 'text', 4000, 0, 'Extra words to block (separate with commas)', 'Safety'],
+  blockedWords: ['', 'text', 4000, 0, 'Extra words to hide as **** (separate with commas)', 'Safety'],
 };
 
 const DEFAULTS = { topics: TOPICS };

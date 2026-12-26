@@ -106,7 +106,7 @@ function check(text, opts = {}) {
     if (/https?:\/\/|www\.|\b(wa\.me|t\.me|bit\.ly)\b|\b[a-z0-9-]+\.(com|in|org|net|co|io|me|ly|info|shop|xyz|online|site|app|link)\b/.test(rest)) return { code: 'link', message: 'Links are switched off here. Please say it in words.' };
   }
   const forms = [phrase(t), phrase(deleet(t)), phrase(joinSingles(t)), phrase(joinSingles(deleet(t)))];
-  if (abuse(forms)) return { code: 'abuse', message: 'That has words we do not allow here. Please say it without them.' };
+  if (abuse(forms) || apart(t) !== t) return { code: 'abuse', message: 'That has words we do not allow here. Please say it without them.' };
   const flatWords = ' ' + words(t).join(' ') + ' ';
   if (THREAT.some((r) => r.test(flatWords))) return { code: 'threat', message: 'That reads like a threat or a call to harm. Please rewrite it.' };
   if (/\b(son of a|you|u|stupid|bloody) bitch\b/.test(flatWords)) return { code: 'abuse', message: 'That has words we do not allow here. Please say it without them.' };
@@ -121,4 +121,43 @@ function check(text, opts = {}) {
   if (/(.)\1{9,}/u.test(t)) return { code: 'spam', message: 'Please take out the repeated letters.' };
   return null;
 }
-module.exports = { check, cruel, flat };
+/** Letters typed apart, "what a c h u t i y a move": finds the word inside the run of single letters and hides only that. */
+const NONE = () => false, SHORT = ABUSE.map((w) => squeeze(flat(w)).replace(/\s/g, ''));
+function apart(text, own = NONE) {
+  return text.replace(/(?:(?<=^|[^\p{L}\p{N}])[\p{L}\p{N}@$!*][ .\-_*]+){3,}[\p{L}\p{N}@$!*](?=$|[^\p{L}\p{N}])/gu, (run) => {
+    const at = [...run.matchAll(/[^ .\-_]/gu)].map((m) => m.index);
+    const all = at.map((k) => run[k]).join(''), whole = squeeze(flat(all)) + ' ' + squeeze(deleet(flat(all)));
+    if (!SHORT.some((w) => whole.includes(w)) && own === NONE) return run; // the usual case, settled in one look
+    for (let from = 0; from < Math.min(at.length - 3, 60); from++) for (let to = Math.min(at.length, from + 14); to - from > 3; to--) {
+      const w = at.slice(from, to).map((k) => run[k]).join(''), forms = [phrase(flat(w)), phrase(deleet(flat(w)))];
+      if (abuse(forms) || own(forms)) return run.slice(0, at[from]) + '****' + apart(run.slice(at[to - 1] + 1), own);
+    }
+    return run;
+  });
+}
+/**
+ * Abusive words are hidden, not argued with: the post goes up with **** in their place
+ * (owner, 27 Dec 2026). The admin's own blocked words are hidden the same way. Looks at
+ * one to four words at a time, and at letters typed apart. check() runs after this and
+ * still refuses what cannot be hidden cleanly, threats, phone numbers and the rest.
+ */
+function mask(text, opts = {}) {
+  const own = opts.blocked ? makeMatcher(opts.blocked.split(/[,\n]/).map((x) => x.trim()).filter(Boolean)) : NONE;
+  const bad = (s) => {
+    const t = flat(s), forms = [phrase(t), phrase(deleet(t)), phrase(joinSingles(t)), phrase(joinSingles(deleet(t)))];
+    return abuse(forms) || own(forms) || /\b(son of a|you|u|stupid|bloody) bitch\b/.test(' ' + words(t).join(' ') + ' ');
+  };
+  if (!bad(text) && apart(String(text), own) === String(text)) return text;
+  const hide = (s) => { const m = /^([\s"'(\[#]*)([\s\S]*?)([\s"')\].,!?;:\u0964]*)$/.exec(s); return m[1].replace(/#/g, '') + '****' + m[3]; };
+  let out = apart(String(text), own);
+  for (let size = 1; size <= 4; size++) {
+    const parts = out.split(/(\s+)/); // words at even places, the spaces between at odd ones
+    for (let i = 0; i + 2 * (size - 1) < parts.length; i += 2) {
+      const end = i + 2 * (size - 1) + 1, piece = parts.slice(i, end).join('');
+      if (piece.trim() && bad(piece)) { parts[i] = hide(piece); for (let k = i + 1; k < end; k++) parts[k] = ''; i = end - 1; }
+    }
+    out = parts.join('');
+  }
+  return out;
+}
+module.exports = { check, cruel, mask, flat };

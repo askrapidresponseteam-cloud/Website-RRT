@@ -1,7 +1,7 @@
 'use strict';
 /* node functions-web/pack.test.js : the Pack backend, whole, on an in-memory database. */
 const assert = require('assert');
-const fakeDb = require('./pack/fakedb'), create = require('./pack/core'), { check, cruel } = require('./pack/filter'), { locate } = require('./pack/place');
+const fakeDb = require('./pack/fakedb'), create = require('./pack/core'), { check, cruel, mask } = require('./pack/filter'), { locate } = require('./pack/place');
 let n = 0, clock = Date.UTC(2026, 11, 28, 6), db, store, h;
 const T = async (name, fn) => { try { await fn(); n++; } catch (e) { console.error('FAIL ' + name + '\n' + e.stack); process.exit(1); } };
 function fresh() {
@@ -27,6 +27,10 @@ const W = 'st' + 'ray'; // the word is never written out here
   });
   await T('the filter leaves ordinary posts alone', () => {
     for (const s of ['Yeh kutta bahut pyara hai', 'The bitch has six pups under the shed', 'Someone poisoned dogs near the temple', 'He tried to kill the dog with a stick', 'Nobody should kill dogs', 'Vet open till 10 pm at Manipal, fee 300', 'Fed 45 dogs today, vaccinated 12 on 14/12/2026', 'I speak Tulu and Kannada', 'Tulu nadu dogs', 'The sole of his paw is cut', 'Loose motion and tatti with blood, what to give?', 'She weighs 12.5 kg. Dose was 2.5 ml twice a day', 'Order no 12345 for the ABC centre', 'कुत्ते को चोट लगी है', 'ನಾಯಿಗೆ ಗಾಯವಾಗಿದೆ', 'See rapid-response.in/know-the-laws', '@MeeraRao can you come? #Rescue', 'RWA and BBMP and GHMC and AWBI and PFA met', 'Pin code 576104, near NH66', 'Assessment of the class passed', 'Temperature 102.5 at 10.30, then 101 at 11.45, 100 at 12.15']) assert.strictEqual(check(s), null, s + ' -> ' + JSON.stringify(check(s)));
+  });
+  await T('abusive words show as ****, the rest of the post stays', () => {
+    for (const [a, b] of [['The secretary is a chutiya, he locked the gate', 'The secretary is a ****, he locked the gate'], ['Bhenchod society walas removed our dogs!', '**** society walas removed our dogs!'], ['these ch00tiya guards', 'these **** guards'], ['what a c h u t i y a move', 'what a **** move'], ['He called me a (bastard).', 'He called me a (****).'], ['boli maga guard hit a dog', '**** guard hit a dog'],
+      ['वो चूतिया है, कुत्तों को मारता है', 'वो **** है, कुत्तों को मारता है'], ['ಬೋಳಿಮಗ ನಾಯಿಗೆ ಹೊಡೆದ', '**** ನಾಯಿಗೆ ಹೊಡೆದ'], ['fuck this, fucking guards\nhelp us', '**** this, **** guards\nhelp us'], ['#chutiya society #Rescue', '**** society #Rescue'], ['Green Park society stopped us feeding', 'Green Park society stopped us feeding'], ['The bitch and her pups are hungry', 'The bitch and her pups are hungry'], ['you bitch, leave the dogs alone', '****, leave the dogs alone']]) { assert.strictEqual(mask(a), b); assert.strictEqual(check(b), null, b); }
   });
   await T('planning or encouraging cruelty is caught, in English, Hindi and Kannada', () => {
     for (const s of ['We should poison them', 'I will kill these dogs tonight', ('I\'m going to poison the ' + W + 's'), 'Lets get rid of all the street dogs', 'Kill all the dogs', 'Dogs like these should be shot', ('' + W + ' dogs must be culled'), 'How to kill a dog quietly', ('Any easy way to get rid of ' + W + ' dogs?'), 'Which poison for dogs works', 'I will mix some rat poison in rice', ('The only good ' + W + ' is a dead ' + W + ''), 'P0ison the dogs', 'please beat those dogs',
@@ -77,6 +81,12 @@ const W = 'st' + 'ray'; // the word is never written out here
     await post('meera', 'two'); await post('meera', 'three'); clock += 20000;
     await bad('limit', 'POST', 'post', 'meera', { body: 'four' });
     clock += 86400000; await post('meera', 'next day');
+  });
+  await T('an abusive post goes up hidden; pure abuse and threats do not', async () => {
+    const p = await post('kiran', 'That madarchod guard kicks the pups #Rescue'); assert.strictEqual(p.body, 'That **** guard kicks the pups #Rescue');
+    assert.ok(!JSON.stringify([...db.data.get('pack_posts').values()]).includes('madarchod')); clock += 20000;
+    await bad('abuse', 'POST', 'post', 'kiran', { body: 'madarchod bhenchod' }); await bad('threat', 'POST', 'post', 'kiran', { body: 'I will kill you' });
+    await good('POST', 'remove', 'kiran', { id: p.id });
   });
   await T('the same tap sent twice makes one post', async () => {
     const a = await post('ravi', 'Kite rescued #Wildlife', { key: 'abcdefgh1' }), b = await good('POST', 'post', 'ravi', { body: 'Kite rescued #Wildlife', key: 'abcdefgh1' });
@@ -157,7 +167,7 @@ const W = 'st' + 'ray'; // the word is never written out here
     await bad('setting', 'POST', 'admin/config', 'boss', { set: { postMax: 5 } }); await bad('setting', 'POST', 'admin/config', 'boss', { set: { hack: 1 } }); await bad('setting', 'POST', 'admin/config', 'boss', { set: { name: ' ' } });
     await good('POST', 'admin/config', 'boss', { set: { name: 'Adda', posting: false, blockedWords: 'jackfruit, xyz' } });
     assert.strictEqual((await good('GET', 'config')).name, 'Adda'); clock += 20000; await bad('readonly', 'POST', 'post', 'asha', { body: 'x' });
-    await good('POST', 'admin/config', 'boss', { set: { posting: true, membersOnly: true } }); await bad('blocked', 'POST', 'post', 'asha', { body: 'nice Jackfruit' });
+    await good('POST', 'admin/config', 'boss', { set: { posting: true, membersOnly: true } }); assert.strictEqual((await post('asha', 'nice Jackfruit, thanks')).body, 'nice ****, thanks');
     await bad('signin', 'GET', 'feed', null); assert.strictEqual((await call('GET', 'feed', 'asha')).cache, 'private, no-store');
     await good('POST', 'admin/config', 'boss', { set: { membersOnly: false, enabled: false } }); await bad('closed', 'GET', 'feed', null);
     await good('POST', 'admin/config', 'boss', { set: { enabled: true, photos: true } });

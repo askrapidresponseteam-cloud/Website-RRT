@@ -19,7 +19,7 @@
  */
 const crypto = require('crypto');
 const CFG = require('./config');
-const { check, cruel } = require('./filter');
+const { check, cruel, mask } = require('./filter');
 const { locate } = require('./place');
 
 const WINDOW = 400, SYNC_MS = 6000, CFG_MS = 20000, PAGE = 20, KEEP = 800, DAY = 86400000;
@@ -117,9 +117,11 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     const s = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, ' ').replace(/[\u2012-\u2015]/g, '-').replace(/\n{3,}/g, '\n\n').trim();
     if (!s) no(400, 'empty', 'Write something first.');
     if ([...s].length > max) no(400, 'long', 'Please keep it under ' + max + ' letters.');
-    const bad = check(s, { links: c.links, blocked: c.blockedWords });
+    const shown = mask(s, { blocked: c.blockedWords });
+    if (shown !== s && shown.replace(/\*\*\*\*|[^\p{L}]/gu, '').length < 3) no(422, 'abuse', 'That is only abuse. Tell us what happened instead.');
+    const bad = check(shown, { links: c.links, blocked: c.blockedWords });
     if (bad) no(422, bad.code, bad.message);
-    return s;
+    return shown;
   }
   async function mentions(body, from, postId, extra) {
     const list = [...new Set([...body.matchAll(/(@@?)([A-Za-z][A-Za-z0-9_]{2,19})/g)].map((m) => m[2].toLowerCase()))].slice(0, 5);
