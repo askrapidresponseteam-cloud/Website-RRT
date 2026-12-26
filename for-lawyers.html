@@ -236,6 +236,11 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
 .cs-compose{border-top:1px solid var(--tv-line);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .cs-compose textarea{min-height:64px;resize:vertical}
 .cs-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.cs-quickbox summary{cursor:pointer;list-style:none;font-size:14px;font-weight:700;color:var(--tv-mid)}
+.cs-quickbox summary::-webkit-details-marker{display:none}
+.cs-quickbox summary::before{content:"+ "}
+.cs-quickbox[open] summary::before{content:"- "}
+.cs-quickbox[open] summary{margin-bottom:8px}
 .cs-quick{display:flex;flex-wrap:wrap;gap:8px}
 .cs-quick button{min-height:34px;padding:6px 12px;border-radius:16px;border:1.5px solid var(--sg-line-strong);background:none;cursor:pointer;font-size:13px;font-weight:600;text-align:left;white-space:normal;line-height:1.35}
 .cs-ttabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
@@ -263,14 +268,17 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
   .fl-steps,.ws-two,.cs-grid,.ws-board{grid-template-columns:1fr}
   .ws-filters{grid-template-columns:1fr 1fr}
   .ws-filters input{grid-column:1 / -1}
-  .cs-chat{height:70vh}
+  /* A phone: the conversation keeps its own room, whatever is under it. */
+  .cs-chat{height:auto}
+  .cs-msgs{flex:none;min-height:180px;max-height:56vh}
   .ws-table thead{display:none}
   .ws-table tr{display:block;padding:10px 0;border-bottom:1px solid var(--tv-line)}
   .ws-table td{display:block;border:0;padding:2px 4px}
 }
 @media (max-width:560px){.fl-actions .tv-btn{flex:1}.ws-pres{width:100%}.ws-pres button{flex:1;padding:0 6px}.ws-tabs{overflow:visible}.ws-tabs button{flex:1;padding:0 4px;font-size:14px}.ws-tabs .cnt{margin-left:4px}}
 </style>
-<script src="/assets/rr-shop-switch.js"></script><!-- rr:head --><style>/* rr: sizes before any stylesheet */.rr-mark{width:32px;height:32px;flex:none}:where(.rr-chrome svg){max-width:48px;max-height:48px}.rr-chrome .rr-scrim,.rr-chrome .rr-mob[hidden]{display:none}@media (min-width:900px){.rr-chrome .rr-tabs{display:none}}</style><link rel="preload" href="/assets/fonts/marcellus-latin-400.8a539799.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/manrope-latin-500.19874318.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/archivo-latin-800.c26cda24.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/noto-sans-devanagari-devanagari-400.f86f14cb.woff2" as="font" type="font/woff2" crossorigin><script>/* rr: Hindi fonts before first paint */try{if((localStorage.getItem('lang')||localStorage.getItem('rr-lang'))==='hi')['noto-sans-devanagari-latin-400.1ea6a2f0.woff2','noto-sans-devanagari-latin-500.18745d03.woff2','noto-sans-devanagari-devanagari-500.c9e45ff2.woff2','noto-sans-devanagari-devanagari-600.fcfcaacd.woff2'].forEach(function(f){var l=document.createElement('link');l.rel='preload';l.as='font';l.type='font/woff2';l.crossOrigin='anonymous';l.href='/assets/fonts/'+f;document.head.appendChild(l)})}catch(e){}</script><link rel="stylesheet" href="/assets/rr-fonts.css"><link rel="stylesheet" href="/assets/rr-fonts-devanagari.css"><link rel="stylesheet" href="/assets/rr-signal.css"><link rel="stylesheet" href="/assets/rr-site.css"><link rel="stylesheet" href="/assets/rr-page.css"><link rel="preload" href="/assets/fonts/bricolage-800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-blue.css"><script>/* rr: shop switch as last read */try{if(localStorage.getItem('rrt_store_open')==='false')document.documentElement.classList.add('rr-shop-off')}catch(e){}</script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/app/*"}}]},"eagerness":"moderate"}]}</script><!-- /rr:head --><!-- rr:dark --><link rel="preload" href="/assets/fonts/home-marcellus.f4adbf35.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-site-dark.css"><meta name="theme-color" content="#050a0e"><script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')document.documentElement.setAttribute('data-look','light')}catch(e){}</script><link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script><!-- /rr:dark -->
+<script src="/assets/rr-shop-switch.js"></script><style>html.fl-app body.rr-darksite header.header.header,html.fl-app .menu,html.fl-app .footer,html.fl-app .rr-lang,html.fl-app .sr{display:none!important}html.fl-app .page-frame,html.fl-app .page-body{padding-top:0!important;margin-top:0!important}</style><script>/* opened inside the RRT app (advocate_workspace_screen.dart): the app has its own bar */if(/(^#|&)app=1(&|$)/.test(location.hash))document.documentElement.classList.add('fl-app')</script>
+<!-- rr:head --><style>/* rr: sizes before any stylesheet */.rr-mark{width:32px;height:32px;flex:none}:where(.rr-chrome svg){max-width:48px;max-height:48px}.rr-chrome .rr-scrim,.rr-chrome .rr-mob[hidden]{display:none}@media (min-width:900px){.rr-chrome .rr-tabs{display:none}}</style><link rel="preload" href="/assets/fonts/marcellus-latin-400.8a539799.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/manrope-latin-500.19874318.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/archivo-latin-800.c26cda24.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/noto-sans-devanagari-devanagari-400.f86f14cb.woff2" as="font" type="font/woff2" crossorigin><script>/* rr: Hindi fonts before first paint */try{if((localStorage.getItem('lang')||localStorage.getItem('rr-lang'))==='hi')['noto-sans-devanagari-latin-400.1ea6a2f0.woff2','noto-sans-devanagari-latin-500.18745d03.woff2','noto-sans-devanagari-devanagari-500.c9e45ff2.woff2','noto-sans-devanagari-devanagari-600.fcfcaacd.woff2'].forEach(function(f){var l=document.createElement('link');l.rel='preload';l.as='font';l.type='font/woff2';l.crossOrigin='anonymous';l.href='/assets/fonts/'+f;document.head.appendChild(l)})}catch(e){}</script><link rel="stylesheet" href="/assets/rr-fonts.css"><link rel="stylesheet" href="/assets/rr-fonts-devanagari.css"><link rel="stylesheet" href="/assets/rr-signal.css"><link rel="stylesheet" href="/assets/rr-site.css"><link rel="stylesheet" href="/assets/rr-page.css"><link rel="preload" href="/assets/fonts/bricolage-800.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-blue.css"><script>/* rr: shop switch as last read */try{if(localStorage.getItem('rrt_store_open')==='false')document.documentElement.classList.add('rr-shop-off')}catch(e){}</script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/app/*"}}]},"eagerness":"moderate"}]}</script><!-- /rr:head --><!-- rr:dark --><link rel="preload" href="/assets/fonts/home-marcellus.f4adbf35.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/rr-site-dark.css"><meta name="theme-color" content="#050a0e"><script>/* rr: the chosen theme before the first paint */try{if(localStorage.getItem('rr-look')==='light')document.documentElement.setAttribute('data-look','light')}catch(e){}</script><link rel="stylesheet" href="/assets/rr-light.css"><script src="/assets/rr-look.js" defer></script><!-- /rr:dark -->
 
 </head>
 <body class="rr-darksite rr-night" data-page="for-lawyers">
@@ -297,7 +305,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     <ol class="fl-steps">
       <li><span class="n">1</span><p class="h">Apply</p><p class="p">Your name, enrolment number, State Bar Council and a photo of your enrolment card. About 5 minutes.</p></li>
       <li><span class="n">2</span><p class="h">We check your enrolment</p><p class="p">The RRT team verifies it and emails you when you can sign in.</p></li>
-      <li><span class="n">3</span><p class="h">Go online, choose, help</p><p class="p">Requests appear while you are online. Reply to the ones you want, then chat, call and review documents in one workspace.</p></li>
+      <li><span class="n">3</span><p class="h">Go online, choose, help</p><p class="p">Requests appear while you are online, and the ones still waiting show when you come online. Reply to the ones you want, then chat, call and review documents in one workspace.</p></li>
     </ol>
   </section>
 
@@ -306,7 +314,10 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     <details><summary>No listings, ratings or promotion</summary>
       <p>RRT does not list, rank, rate or promote advocates. There is no public page of lawyers and no "consult now" button on anyone. A member describes their problem; advocates who are online see it and choose whether to reply. The member sees "Advocate", your name and your checked enrolment number only after you reply.</p></details>
     <details><summary>Fees</summary>
-      <p>Help is free or pro bono for now. If fees are switched on later, a member pays your fee straight to your UPI ID after they accept you. RRT never takes a fee, a commission or a placement charge, and never handles the money.</p></details>
+      <p>Joining is free. RRT takes no share of your fees: no commission, no placement charge, and it never handles the money.</p>
+      <p>Your first look at a member's problem is free. For work beyond that, such as a notice, a reply or a court visit, you can send the member a price for that piece of work when fees are switched on. They choose yes or no, and pay you directly by UPI (Unified Payments Interface). For now all help here is free.</p></details>
+    <details><summary>Alerts on your phone</summary>
+      <p>Install the free Rapid Response app, open Profile, then For advocates, and sign in there. Requests then reach your phone as notifications, and you stay online for hours without keeping this page open.</p></details>
     <details><summary>What members ask about</summary>
       <p>Animal matters only: cruelty, feeder harassment, housing society and RWA (Resident Welfare Association) disputes, police refusing an FIR (First Information Report), cases against feeders, dogs being removed, pet ownership, vet negligence, cattle transport and wildlife.</p></details>
     <details><summary>Documents and video evidence</summary>
@@ -356,8 +367,13 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
 <section class="fl-card fl-narrow" id="flSignin" hidden aria-labelledby="flSigninH">
   <div class="fl-card-head"><h2 id="flSigninH">Sign in</h2><button class="fl-link" type="button" data-close>Back</button></div>
   <form id="flSigninForm" novalidate>
-    <label class="fl-f"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
+    <label class="fl-f"><span>Mobile number or email</span><input name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="120" required></label>
     <label class="fl-f"><span>PIN</span><input name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required></label>
+    <div id="flOwnPin" hidden>
+      <p class="fl-small">That is your starter PIN. Choose your own PIN now; only you will know it.</p>
+      <label class="fl-f"><span>Your own PIN (6 to 8 digits)</span><input name="new_pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
+      <label class="fl-f"><span>Type it again</span><input name="new_pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
+    </div>
     <p class="fl-err" id="flSigninErr" role="alert" hidden></p>
     <div class="fl-actions"><button class="tv-btn dark" type="submit">Sign in</button></div>
     <p class="fl-small"><button class="fl-link" type="button" id="flGoReset">Set a new PIN with a code from RRT</button></p>
@@ -432,7 +448,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
         <div class="cs-msgs" id="csMsgs" aria-live="polite"></div>
         <form class="cs-compose" id="csCompose" autocomplete="off">
           <textarea id="csText" rows="2" placeholder="Write to the member" aria-label="Message to the member"></textarea>
-          <div class="cs-quick" id="csQuick"></div>
+          <details class="cs-quickbox" id="csQuickBox"><summary>Quick replies</summary><div class="cs-quick" id="csQuick"></div></details>
           <div class="cs-row">
             <label class="fl-check fl-inline"><input type="checkbox" id="csAdvice"><span>Send as advice the member keeps</span></label>
             <button class="tv-btn dark" type="submit">Send</button>
@@ -440,9 +456,10 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
         </form>
       </section>
       <aside class="cs-tools ws-panel">
-        <div class="cs-ttabs" role="tablist"><button type="button" role="tab" data-t="notes" aria-selected="true">Private notes</button><button type="button" role="tab" data-t="files" aria-selected="false">Files and links</button><button type="button" role="tab" data-t="close" aria-selected="false">Close</button></div>
+        <div class="cs-ttabs" role="tablist"><button type="button" role="tab" data-t="notes" aria-selected="true">Private notes</button><button type="button" role="tab" data-t="files" aria-selected="false">Files and links</button><button type="button" role="tab" data-t="quotes" aria-selected="false" id="csQuoteTab" hidden>Quotes</button><button type="button" role="tab" data-t="close" aria-selected="false">Close</button></div>
         <div class="cs-tpanel" data-tp="notes"></div>
         <div class="cs-tpanel" data-tp="files" hidden></div>
+        <div class="cs-tpanel" data-tp="quotes" hidden></div>
         <div class="cs-tpanel" data-tp="close" hidden></div>
       </aside>
     </div>
@@ -495,21 +512,24 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     return d.toLocaleString('en-IN', opts);
   }
   function mins(ms) { var m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? 'under a minute' : m === 1 ? '1 minute' : m + ' minutes'; }
+  function openFor(ms) { var h = Math.round(ms / 3600000); return h < 2 ? mins(ms) : h < 36 ? h + ' hours' : Math.round(h / 24) + ' days'; }
   function show(el, on) { if (el) el.hidden = !on; }
   function err(el, text) { if (!el) return; el.textContent = text || ''; el.hidden = !text; }
   var REASONS = {
     invalid: 'Please check the highlighted answers.', enrolment_already_used: 'This enrolment number already has an application.',
     email_already_used: 'This email already has an application. Sign in instead.', already_applied: 'You have already applied from this browser.',
-    sign_in_failed: 'That email and PIN do not match.', locked: 'Too many tries. Wait a few minutes and try again.', invalid_code: 'That code is not right or has expired.',
+    sign_in_failed: 'Those details and PIN do not match.', invalid_credentials: 'Those details and PIN do not match.', starter_expired: 'This starter PIN has expired. Ask the RRT team for a new one.', pin_same: 'Choose a PIN different from the starter PIN.', pin: 'Choose a PIN that is harder to guess.',
+    reply_first: 'Write to the member first. Your first look is free.', quote_waiting: 'The member has not answered your last quote yet.', quote_settled: 'This quote has already been answered.', too_many_quotes: 'This consultation has the most quotes it can hold.',
+    amount: 'Write the amount in rupees, within the limit.', title: 'Say what the work is.', fees_off: 'Fees are switched off for now.', mobile_already_used: 'This mobile number already has an application. Sign in instead.', locked: 'Too many tries. Wait a few minutes and try again.', invalid_code: 'That code is not right or has expired.',
     too_large: 'That file is too big.', file_too_large: 'That file is too big.', file_type_not_allowed: 'Only PDF, JPG, PNG, WebP, HEIC or Word files can be shared.',
     file_refused: 'That file was refused because it contains scripts or programs.', quota_full: 'This consultation has no room for more files.',
     too_many_files: 'This consultation has the most files it can hold.', closed: 'This consultation is closed.', already_taken: 'Another advocate has already replied.',
     offer_expired: 'This request is no longer shown to you.', at_your_limit: 'You are at your limit of open consultations.', summary_required: 'Write a short summary first.',
-    provider_not_allowed: 'Use a WeTransfer, Google Drive, Dropbox, OneDrive or iCloud link.', https_only: 'The link must start with https.', title_required: 'Give the link a title.',
+    provider_not_allowed: 'Use a WeTransfer, Google Drive, Dropbox, OneDrive or iCloud link.', https_only: 'The link must start with https.', title_required: 'Write a short title first.',
     upi_id: 'Use a UPI ID that is not your phone number, for example name@bank.', fee_inr: 'That fee is not allowed.', service_off: 'Get legal help is switched off for now.',
     calls_off: 'Calls are switched off.', documents_off: 'Documents are switched off.', links_off: 'Links are switched off.', network: 'No connection. Check your internet and try again.',
   };
-  function why(r) { var b = (r && r.body) || {}; return REASONS[b.reason] || REASONS[b.error] || REASONS[r && r.error] || 'Something went wrong. Please try again.'; }
+  function why(r) { var b = (r && r.body) || {}; return REASONS[b.reason] || (b.fields && REASONS[b.fields[0]]) || REASONS[b.error] || REASONS[r && r.error] || 'Something went wrong. Please try again.'; }
 
   // -- calls to the backend ---------------------------------------------------------
   function req(method, path, body, opts) {
@@ -540,6 +560,12 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
   }
   function setTokens(a, r) { tok.access = a; tok.refresh = r; store('fl_access', a); store('fl_refresh', r); }
   function signedOut() { setTokens(null, null); stopAll(); toOut(); }
+
+  // Inside the RRT app: this phone gets the alerts, and calls open in the app.
+  var APP = document.documentElement.classList.contains('fl-app');
+  var FID = APP ? (/(?:^#|&)fid=([A-Za-z0-9_-]{8,128})(?:&|$)/.exec(location.hash) || [])[1] : null;
+  function toApp(m) { try { window.RrtApp.postMessage(JSON.stringify(m)); return true; } catch (e) { return false; } }
+  function linkPhone() { if (FID) api('POST', '/lawyer/phone', { fid: FID }).then(function (r) { state.linked = r.ok && r.body.linked; renderPresence(); }); }
 
   // -- signed out ---------------------------------------------------------------------
   function toOut() {
@@ -654,8 +680,18 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     e.preventDefault();
     var f = e.target;
     err($('#flSigninErr'), '');
-    req('POST', '/lawyer/login', { email: val(f, 'email'), pin: val(f, 'pin'), device_id: device }, { auth: false }).then(function (r) {
+    var own = !$('#flOwnPin').hidden, b = { email: val(f, 'email'), pin: val(f, 'pin'), device_id: device };
+    if (own) {
+      b.new_pin = val(f, 'new_pin');
+      if (!/^\d{6,8}$/.test(b.new_pin)) return err($('#flSigninErr'), 'The PIN must be 6 to 8 digits.');
+      if (b.new_pin !== val(f, 'new_pin2')) return err($('#flSigninErr'), 'The two PINs do not match.');
+    }
+    var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+    req('POST', '/lawyer/login', b, { auth: false }).then(function (r) {
+      btn.disabled = false;
+      if (r.body && r.body.error === 'choose_pin') { show($('#flOwnPin'), true); f.elements.new_pin.focus(); return; }
       if (!r.ok) return err($('#flSigninErr'), why(r));
+      show($('#flOwnPin'), false);
       setTokens(r.body.access_token, r.body.refresh_token);
       f.reset();
       toWorkspace();
@@ -681,6 +717,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     show($('#flBand'), false); show($('#flOut'), false); show($('#flApply'), false); show($('#flSignin'), false); show($('#flWs'), true);
     go('home');
     loadMe();
+    linkPhone();
     pollDash(true);
   }
   function go(v, push) {
@@ -707,7 +744,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
   // Alerts: a sound on this page, and (if allowed) a phone or computer alert while the page is in the background.
   function renderAlerts() {
     var N = window.Notification, n = $('#wsAlertNote'), b = $('#wsAlerts');
-    n.hidden = state.presence !== 'online';
+    n.hidden = state.presence !== 'online' || !!state.linked;
     if (!N) { b.hidden = true; return; }
     b.hidden = N.permission !== 'default';
     if (N.permission === 'denied') $('#wsAlertText').textContent = 'A sound plays here when a request comes in. Background alerts are blocked in this browser\'s settings.';
@@ -726,7 +763,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     renderAlerts();
     $$('.ws-pres button').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-p') === state.presence)); });
     $('#wsPresNote').textContent = state.presence === 'online'
-      ? 'You are online. New requests appear here while this page is open.'
+      ? state.linked ? 'You are online. New requests come to this phone as alerts, also with the app closed.' : 'You are online. New requests appear here while this page is open.'
       : state.presence === 'busy' ? 'Busy: no new requests. Your open consultations carry on.'
         : state.presence === 'away' ? 'Away: no new requests until you are back.' : 'Offline: no new requests. Go online when you have time.';
   }
@@ -793,7 +830,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
       var left = Math.max(0, o.until - Date.now());
       return '<article class="of" data-id="' + esc(o.id) + '"><div class="of-h"><b>' + esc(o.category_name) + '</b>'
         + '<span class="pill ' + esc(o.urgency) + '">' + esc(URG[o.urgency] || o.urgency) + '</span><span class="pill">' + esc(o.language) + '</span>'
-        + (o.pro_bono_wanted ? '<span class="pill">Cannot pay</span>' : '') + '<span class="pill">' + esc(mins(left)) + ' left</span></div>'
+        + (o.pro_bono_wanted ? '<span class="pill">Cannot pay</span>' : '') + '<span class="pill">' + 'Open for ' + esc(openFor(left)) + '</span></div>'
         + '<p>' + esc(o.text) + '</p>'
         + (o.answers.length ? '<ul>' + o.answers.map(function (a) { return '<li>' + esc(a.q) + ' ' + esc(a.a) + '</li>'; }).join('') + '</ul>' : '')
         + '<div class="of-act"><button class="tv-btn dark sm" type="button" data-acc>Reply to this</button>'
@@ -942,10 +979,10 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     $('#csCallbar').innerHTML = cb;
     $$('#csCallbar [data-call]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var w = window.open('about:blank', '_blank');
+        var w = APP ? null : window.open('about:blank', '_blank');
         api('POST', '/lawyer/case/' + c.id + '/call', { audio_only: b.getAttribute('data-call') === 'audio' }).then(function (r) {
           if (!r.ok) { if (w) w.close(); return err($('#wsErr'), why(r)); }
-          if (w) w.location = r.body.url; else window.location.href = r.body.url;
+          if (APP) toApp({ t: 'call', url: r.body.url }); else if (w) w.location = r.body.url; else window.location.href = r.body.url;
           state.kase = r.body.case; renderCase(false);
         });
       });
@@ -969,6 +1006,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     $$('#csMsgs [data-doc]').forEach(function (b) { b.addEventListener('click', function () { viewDoc(c.id, b.getAttribute('data-doc')); }); });
     var canWrite = c.status === 'open';
     show($('#csCompose'), canWrite);
+    if (first && window.innerWidth > 900) $('#csQuickBox').open = true;
     $('#csQuick').innerHTML = QUICK.map(function (q, i) { return '<button type="button" data-q="' + i + '">' + esc(q) + '</button>'; }).join('');
     $$('#csQuick [data-q]').forEach(function (b) { b.addEventListener('click', function () { var t = $('#csText'); t.value = QUICK[Number(b.getAttribute('data-q'))]; t.focus(); }); });
     renderTools(first);
@@ -989,8 +1027,12 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
 
   var tool = 'notes';
   $$('.cs-ttabs button').forEach(function (b) { b.addEventListener('click', function () { tool = b.getAttribute('data-t'); renderTools(false); }); });
+  var QS = { sent: 'Waiting for the member', accepted: 'Accepted, payment due', paid: 'The member says they have paid', received: 'Paid', declined: 'The member said no', withdrawn: 'Withdrawn' };
   function renderTools() {
     var c = state.kase;
+    var quotes = c.quotes || [], canQuote = c.status === 'open' && c.features.fees;
+    show($('#csQuoteTab'), canQuote || quotes.length > 0);
+    if (tool === 'quotes' && $('#csQuoteTab').hidden) tool = 'notes';
     $$('.cs-ttabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-t') === tool)); });
     $$('.cs-tpanel').forEach(function (p) { show(p, p.getAttribute('data-tp') === tool); });
     var n = c.notes || { notes: [], tags: [], tasks: [] };
@@ -1042,6 +1084,28 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
         });
       });
       $$('[data-doc]', fp).forEach(function (b) { b.addEventListener('click', function () { viewDoc(c.id, b.getAttribute('data-doc')); }); });
+    }
+    var qp = $('[data-tp=quotes]');
+    if (!qp.contains(document.activeElement)) {
+      var waiting = quotes.some(function (q) { return q.status === 'sent'; });
+      qp.innerHTML = '<p class="priv">One price for one piece of work, paid to you directly. RRT receives nothing.</p>' + quotes.map(function (q) {
+        return '<div class="note"><b>' + esc(q.title) + ', Rs ' + esc(q.amount_inr) + '</b><small>' + esc(QS[q.status] || q.status) + '</small>'
+          + (q.status === 'sent' ? '<small><button class="fl-link" type="button" data-qw="' + esc(q.id) + '">Withdraw</button></small>' : '')
+          + (q.status === 'accepted' || q.status === 'paid' ? '<div class="row"><button class="tv-btn sm" type="button" data-qr="' + esc(q.id) + '">I have received it</button></div>' : '') + '</div>';
+      }).join('') + (canQuote && !waiting ? '<h4>Quote for the next piece of work</h4><div class="row"><input id="qtTitle" maxlength="120" placeholder="For example: legal notice to the society" aria-label="The work"></div>'
+        + '<div class="row"><input id="qtAmount" type="number" inputmode="numeric" min="1" placeholder="Rs" aria-label="Amount in rupees"><button class="tv-btn dark sm" type="button" id="qtSend">Send the quote</button></div>' : '');
+      var quote = function (path, body, b) {
+        b.disabled = true;
+        return api('POST', '/lawyer/case/' + c.id + '/quote' + path, body).then(function (r) {
+          b.disabled = false;
+          if (!r.ok) return err($('#wsErr'), why(r) + (r.body && r.body.error === 'upi_id' ? ' Add it in Profile.' : ''));
+          err($('#wsErr'), ''); if (document.activeElement) document.activeElement.blur(); state.kase = r.body.case; renderCase(false);
+        });
+      };
+      var qs = $('#qtSend'), qcid = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      if (qs) qs.addEventListener('click', function () { quote('', { title: $('#qtTitle').value.trim(), amount_inr: Number($('#qtAmount').value), cid: qcid }, qs); });
+      $$('[data-qw]', qp).forEach(function (b) { b.addEventListener('click', function () { quote('/' + b.getAttribute('data-qw') + '/withdraw', {}, b); }); });
+      $$('[data-qr]', qp).forEach(function (b) { b.addEventListener('click', function () { quote('/' + b.getAttribute('data-qr') + '/received', {}, b); }); });
     }
     var cp = $('[data-tp=close]');
     if (!cp.contains(document.activeElement)) {
