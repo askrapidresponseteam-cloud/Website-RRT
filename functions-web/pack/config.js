@@ -4,10 +4,10 @@
  * (saved in Firestore: pack_config/main). These are the values used until then.
  */
 const TOPICS = [
-  { tag: 'Rescue', label: 'Rescue', icon: 'rescue', note: 'Ask and offer help' },
-  { tag: 'CommunityDogs', label: 'Community dogs', icon: 'dogs', note: 'Feeding, care, neighbours' },
-  { tag: 'Wildlife', label: 'Wildlife', icon: 'wildlife', note: 'Birds, snakes, monkeys' },
-  { tag: 'Adoption', label: 'Adoption', icon: 'adoption', note: 'Homes, fostering' },
+  { tag: 'Rescue', label: 'Rescue', icon: 'help', note: 'Ask and offer help' },
+  { tag: 'CommunityDogs', label: 'Community dogs', icon: 'paw', note: 'Feeding, care, neighbours' },
+  { tag: 'Wildlife', label: 'Wildlife', icon: 'camera', note: 'Birds, snakes, monkeys' },
+  { tag: 'Adoption', label: 'Adoption', icon: 'home', note: 'Homes, fostering' },
 ];
 
 // key: [default, kind, min or max length, max, label for the admin page, group]
@@ -41,7 +41,7 @@ const FIELDS = {
 
 const DEFAULTS = { topics: TOPICS };
 for (const [k, f] of Object.entries(FIELDS)) DEFAULTS[k] = f[0];
-const ICONS = new Set(['rescue', 'dogs', 'wildlife', 'adoption', 'network', 'explore', 'feed', 'mentions']);
+const ICONS = new Set(['paw', 'help', 'home', 'camera', 'community', 'vet', 'alerts', 'location', 'legal', 'shop', 'phone', 'chats', 'gallery', 'inbox', 'report', 'search', 'profile', 'payment', 'lock', 'microphone']);
 
 /** Returns { value } or { error } for a partial change from the admin page. */
 function clean(input) {
@@ -54,7 +54,7 @@ function clean(input) {
         const tag = String((t && t.tag) || '').replace(/^#/, '').trim();
         const label = String((t && t.label) || '').trim().slice(0, 28);
         if (!/^[A-Za-z][A-Za-z0-9]{1,23}$/.test(tag) || !label) return { error: 'Each topic needs a tag (letters and numbers) and a label.' };
-        list.push({ tag, label, icon: ICONS.has(t.icon) ? t.icon : 'network', note: String((t && t.note) || '').trim().slice(0, 40) });
+        list.push({ tag, label, icon: ICONS.has(t.icon) ? t.icon : 'paw', note: String((t && t.note) || '').trim().slice(0, 40) });
       }
       if (new Set(list.map((t) => t.tag.toLowerCase())).size !== list.length) return { error: 'Two topics have the same tag.' };
       out.topics = list;

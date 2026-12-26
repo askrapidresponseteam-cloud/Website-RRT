@@ -15,7 +15,7 @@
     if (f[1] === 'int') return '<div class="pka-set"><label for="' + id + '">' + esc(f[4]) + '</label><input type="number" inputmode="numeric" min="' + f[2] + '" max="' + f[3] + '" id="' + id + '" data-k="' + k + '" value="' + esc(v) + '"></div>';
     return '<div class="pka-set w"><label for="' + id + '">' + esc(f[4]) + '</label><textarea rows="' + (f[2] > 100 ? 4 : 1) + '" maxlength="' + f[2] + '" id="' + id + '" data-k="' + k + '">' + esc(v) + '</textarea></div>';
   }
-  var ICONS = ['rescue', 'dogs', 'wildlife', 'adoption', 'network', 'explore', 'feed', 'mentions'];
+  var ICONS = ['paw', 'help', 'home', 'camera', 'community', 'vet', 'alerts', 'location', 'legal', 'shop', 'phone', 'chats', 'gallery', 'inbox', 'report', 'search', 'profile', 'payment', 'lock', 'microphone'];
   function topic(t) { return '<div class="pka-top" data-topic><select aria-label="Icon">' + ICONS.map(function (i) { return '<option' + (i === t.icon ? ' selected' : '') + '>' + i + '</option>'; }).join('') + '</select><input aria-label="Label" placeholder="Label" maxlength="28" value="' + esc(t.label) + '"><input aria-label="Tag" placeholder="Tag, no spaces" maxlength="24" value="' + esc(t.tag) + '"><input aria-label="Short note" placeholder="Note" maxlength="40" value="' + esc(t.note) + '"></div>'; }
   function draw() {
     $('#who').textContent = D.admin.email; var groups = {}, c = D.config;
@@ -36,7 +36,7 @@
     var b = e.target.closest('button'); if (!b) return;
     if (b.id === 'in') { b.disabled = true; err(''); return void A.signIn().then(enter).catch(function (x) { b.disabled = false; err(A.why(x)); }); }
     if (b.id === 'bye') return void A.signOut().then(function () { location.reload(); }); if (b.id === 'reload') return void load().then(function () { toast('Up to date'); }, function (x) { toast(x.message); });
-    if (b.id === 'addTop') { $('#tops').insertAdjacentHTML('beforeend', topic({ icon: 'network', label: '', tag: '', note: '' })); return; }
+    if (b.id === 'addTop') { $('#tops').insertAdjacentHTML('beforeend', topic({ icon: 'paw', label: '', tag: '', note: '' })); return; }
     if (b.dataset.do) { var i = b.closest('.pka-item'); b.disabled = true; return void run(call('POST', 'moderate', { type: i.dataset.type, id: i.dataset.id, action: b.dataset.do })); }
     if (b.dataset.m) {
       var h = b.closest('.pka-item').dataset.h, m = b.dataset.m, d = { handle: h };

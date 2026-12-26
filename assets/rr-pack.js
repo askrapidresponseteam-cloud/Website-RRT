@@ -106,7 +106,7 @@
   }
   var lastCounts = {};
   function counts(c) { lastCounts = c; $('#topicList').innerHTML = topicRows(); }
-  function topicRows() { return C.topics.map(function (t) { var n = lastCounts[t.tag.toLowerCase()] || 0; return '<button type="button" class="pk-row" data-tag="' + esc(t.tag) + '"><img src="/assets/pack/' + esc(t.icon) + '.webp" alt="" width="40" height="40"><span><b>' + esc(t.label) + '</b><small>' + esc(t.note) + '</small></span>' + (n ? '<em>' + n + '</em>' : '') + '</button>'; }).join(''); }
+  function topicRows() { return C.topics.map(function (t) { var n = lastCounts[t.tag.toLowerCase()] || 0; return '<button type="button" class="pk-row" data-tag="' + esc(t.tag) + '"><img class="pk-i" src="/assets/pack/' + esc(t.icon) + '.webp" alt="" width="72" height="72"><span><b>' + esc(t.label) + '</b><small>' + esc(t.note) + '</small></span>' + (n ? '<em>' + n + '</em>' : '') + '</button>'; }).join(''); }
   function person(p) { return '<button type="button" class="pk-row" data-person="' + esc(p.handle) + '">' + av(p) + '<span><b>' + esc(p.name) + '</b><small>@' + esc(p.handle) + (p.role ? ' · ' + esc(p.role) : '') + '</small></span>' + (p.verified ? '<em class="pk-v">Verified</em>' : '') + '</button>'; }
   function explore() {
     var tags = Object.keys(lastCounts).filter(function (k) { return !C.topics.some(function (t) { return t.tag.toLowerCase() === k; }); }).sort(function (a, b) { return lastCounts[b] - lastCounts[a]; }).slice(0, 8);
@@ -320,7 +320,7 @@
   function begin() {
     call('GET', 'config').then(function (c) {
       C = c; $('[data-name]').textContent = c.name; $('[data-tagline]').textContent = c.tagline; $('[data-prompt]').textContent = draft.placeholder = c.prompt; document.title = c.name + ' - Rapid Response';
-      $('#topics').innerHTML = c.topics.map(function (t) { return '<button type="button" data-tag="' + esc(t.tag) + '" aria-pressed="false"><img src="/assets/pack/' + esc(t.icon) + '.webp" alt="" width="76" height="76"><span>' + esc(t.label) + '</span></button>'; }).join(''); $('#topics').classList.toggle('many', c.topics.length > 4);
+      $('#topics').innerHTML = c.topics.map(function (t) { return '<button type="button" data-tag="' + esc(t.tag) + '" aria-pressed="false"><img class="pk-i" src="/assets/pack/' + esc(t.icon) + '.webp" alt="" width="72" height="72"><span>' + esc(t.label) + '</span></button>'; }).join(''); $('#topics').classList.toggle('many', c.topics.length > 4);
       counts({}); chips(); mine();
       var first = A.known() ? who().catch(function () { me = null; mine(); }) : Promise.resolve();
       if (c.membersOnly) first.then(function () { go(start(), false); }); else go(start(), false);
