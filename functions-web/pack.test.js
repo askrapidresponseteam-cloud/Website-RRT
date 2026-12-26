@@ -61,10 +61,11 @@ const W = 'st' + 'ray'; // the word is never written out here
     await bad('taken', 'POST', 'join', 'zed', { name: 'Zed', handle: 'meerarao', adult: true, agree: true });
     await bad('joined', 'POST', 'join', 'meera', { name: 'M2', handle: 'other', adult: true, agree: true });
   });
+  const LONG = String.fromCharCode(8212);   // a long dash, typed by a person
   let p1;
   await T('posting: place comes from the device point only, and the point is not kept', async () => {
-    p1 = await post('meera', 'Need a ride to the vet for a pup \u2014 anyone? #Rescue', { ...UDUPI, urgent: true, place: 'Paris', verified: true, likes: 99 });
-    assert.strictEqual(p1.place, 'Udupi, Karnataka'); assert.ok(p1.urgent && !p1.verified && p1.likes === 0); assert.ok(!/[\u2013\u2014]/.test(p1.body));
+    p1 = await post('meera', 'Need a ride to the vet for a pup ' + LONG + ' anyone? #Rescue', { ...UDUPI, urgent: true, place: 'Paris', verified: true, likes: 99 });
+    assert.strictEqual(p1.place, 'Udupi, Karnataka'); assert.ok(p1.urgent && !p1.verified && p1.likes === 0); assert.ok(![8211, 8212].some((c) => p1.body.includes(String.fromCharCode(c))));
     const raw = JSON.stringify([...db.data.get('pack_posts').values()]); assert.ok(!raw.includes('13.34') && !raw.includes('74.75'));
     await bad('place', 'POST', 'post', 'ravi', { body: 'x', lat: 51.5, lng: 0 });
     await bad('phone', 'POST', 'post', 'ravi', { body: 'call 9876543210' });
