@@ -321,6 +321,6 @@ body { overflow-wrap: break-word; }
    "Get app" there (screen readers still hear the button's own words). */
 @media (max-width: 310px) { body.rr-darksite .header-actions .get-app { position: relative; } body.rr-darksite .header-actions .get-app::after { content: "Get app" / ""; font-size: 10px; position: absolute; inset: 0; display: grid; place-items: center; } }
 /* The menu fits the screen with no scrolling; each line keeps its letters clear of the rule under it (owner, 23 Dec 2026). */
-body.rr-darksite .menu{--menu-n:7;display:flex;flex-direction:column}
+body.rr-darksite .menu{--menu-n:8;display:flex;flex-direction:column}
 body.rr-darksite .menu nav a{line-height:1.2;padding:.2em 0 .28em;font-size:max(18px,min(clamp(32px,5vw,70px),calc((100svh - 260px) / var(--menu-n) / 1.72)))}
 @media(max-width:540px){body.rr-darksite .menu nav a{font-size:max(18px,min(34px,calc((100svh - 290px) / var(--menu-n) / 1.72)))}}

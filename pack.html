@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-look="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Pack - Rapid Response</title>
+<meta name="description" content="Pack is where animal people across India ask for help, offer it and share good moments. Free, on Rapid Response.">
+<link rel="canonical" href="https://rapid-response.in/pack">
+<meta property="og:site_name" content="Rapid Response"><meta property="og:locale" content="en_IN"><meta property="og:type" content="website">
+<meta property="og:title" content="Pack - animal people, across India">
+<meta property="og:description" content="Ask for help, offer some, or share a good moment.">
+<meta property="og:url" content="https://rapid-response.in/pack"><meta property="og:image" content="https://rapid-response.in/assets/og-cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link href="/assets/favicon.svg" rel="icon" type="image/svg+xml"><link href="/assets/favicon-32.png" rel="icon" sizes="32x32" type="image/png"><link href="/assets/apple-touch-icon.png" rel="apple-touch-icon">
+<link rel="preload" href="/assets/fonts/home-marcellus.f4adbf35.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/rr-site-dark.css"><link rel="stylesheet" href="/assets/rr-light.css"><link rel="stylesheet" href="/assets/rr-pack.css">
+</head>
+<body class="rr-darksite" data-page="pack">
+<!-- White only, on purpose (owner, 27 Dec 2026): no theme switch on this page. -->
+<a class="sr" href="#content">Skip to content</a><header class="header scrolled"><button class="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button><a class="brand" href="/" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav class="header-actions" aria-label="Quick links"><a class="shop-link" href="/shop">Shop</a><a class="get-app" href="/#get-app">Get the app</a></nav></header>
+<div class="menu" id="navigation" inert><nav aria-label="Main navigation"><a href="/">Home</a><a href="/#about">The idea</a><a href="/#care">Ways to help</a><a href="/#network">Your district</a><a href="/#get-app">Join the network</a><a href="/for-vets">For vets</a><a href="/pack">Pack</a><a href="/shop">Shop</a></nav><div class="menu-bottom"><a href="/app">Raise an SOS</a><a href="mailto:ask@rapid-response.in">ask@rapid-response.in</a></div></div>
+<div class="frame page-frame"><main class="page-body pk" id="content">
+<aside class="pk-side">
+  <nav class="pk-nav" aria-label="Pack">
+    <button type="button" data-view="feed" aria-current="page"><img src="/assets/pack/feed.webp" alt="" width="40" height="40"><span>Feed</span></button>
+    <button type="button" data-view="explore"><img src="/assets/pack/explore.webp" alt="" width="40" height="40"><span>Explore</span></button>
+    <button type="button" data-view="notices"><img src="/assets/pack/mentions.webp" alt="" width="40" height="40"><span>Mentions</span><b class="pk-dot" data-unread hidden></b></button>
+    <button type="button" data-view="saved"><img src="/assets/pack/saved.webp" alt="" width="40" height="40"><span>Saved</span></button>
+    <button type="button" data-view="people"><img src="/assets/pack/network.webp" alt="" width="40" height="40"><span>People</span></button>
+  </nav>
+  <button type="button" class="pk-btn pk-write" data-write>Write a post</button>
+  <button type="button" class="pk-me" data-me><span class="pk-av" data-my-av aria-hidden="true"></span><span class="pk-me-t"><b data-my-name>Sign in</b><small data-my-handle>To post and reply</small></span></button>
+</aside>
+<section class="pk-main">
+  <header class="pk-head"><div><h1 data-name>Pack</h1><p data-tagline>Animal people, across India.</p></div>
+    <div class="pk-head-r"><button type="button" class="pk-ico pk-bell" data-view="notices" aria-label="Mentions"><img src="/assets/pack/mentions.webp" alt="" width="34" height="34"><b class="pk-dot" data-unread hidden></b></button><button type="button" class="pk-ico" data-view="explore" aria-label="Search"><img src="/assets/pack/search.webp" alt="" width="34" height="34"></button><button type="button" class="pk-ico" data-me aria-label="Your profile"><span class="pk-av" data-my-av></span></button></div></header>
+  <div class="pk-topics" id="topics" role="group" aria-label="Topics"></div>
+  <form class="pk-compose" id="compose" autocomplete="off">
+    <button type="button" class="pk-open" data-write><span class="pk-av" data-my-av aria-hidden="true"></span><span data-prompt>Ask, offer or share something</span><i aria-hidden="true">+</i></button>
+    <div class="pk-box" id="box" hidden>
+      <div class="pk-wtop"><button type="button" class="pk-quiet" data-unwrite>Cancel</button><b>New post</b><button class="pk-btn" data-send disabled>Post</button></div>
+      <div class="pk-wmid">
+      <label class="sr" for="draft">Write a post</label>
+      <textarea id="draft" rows="4"></textarea>
+      <div class="pk-sugg" id="sugg" hidden></div>
+      <div class="pk-chips" id="chips"></div>
+      <div class="pk-sos" id="sos" hidden><p><b>Needs someone right now?</b> An SOS alerts people nearby at once. A post does not.</p><a class="pk-btn pk-red" href="/app">Raise an SOS</a></div>
+      <p class="pk-err" id="err" role="alert" hidden></p>
+      </div>
+      <div class="pk-tools">
+        <button type="button" id="tPlace" aria-pressed="false">Add my district</button><button type="button" id="tPhoto" hidden>Add a photo</button><button type="button" id="tHelp" aria-pressed="false">I need help</button>
+        <span class="pk-count" id="count" aria-live="off"></span><button type="button" class="pk-quiet" data-unwrite>Cancel</button><button class="pk-btn" id="send" data-send disabled>Post</button>
+      </div><input type="file" id="file" accept="image/*" hidden>
+    </div>
+  </form>
+  <div class="pk-bar" id="bar"><div class="pk-tabs" role="group" aria-label="Show"><button type="button" data-only="" aria-pressed="true">All</button><button type="button" data-only="near" aria-pressed="false">Near me</button><button type="button" data-only="urgent" aria-pressed="false">Needs help</button><button type="button" data-only="verified" aria-pressed="false">Verified</button></div>
+    <div class="pk-bar-r"><button type="button" id="sort" aria-pressed="false">Latest</button><button type="button" id="region">All India</button></div><button type="button" id="filter" aria-label="Sort and place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11M19 7h2M3 17h3M11 17h10"/><circle cx="16.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button></div>
+  <div class="pk-title" id="title" hidden></div>
+  <button type="button" class="pk-new" id="new" hidden>New posts</button>
+  <div id="feed" aria-live="polite" aria-busy="true"></div>
+  <button type="button" class="pk-more" id="more" hidden>Show more</button>
+  <noscript><p class="pk-empty">Please switch on JavaScript to read Pack.</p></noscript>
+</section>
+<aside class="pk-right">
+  <form class="pk-search" role="search" data-search><label class="sr" for="q">Search posts</label><input id="q" type="search" placeholder="Search posts and people" enterkeyhint="search" maxlength="60"><button aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></form>
+  <section class="pk-panel"><h2>Topics</h2><div id="topicList"></div></section>
+  <section class="pk-panel" id="verPanel" hidden><h2>Verified people</h2><div id="verList"></div></section>
+  <p class="pk-small"><button type="button" data-rules>House rules</button> <span aria-hidden="true">·</span> <a href="/policy">Privacy</a></p>
+</aside>
+</main>
+<footer class="footer"><div class="footer-top"><a class="brand" href="/" aria-label="Rapid Response home"><img src="/assets/home/rr-mark.ee9a8078.svg" alt=""><b>rapid<small>RESPONSE</small></b></a><nav aria-label="Footer"><a href="/know-the-laws">Know the laws</a><a href="/talk-to-a-vet">Talk to a vet</a><a href="/faq">Help</a><a href="mailto:ask@rapid-response.in">Contact</a><a href="/policy">Privacy &amp; terms</a></nav></div><div class="footer-bottom"><span>Rapid Response · Good humans. Greater together.</span><span>Posts are written by members, not by Rapid Response.</span></div></footer>
+</div>
+<nav class="pk-dock" aria-label="Pack sections"><button type="button" data-view="feed" aria-current="page" aria-label="Feed"><img src="/assets/pack/feed.webp" alt="" width="40" height="40"></button><button type="button" data-view="explore" aria-label="Explore"><img src="/assets/pack/explore.webp" alt="" width="40" height="40"></button><button type="button" data-write aria-label="Write a post"><img src="/assets/pack/create.webp" alt="" width="40" height="40"></button><button type="button" data-view="saved" aria-label="Saved"><img src="/assets/pack/saved.webp" alt="" width="40" height="40"></button><button type="button" data-view="people" aria-label="People"><img src="/assets/pack/network.webp" alt="" width="40" height="40"></button></nav>
+<dialog class="pk-dialog" id="dialog" aria-labelledby="dTitle"><div class="pk-d-in"><i class="pk-grip" aria-hidden="true"></i><div class="pk-d-top"><h2 id="dTitle"></h2><button type="button" class="pk-x" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div><div id="dBody"></div></div></dialog>
+<div class="pk-toast" id="toast" role="status"></div>
+<script src="/assets/rr-pack-auth.js" defer></script><script src="/assets/rr-pack.js" defer></script><script src="/assets/rr-site-dark.js" defer></script><script src="/assets/rr-site.js" defer></script>
+</body></html>

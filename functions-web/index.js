@@ -68,3 +68,6 @@ exports[ROUTES.functionId] = onRequest(
     res.status(up.status).send(packed.body);
   }
 );
+
+// Pack, the community page (rapid-response.in/pack): its own function, packApi.
+exports.packApi = require('./pack').packApi;

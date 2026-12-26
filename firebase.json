@@ -34,6 +34,13 @@
     ],
     "rewrites": [
       {
+        "source": "/pack-api/**",
+        "function": {
+          "functionId": "packApi",
+          "region": "asia-south1"
+        }
+      },
+      {
         "source": "/st-api/**",
         "function": {
           "functionId": "webStoreProxy",
@@ -81,6 +88,10 @@
           "functionId": "webStoreProxy",
           "region": "asia-south1"
         }
+      },
+      {
+        "source": "/pack/*",
+        "destination": "/pack.html"
       },
       {
         "source": "/r/*",
@@ -374,6 +385,19 @@
             "value": "no-store"
           }
         ]
+      },
+      {
+        "source": "/pack-admin",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-store"
+          }
+        ]
       }
     ]
   },
@@ -385,7 +409,8 @@
       "ignore": [
         "node_modules",
         "*.test.js",
-        "*.md"
+        "*.md",
+        "pack/fakedb.js"
       ]
     }
   ]
