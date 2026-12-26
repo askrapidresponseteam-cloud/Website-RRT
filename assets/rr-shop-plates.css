@@ -135,8 +135,8 @@
 :root:root.ac-search-open body.rr-dark .header .ac-search-link{text-decoration:underline;text-underline-offset:3px}
 
 /* the pet guide: the reference's orange box, black type, its rules in a deeper orange */
-:root:root body.rr-dark[data-page=shop] .ac-guide{--ac-or:#ce5936;--ac-or-line:#9b1b01;position:relative;float:right;margin:0 28px 9px 28px;z-index:40;width:100%;max-width:369px;padding:20px 20px 18px;background:var(--ac-or);color:#000;font:400 14px/20px var(--ac-body)}
-:root:root body.rr-dark[data-page=shop] .ac-guide *{color:#000}
+:root:root body.rr-dark[data-page=shop] .ac-guide{--ac-or:#c24f2d;--ac-or-line:rgba(255,255,255,.45);position:relative;float:right;margin:0 28px 9px 28px;z-index:40;width:100%;max-width:369px;padding:20px 20px 18px;background:var(--ac-or);color:#fff;font:400 14px/20px var(--ac-body)}
+:root:root body.rr-dark[data-page=shop] .ac-guide *{color:#fff}
 :root:root body.rr-dark[data-page=shop] .ac-ghead{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;padding:10px 0;margin:0;background:transparent;border:0;cursor:pointer;font:700 13px/1 var(--ac-cond);letter-spacing:.195px;text-transform:uppercase;text-align:left}
 :root:root body.rr-dark[data-page=shop] .ac-gstate{white-space:nowrap}
 :root:root body.rr-dark[data-page=shop] .ac-ghead[aria-expanded=true] .o,:root:root body.rr-dark[data-page=shop] .ac-ghead[aria-expanded=false] .c{display:none}
@@ -144,24 +144,25 @@
 :root:root body.rr-dark[data-page=shop] .ac-gmain{padding:8px 0 16px}
 :root:root body.rr-dark[data-page=shop] .ac-gtabs{display:grid;grid-template-columns:repeat(4,min-content);gap:4px;margin-bottom:24px}
 :root:root body.rr-dark[data-page=shop] .ac-gtab{display:flex;flex-direction:column;align-items:center;padding:0 8px 4px;background:transparent;border:1px solid transparent;border-radius:3px;cursor:pointer;font:400 14px/20px var(--ac-body)}
-:root:root body.rr-dark[data-page=shop] .ac-gtab[aria-selected=true]{border-color:#000}
-:root:root body.rr-dark[data-page=shop] .ac-gtab svg{width:54px;height:52px;fill:none;stroke:#000;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
-:root:root body.rr-dark[data-page=shop] .ac-gtab svg circle{fill:#000;stroke:none}
+:root:root body.rr-dark[data-page=shop] .ac-gtab[aria-selected=true]{border-color:#fff}
+:root:root body.rr-dark[data-page=shop] .ac-gtab svg{width:54px;height:52px;fill:none;stroke:#fff;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+:root:root body.rr-dark[data-page=shop] .ac-gtab svg circle{fill:#fff;stroke:none}
 :root:root body.rr-dark[data-page=shop] .ac-gdesc{min-height:60px;margin-bottom:24px}
 :root:root body.rr-dark[data-page=shop] .ac-gdesc p{margin:0}
 :root:root body.rr-dark[data-page=shop] :is(.ac-gdesc p,.ac-gval>span):not(.on){display:none!important}
 :root:root body.rr-dark[data-page=shop] .ac-grow{display:grid;grid-template-columns:80px 1fr;padding:12px 0 8px;border-top:1px solid var(--ac-or-line);border-bottom:1px solid var(--ac-or-line)}
 :root:root body.rr-dark[data-page=shop] .ac-grow.ac-gfor{border:0;margin-top:9px;padding:8px 0 0}
+:root:root body.rr-dark[data-page=shop] .ac-gfor>div:first-child{padding-top:3px}
 :root:root body.rr-dark[data-page=shop] .ac-gfor .ac-gval>span{display:flex;flex-wrap:wrap;gap:4px 4.5px}
-:root:root body.rr-dark[data-page=shop] .ac-tag{display:inline-flex;align-items:center;border:1px solid var(--ac-or-line);border-radius:3px;padding:6px 8px 5px;font:400 12px/1 var(--ac-body);text-decoration:none}
-:root:root body.rr-dark[data-page=shop] .ac-tag:hover,:root:root body.rr-dark[data-page=shop] .ac-tag:focus-visible{background:#000;color:var(--ac-or)!important;border-color:#000}
+:root:root body.rr-dark[data-page=shop] .ac-tag{display:inline-flex;align-items:center;border:1px solid var(--ac-or-line);border-radius:3px;padding:6px 8px 7px;font:400 12px/1 var(--ac-body);text-decoration:none}
+:root:root body.rr-dark[data-page=shop] .ac-tag:hover,:root:root body.rr-dark[data-page=shop] .ac-tag:focus-visible{background:#fff;color:var(--ac-or)!important;border-color:#fff}
 
 @media (max-width:899px){:root:root body.rr-dark[data-page=shop] .ac-desc{display:none}:root:root body.rr-dark[data-page=shop] .catalog-top{padding-bottom:50px}}
 
 /* ---- The filter row: one FILTER button; it opens a panel of columns over the shelves ---- */
 :root:root body.rr-dark[data-page=shop] .ac-filters{position:sticky;top:0;z-index:50;display:block;clear:both;margin:0;padding:0;background:var(--ac-ground);border:0;border-top:1px solid var(--ac-line)}
-:root:root body.rr-dark[data-page=shop] .ac-factions{display:flex;align-items:center;gap:6px;padding:11px 20px 12px}
-:root:root body.rr-dark[data-page=shop] .ac-btn{display:inline-flex;align-items:center;gap:0;min-height:29px;padding:9px 11px 5px 10px;border:1px solid var(--ac-line);border-radius:3px;background:transparent;color:var(--ac-ink);
+:root:root body.rr-dark[data-page=shop] .ac-factions{display:flex;align-items:center;gap:6px;padding:12px 28px}
+:root:root body.rr-dark[data-page=shop] .ac-btn{display:inline-flex;align-items:center;gap:0;min-height:29px;padding:8px 11px 6px;border:1px solid var(--ac-line);border-radius:3px;background:transparent;color:var(--ac-ink);
   font:700 13px/13px var(--ac-cond);letter-spacing:.26px;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:all .3s ease;white-space:nowrap}
 :root:root body.rr-dark[data-page=shop] .ac-btn:hover{background:var(--ac-soft);border-color:var(--ac-soft)}
 :root:root body.rr-dark[data-page=shop] .ac-applied:not(:empty){margin-left:5px}
@@ -193,9 +194,9 @@
 :root:root body.rr-dark[data-page=shop] .ac-g-sort .sort::before{display:none}
 :root:root body.rr-dark[data-page=shop] .ac-g-sort select{font:400 18px/130% var(--ac-body);letter-spacing:-.09px;color:var(--ac-ink);background:transparent;border:0;border-bottom:1px solid var(--ac-line);border-radius:0;padding:0 18px 2px 0;max-width:100%}
 :root:root body.rr-dark[data-page=shop] :is(.active-filters,.notice){margin:0;padding:0 20px 11px;border:0;gap:6px}
-:root:root body.rr-dark[data-page=shop] .active-filters button{display:inline-flex;align-items:center;gap:6px;min-height:29px;padding:9px 11px 5px 10px;border:1px solid var(--ac-line);border-radius:3px;background:transparent;color:var(--ac-ink);font:700 13px/13px var(--ac-cond);text-transform:uppercase}
+:root:root body.rr-dark[data-page=shop] .active-filters button{display:inline-flex;align-items:center;gap:6px;min-height:29px;padding:8px 11px 6px;border:1px solid var(--ac-line);border-radius:3px;background:transparent;color:var(--ac-ink);font:700 13px/13px var(--ac-cond);text-transform:uppercase}
 @media (max-width:749px){
-  :root:root body.rr-dark[data-page=shop] .ac-factions{padding:11px 16px 12px}
+  :root:root body.rr-dark[data-page=shop] .ac-factions{padding:12px 16px}
   :root:root.ac-fopen body.rr-dark[data-page=shop] .ac-filters{position:fixed;top:0;left:0;right:0;z-index:200}
   :root:root body.rr-dark[data-page=shop] .ac-pgrid{display:block;max-height:none;height:calc(100dvh - 53px);overflow-y:auto}
   :root:root body.rr-dark[data-page=shop] .ac-group{display:grid;grid-template-columns:123px 1fr;padding:20px 0 17px;margin:0 16px;border-right:0;border-bottom:1px solid var(--ac-soft)}
@@ -253,7 +254,7 @@
 /* the button: ADD TO BAG left, the price right; black when the cell is hovered */
 :root:root body.rr-dark .product .product-bottom{position:relative;z-index:11;margin-top:9px;padding:0;display:flex;gap:4px}
 :root:root body.rr-dark .product .p-act{display:flex;width:100%;flex:1}
-:root:root body.rr-dark .product .atc{width:100%;min-height:29px;display:flex;align-items:center;justify-content:space-between;gap:7px;padding:9px 12px 5px;margin:0;
+:root:root body.rr-dark .product .atc{width:100%;min-height:29px;display:flex;align-items:center;justify-content:space-between;gap:7px;padding:8px 12px 6px;margin:0;
   border:1px solid var(--ac-line);border-radius:2px;background:transparent;color:var(--ac-ink);font:700 13px/13px var(--ac-cond);letter-spacing:.195px;text-transform:uppercase;cursor:pointer;transition:all .3s ease;box-shadow:none;height:auto}
 :root:root body.rr-dark .product:hover .atc,:root:root body.rr-dark .product .atc:focus-visible{background:var(--ac-ink);border-color:var(--ac-ink);color:var(--ac-soft)}
 :root:root body.rr-dark .product .atc .atc-l{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
@@ -275,7 +276,7 @@
   :root:root body.rr-dark .product h3{font-size:15px;line-height:1.15;letter-spacing:.225px;margin-bottom:6.5px}
   :root:root body.rr-dark .product-picture{padding:0}
   :root:root body.rr-dark .product .product-bottom{margin-top:3px}
-  :root:root body.rr-dark .product .atc{font-size:12px;line-height:12px;letter-spacing:0;padding:9px 10px 5px;gap:6px;min-height:31px}
+  :root:root body.rr-dark .product .atc{font-size:12px;line-height:12px;letter-spacing:0;padding:8px 10px 6px;gap:6px;min-height:31px}
   :root:root body.rr-dark .product .atc .atc-t{display:inline}
   :root:root body.rr-dark .product .atc.in .atc-l{margin-left:-7px}
   :root:root body.rr-dark .product .atc.in button{width:24px;height:31px}
@@ -465,7 +466,7 @@
 :root:root body.rr-dark .bag-dialog .bag-footer .subtotal{display:flex;justify-content:space-between;align-items:baseline;font:400 18px/130% var(--ac-body);letter-spacing:-.09px;text-transform:none;color:var(--ac-ink)}
 :root:root body.rr-dark .bag-dialog .bag-footer .subtotal strong{font:700 15px/15px var(--ac-cond);text-transform:uppercase}
 :root:root body.rr-dark .bag-dialog .bag-footer p{margin:22px 0 14px;font:400 14px/20px var(--ac-body);color:var(--ac-ink)}
-:root:root body.rr-dark .bag-dialog .bag-footer .primary{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;padding:13px 14px 9px;background:var(--ac-ink);border:1px solid var(--ac-ink);border-radius:2px;color:var(--ac-ground);font:700 22px/1 var(--ac-cond);letter-spacing:0;text-transform:uppercase;text-decoration:none}
+:root:root body.rr-dark .bag-dialog .bag-footer .primary{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;padding:12px 14px 10px;background:var(--ac-ink);border:1px solid var(--ac-ink);border-radius:2px;color:var(--ac-ground);font:700 22px/1 var(--ac-cond);letter-spacing:0;text-transform:uppercase;text-decoration:none}
 :root:root body.rr-dark .bag-dialog .bag-footer .primary:hover{background:var(--ac-soft);border-color:var(--ac-soft);color:var(--ac-ink)}
 :root:root body.rr-dark .bag-dialog .bag-footer .primary svg{width:22px;height:22px;flex:none;margin-top:-4px}
 :root:root body.rr-dark .bag-dialog .bag-empty{padding:28px}
@@ -498,14 +499,14 @@
 :root:root body.rr-dark .pdp .ac-ptitle :is(a,h1){font:700 48px/1 var(--ac-cond)!important;text-transform:uppercase;letter-spacing:0;color:var(--ac-ink);margin:0;text-decoration:none;overflow-wrap:break-word}
 :root:root body.rr-dark .pdp .eyebrow{grid-row:1;grid-column:2;margin:0 0 10px;font:700 13px/13px var(--ac-cond);letter-spacing:.195px;text-transform:uppercase;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 :root:root body.rr-dark .pdp .eyebrow a{color:var(--ac-ink);border:0;text-decoration:none}
-:root:root body.rr-dark .pdp .eyebrow .tag{border:1px solid var(--ac-line);border-radius:3px;padding:6px 8px 5px;font:400 12px/1 var(--ac-body);text-transform:none;letter-spacing:0;color:var(--ac-ink);background:transparent}
+:root:root body.rr-dark .pdp .eyebrow .tag{border:1px solid var(--ac-line);border-radius:3px;padding:6px 8px 7px;font:400 12px/1 var(--ac-body);text-transform:none;letter-spacing:0;color:var(--ac-ink);background:transparent}
 :root:root body.rr-dark .pdp .price-row{font:400 18px/130% var(--ac-body);letter-spacing:-.09px;color:var(--ac-ink);margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 :root:root body.rr-dark .pdp .price-row .was{font:400 14px/20px var(--ac-body);color:var(--ac-muted);text-decoration:line-through}
 :root:root body.rr-dark .pdp .price-row .off{font:400 12px/1 var(--ac-body);color:var(--ac-ink)!important;background:transparent;border:1px solid var(--ac-line);border-radius:3px;padding:6px 8px 5px}
 :root:root body.rr-dark .pdp .stock{font:400 14px/20px var(--ac-body);color:var(--ac-ink);margin:4px 0 0}
 :root:root body.rr-dark .pdp .veg-note{font:400 14px/20px var(--ac-body);margin:8px 0 0}
 :root:root body.rr-dark .pdp .buy2{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
-:root:root body.rr-dark .pdp .buy2 .btn-line{min-height:29px;padding:9px 11px 5px 10px;border:1px solid var(--ac-line);border-radius:3px;background:transparent;color:var(--ac-ink);font:700 13px/13px var(--ac-cond);letter-spacing:.26px;text-transform:uppercase;width:auto;flex:none}
+:root:root body.rr-dark .pdp .buy2 .btn-line{min-height:29px;padding:8px 11px 6px;border:1px solid var(--ac-line);border-radius:3px;background:transparent;color:var(--ac-ink);font:700 13px/13px var(--ac-cond);letter-spacing:.26px;text-transform:uppercase;width:auto;flex:none}
 :root:root body.rr-dark .pdp .buy2 .btn-line:hover:not(:disabled){background:var(--ac-ink);border-color:var(--ac-ink);color:var(--ac-ground)}
 :root:root body.rr-dark .pdp .buy2 .btn-line:disabled{opacity:.4}
 :root:root body.rr-dark .pdp .desc-wrap{margin:34px 0 0;border:0!important;padding:0!important}
@@ -539,7 +540,7 @@
 :root:root body.rr-dark .pdp .ac-buybar .qty{display:flex;align-items:center;justify-content:space-between;width:230px;height:42px;border:1px solid var(--ac-ink);border-radius:2px;background:transparent}
 :root:root body.rr-dark .pdp .ac-buybar .qty button{width:44px;height:40px;border:0;background:transparent;color:var(--ac-ink);font:400 20px/1 var(--ac-body);cursor:pointer}
 :root:root body.rr-dark .pdp .ac-buybar .qty input{width:48px;border:0;background:transparent;text-align:center;color:var(--ac-ink);font:700 15px/15px var(--ac-cond);padding:3px 0 0}
-:root:root body.rr-dark .pdp .ac-buybar .btn-solid{display:flex;align-items:center;justify-content:space-between;gap:24px;width:350px;min-height:42px;padding:11px 14px 7px;background:var(--ac-ink);color:var(--ac-ground);border:1px solid var(--ac-ink);border-radius:2px;font:700 22px/1 var(--ac-cond);text-transform:uppercase;letter-spacing:0;cursor:pointer}
+:root:root body.rr-dark .pdp .ac-buybar .btn-solid{display:flex;align-items:center;justify-content:space-between;gap:24px;width:350px;min-height:42px;padding:10px 14px 8px;background:var(--ac-ink);color:var(--ac-ground);border:1px solid var(--ac-ink);border-radius:2px;font:700 22px/1 var(--ac-cond);text-transform:uppercase;letter-spacing:0;cursor:pointer}
 :root:root body.rr-dark .pdp .ac-buybar .btn-solid::after{content:attr(data-price);font:inherit}
 :root:root body.rr-dark .pdp .ac-buybar .btn-solid:hover:not(:disabled){background:var(--ac-soft);border-color:var(--ac-soft);color:var(--ac-ink)}
 :root:root body.rr-dark .pdp .ac-buybar .btn-solid:disabled{opacity:.45;cursor:default}

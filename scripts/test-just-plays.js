@@ -15,7 +15,7 @@ if (!PW) { console.log('just plays: skipped (no Playwright)'); process.exit(0); 
 const PORT = 23100 + Math.floor(Math.random() * 400), BASE = 'http://127.0.0.1:' + PORT;
 const server = spawn(process.execPath, [path.join(WEB, 'scripts/dev-serve.js'), WEB, String(PORT)], { stdio: 'ignore' });
 process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
-const FILM = fs.readFileSync(path.join(WEB, 'assets/home/film.a9a89530.mp4'));
+const FILM = fs.readFileSync(path.join(WEB, 'assets/home/film-wide.3db56dff.mp4'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   let b; try { b = await PW.chromium.launch(); } catch (e) { console.log('just plays: skipped (no browser)'); process.exit(0); }

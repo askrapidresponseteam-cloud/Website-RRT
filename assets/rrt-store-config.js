@@ -88,6 +88,15 @@
     try { global.localStorage.setItem(LIVE_KEY, v ? 'true' : 'false'); } catch (e) { /* private mode */ }
   }
 
+  /** Keeps [v]; true when it is not what was kept before (a first read of the default is no change). */
+  function remember(key, v) {
+    try {
+      var was = global.localStorage.getItem(key);
+      global.localStorage.setItem(key, v);
+      return was !== v && !(was === null && (v === 'retail' || v === ''));
+    } catch (e) { return false; }
+  }
+
   var state = {
     live: lastLive(),
     ready: false,
@@ -139,6 +148,13 @@
     // The Supertails display wins over both (the console sets one style at a time).
     state.live = field('flags.store_live', DEFAULTS.live);
     rememberLive(state.live);
+    // Which feed records the shop lists, and the order it opens in (admin, Store page). Read by
+    // rrt-shop.js and the shop page; a change of records redraws an open shop page.
+    var records = field('flags.store_records_all', false) ? 'all' : field('flags.store_records_excluded', false) ? 'excluded' : 'retail';
+    var sort = field('flags.store_sort_low', false) ? 'priceLow' : field('flags.store_sort_high', false) ? 'priceHigh' : '';
+    var moved = remember('rrt_store_records', records);
+    moved = remember('rrt_store_sort', sort) || moved;
+    if (moved && state.ready) { try { global.dispatchEvent(new global.Event('rrt:records')); } catch (e) { /* old browser */ } }
     // Optional human message shown when the shop is closed. Text lives in
     // app_config/text in the app's scheme; we accept it here too if present.
     var msg = data['text.store_closed'];

@@ -272,10 +272,8 @@
 
   /* The store's own hidden listings (shared/store-live-menus.json, "exclude"): coupon and
    * free-gift placeholders, Rs 0 or Rs 1 add-ons priced at or under minPriceInr, listings the
-   * store keeps off its own site (st-hide), clinic and service items. Hidden in the Simplified,
-   * Filters and Supertails displays. The Current display lists the store's whole catalogue,
-   * Rs 0 items included, as the app always has (owner, 17 Dec 2026: "website also should show
-   * items worth rs 0"). Inert for a partner store that has no exclude rules of its own. */
+   * store keeps off its own site (st-hide), clinic and service items. Used for bag lines, which
+   * know only their name and price; listings follow the records rule below. Inert for a partner store that has no exclude rules of its own. */
   var STORE_HIDE = (function () {
     var saved = global.RRT_STORE_LIVE && global.RRT_STORE_LIVE.stores && global.RRT_STORE_LIVE.stores[DESCRIPTOR.id];
     return saved && saved.exclude ? liveExcluder(saved.exclude) : null;
@@ -291,14 +289,39 @@
     if (!r) return null;
     return liveExcluder(servicesOnly(r));
   })();
-  /** Whether the display on now leaves the store's placeholders out (every display but Current). */
-  /* Every display now lists Rs 0 items, as the app and the Current display always have (owner,
-   * 19 Dec 2026: "why the f does the store not show 0 rs items on web"). Kept as one switch: the
-   * placeholders, the bag and the store query all follow it. */
-  function hidesPlaceholders() { return false; }
+  /* Which of the store's feed records the shop lists, picked on the admin's Store page (owner,
+   * 27 Dec 2026: "this has the right logic", with his catalogue file; it replaces the rule of
+   * 17 and 19 Dec that listed Rs 0 items): 'retail' (default), 'excluded' or 'all'. The rule is
+   * shared/store-live-menus.json "records"; a store without one lists everything. */
+  var RECORDS = (function () {
+    var saved = global.RRT_STORE_LIVE && global.RRT_STORE_LIVE.stores && global.RRT_STORE_LIVE.stores[DESCRIPTOR.id];
+    return (saved && saved.records) || null;
+  })();
+  function recordsMode() {
+    if (!RECORDS) return 'all';
+    var m = null;
+    try { m = global.localStorage.getItem('rrt_store_records'); } catch (e) { m = null; }
+    return m === 'all' || m === 'excluded' ? m : 'retail';
+  }
+  /** Whether a record is one the store does not sell as a retail listing. */
+  function notRetail(p) {
+    var tags = (Array.isArray(p.tags) ? p.tags : []).map(function (t) { return String(t).trim().toLowerCase(); });
+    if (RECORDS.tags.some(function (t) { return tags.indexOf(t) >= 0; })) return true;
+    var type = String(p.productType || '').toLowerCase();
+    if (RECORDS.typeIs.indexOf(type) >= 0 || RECORDS.typeStarts.some(function (t) { return type.indexOf(t) === 0; })) return true;
+    if (/^test(?:[- _]|$)/i.test(String(p.title || ''))) return true;
+    var prices = (Array.isArray(p.variants) && p.variants.length ? p.variants : [p.cheapestVariant]).filter(Boolean);
+    return prices.length > 0 && !prices.some(function (v) { return Number(v.pricePaise) > 0; });
+  }
+  function recordHidden(p) {
+    var mode = recordsMode();
+    return mode === 'all' ? false : mode === 'retail' ? notRetail(p) : !notRetail(p);
+  }
+  /** In Retail listings a bag line that is a gift or a near-Rs 0 add-on never reaches a checkout. */
+  function hidesPlaceholders() { return !!STORE_HIDE && recordsMode() === 'retail'; }
   /** Whether the partner store itself never lists this product, and this display leaves it out. */
   function storeHidden(p) {
-    return (!!STORE_SERVICES && !!STORE_SERVICES.product(p)) || (hidesPlaceholders() && !!STORE_HIDE.product(p));
+    return (!!STORE_SERVICES && !!STORE_SERVICES.product(p)) || recordHidden(p);
   }
 
   /* The same rule, said in the store's own search syntax, so a whole-store read
@@ -309,14 +332,10 @@
    * Rs 378 shirts first (owner, 15 Dec 2026). Asked this way, the first page
    * starts at the first real product. The page-side rule still applies. */
   function storeHideQuery() {
-    var saved = global.RRT_STORE_LIVE && global.RRT_STORE_LIVE.stores && global.RRT_STORE_LIVE.stores[DESCRIPTOR.id];
-    var r = saved && saved.exclude;
-    if (!r || !hidesPlaceholders()) return '';
-    var parts = [];
-    (r.hideTags || []).forEach(function (t) { if (/^[A-Za-z0-9_-]+$/.test(String(t))) parts.push('-tag:' + t); });
-    var min = Number(r.minPriceInr) || 0;
-    if (min > 0) parts.push('variants.price:>' + min);
-    return parts.join(' AND ');
+    var mode = recordsMode();
+    if (mode === 'all') return '';
+    if (mode === 'excluded') return '(' + RECORDS.tags.map(function (t) { return 'tag:' + t; }).join(' OR ') + ')';
+    return RECORDS.tags.map(function (t) { return '-tag:' + t; }).concat('variants.price:>0').join(' AND ');
   }
   function andQuery(a, b) { return a && b ? a + ' AND ' + b : (a || b || null); }
 
@@ -1363,8 +1382,7 @@
     opts = opts || {};
     var visible = products.filter(function (p) {
       if (isServiceItem(p)) return false;
-      // Clinic and service items only: the store's Rs 0 items show in every
-      // display (owner, 19 Dec 2026).
+      // Clinic and service items, and the records the admin's choice leaves out.
       if (storeHidden(p)) return false;
       if (opts.vegOnly && Rules.hideWhenVegOnly(p)) return false;
       if (opts.hideSoldOut && p.available === false) return false;

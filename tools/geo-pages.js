@@ -324,7 +324,15 @@ function build() {
   const laws = readLaws();
   const used = new Set();
   const pick = (base) => { let s = base, k = 2; while (used.has(s)) s = base + '-' + (k++); used.add(s); return s; };
-  qs.forEach((q) => { q.slug = pick(slugify(q.question, 12)); });
+  // Six questions were reworded on 27 Dec 2026 (RRT says "community dogs"); their
+  // addresses stay as they were, so links from Google and chats keep working.
+  const KEPT_ADDRESS = ['authorities-are-saying-they-will-euthanise-', 'can-my-rwa-stop-me-from-feeding-', 'can-stray-dogs-be-relocated-',
+    'stray-dogs-in-my-colony-bark-', 'the-municipality-is-catching-', 'the-rwa-has-fined-me-for-feeding-'];
+  const addressOf = (q) => {
+    const before = slugify(q.replace(/\bcommunity dogs\b/i, 'stray dogs'), 12);
+    return KEPT_ADDRESS.some((k) => before.startsWith(k)) ? before : slugify(q, 12);
+  };
+  qs.forEach((q) => { q.slug = pick(addressOf(q.question)); });
   laws.forEach((l) => { l.slug = pick(slugify(l.act + ' ' + l.ref)); });
   const c = chrome();
   const files = {};

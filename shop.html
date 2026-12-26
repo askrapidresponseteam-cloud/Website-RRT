@@ -235,7 +235,12 @@
     sortSel.appendChild(o);
   });
 
-  var state = { sort: 'featured', products: [], cursor: null, hasMore: false, loading: false, total: null, autoFills: 0, drawn: [],
+  // The order the admin picked for the shop to open in (Store page); the shopper can change it.
+  var startSort = 'featured';
+  try { var picked = localStorage.getItem('rrt_store_sort'); if (picked && (simple ? S.simpleSorts : S.sorts).indexOf(picked) >= 0) { startSort = picked; sortSel.value = picked; } } catch (e) { /* private mode */ }
+  // The admin changed which records the shop lists: draw the shop again with them.
+  window.addEventListener('rrt:records', function () { resetAndLoad(); });
+  var state = { sort: startSort, products: [], cursor: null, hasMore: false, loading: false, total: null, autoFills: 0, drawn: [],
     pagesRead: 0,
     facets: [], mode: 'store', facetsRead: false };
   // Veg-only can leave a page of 24 with few or none to show: keep reading

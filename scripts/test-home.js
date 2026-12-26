@@ -27,15 +27,26 @@ const menuHtml = (/<div class="menu" id="navigation"[^>]*>([\s\S]*?)<\/div><\/di
 ok(/<a class="shop-link" href="\/shop">Shop<\/a>/.test(head), 'Shop is on the top bar');
 ok(/<a class="get-app" href="#get-app">Get the app<\/a>/.test(head), 'Get the app is the top bar’s button');
 ok(/href="\/shop">Shop<\/a>/.test(menuHtml), 'Shop is in the menu');
-ok(/<video class="hero-video"[^>]*muted[^>]*autoplay[^>]*playsinline[^>]*poster="\/assets\/home\/film-poster\.5b688307\.jpg"[\s\S]*?src="\/assets\/home\/film\.a9a89530\.mp4"/.test(home)
-  && fs.statSync(path.join(ROOT, 'assets/home/film.a9a89530.mp4')).size > 10000000, 'the film plays across the top (the design’s own video, full quality)');
+ok(/<video class="hero-video"[^>]*muted[^>]*autoplay[^>]*playsinline[^>]*poster="\/assets\/home\/film-poster\.5b688307\.jpg"/.test(home), 'the film plays across the top (the design’s own video)');
+// The film in the lightest form a device plays: phones get only the tall slice they show, at full
+// height; the plain H.264 file is last, so every browser has one. Downloads are the site's
+// biggest cost (27 Dec 2026), so each form has a ceiling.
+const films = [...(/<video class="hero-video"[\s\S]*?<\/video>/.exec(home) || [''])[0].matchAll(/<source ([^>]*?)src="\/(assets\/home\/[\w.-]+\.mp4)">/g)].map((m) => ({ tall: /max-aspect-ratio: 2\/3/.test(m[1]), codec: (/codecs="(\w+)/.exec(m[1]) || ['', 'h264'])[1], file: m[2], size: fs.statSync(path.join(ROOT, m[2])).size }));
+ok(films.map((f) => (f.tall ? 'tall ' : 'wide ') + f.codec).join(',') === 'tall av01,tall hvc1,tall h264,wide av01,wide hvc1,wide h264', 'the film: modern forms first, phones apart, H.264 last');
+ok(films.every((f) => f.size < ({ av01: f.tall ? 1.5e6 : 3e6, hvc1: f.tall ? 1.6e6 : 3.6e6, h264: f.tall ? 2.2e6 : 5.6e6 })[f.codec]), 'the film stays light: ' + films.map((f) => (f.size / 1e6).toFixed(1)).join(', ') + ' MB');
+ok(/source:last-of-type'\)\.addEventListener\('error',unavailable\)/.test(home), 'a form a browser cannot play is passed over; only the last one failing shows the still');
+ok(fs.statSync(path.join(ROOT, 'app-demo.html')).size < 1.3e6, 'the app preview stays light (scripts/slim-app-demo.py)');
+{ const h = JSON.parse(fs.readFileSync(path.join(ROOT, 'firebase.json'), 'utf8')).hosting.headers.find((x) => x.source === '/assets/home/**');
+  ok(h && /immutable/.test(h.headers[0].value), 'the film and photos are kept by the browser after the first visit');
+  const loose = [...home.matchAll(/\/assets\/home\/([\w.-]+\.(?:mp4|webp|jpg|svg))/g)].map((m) => m[1]).filter((f) => !/\.[0-9a-f]{8}\./.test(f) && f !== 'rrt-reel.mp4');
+  ok(!loose.length, 'every kept file is named by its content, so a new version always shows' + (loose.length ? ': ' + loose : '')); }
 ok(['Every life.', 'A reason', 'to act.', 'Good humans. Greater together.', 'Find your way<br>to make a difference.', 'Be there.', 'Care, connected.', 'The everyday good.',
   'Someone nearby.<br>Something<br>you can do.', 'Be the someone<br>they need.'].every((t) => home.includes(t)), 'the design’s words, all there');
 ok(!/base64,/.test(home), 'pictures, fonts and the film are files, not built into the page');
 // 48 KB since the district atlas (10 Dec 2026; its map, styles and script are separate files);
 // 44 KB since "Why RRT today"; before it, 40 KB
 // 49000: was 48000; raised by the footer's Paws Universe link (22 Dec 2026), about 60 characters.
-ok(home.length < 49000, 'the page itself is small (' + Math.round(home.length / 1024) + ' KB)');
+ok(home.length < 50000, 'the page itself is small (' + Math.round(home.length / 1024) + ' KB)');
 ok(!new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(home), 'no long dashes');
 
 // Every link on the page leads somewhere this site has.

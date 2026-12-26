@@ -43,7 +43,7 @@ for (const f of ['shop.html', 'product.html', 'cart.html', 'saved.html', 'track.
     'the front page in the reference\u2019s order: guide, title, copy, FILTER and its panel, the shelves, then the foot; no poster first');
   const css = fs.readFileSync(path.join(WEB, 'assets', 'rr-shop-dark.css'), 'utf8');
   ok(/--dk-bg:#050a0e/.test(css) && /--dk-blue:#d7e6fa/.test(css) && /font-family:Marcellus/.test(css) && /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(css)
-    && fs.existsSync(path.join(WEB, 'assets', 'fonts', 'home-marcellus.f4adbf35.woff2')) && fs.existsSync(path.join(WEB, 'assets', 'home', 'everyday-good.44c70d25.jpg')),
+    && fs.existsSync(path.join(WEB, 'assets', 'fonts', 'home-marcellus.f4adbf35.woff2')) && fs.existsSync(path.join(WEB, 'assets', 'home', 'everyday-good.8333dcdb.webp')),
     'the design’s palette, Marcellus, its four-column shelves, and its photo and font files');
   ok(!new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(css + s), 'no long dashes');
 }

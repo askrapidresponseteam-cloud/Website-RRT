@@ -30,7 +30,7 @@ const PW = playwright();
 if (!PW) { console.log('shop paging: skipped (Playwright not installed)'); process.exit(0); }
 const { chromium } = PW;
 
-const PAGES = 5, SIZE = 24;
+const PAGES = 5, SIZE = 24, SEEN = SIZE - 1;   // each page of the feed has one st-hide record, never shown
 /* The landing reads the store's "all" feed (24 a page, through /st-api),
  * as the app does. Page 1 carries the store's own hidden listings (Rs 0.01,
  * Rs 1 and Rs 10 placeholders, one tagged st-hide): the All items display
@@ -112,8 +112,8 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   await page.waitForTimeout(1200);
   const n1 = await tiles();
   // Everything the store lists on the page: sold-out stays, and in All items
-  // the store's own hidden listings (near-Rs 0 placeholders, st-hide) too.
-  (n1 === SIZE) ? pass('first page drawn: ' + n1 + ' of ' + SIZE + ' (Rs 0 and st-hide listings included)') : fail('first page tiles ' + n1);
+  // near-Rs 0 placeholders too, but no gift, sample or hidden (st-hide) record.
+  (n1 === SEEN) ? pass('first page drawn: ' + n1 + ' of ' + SEEN + ' real products (the st-hide one stays out)') : fail('first page tiles ' + n1);
   const before = calls.map((c) => c.p);
   before.includes(2) ? pass('page 2 read ahead before any scroll: ' + JSON.stringify(before)) : fail('no read-ahead: ' + JSON.stringify(before));
   const prices = await page.evaluate(() => document.getElementById('grid').textContent);
@@ -121,7 +121,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
     ? pass('Rs 0.01, Rs 1, Rs 10 and Rs 11 items are all on the landing') : fail('placeholders or the Rs 11 item wrong: ' + [/₹0\.01/.test(prices), /₹1(?![0-9.])/.test(prices), /₹10(?![0-9])/.test(prices), /₹11(?![0-9])/.test(prices)].join(','));
   (apiCalls.length === 1 && allAsks === 1) ? pass('the landing read the store\'s "all" feed (after one ask for an "all" collection)') : fail('API used: ' + apiCalls.length);
   const hidden = await page.evaluate(() => !!document.querySelector('a[href*="p107"]'));
-  hidden ? pass('a product the store tags st-hide is listed in All items') : fail('st-hide product missing');
+  !hidden ? pass('a product the store tags st-hide stays out (owner, 27 Dec 2026)') : fail('st-hide product listed');
   const soldOut = await page.evaluate(() => {
     const tile = Array.prototype.find.call(document.querySelectorAll('#grid > *'), (el) => el.innerHTML.indexOf('/p105') !== -1);
     return tile ? tile.textContent : '';
@@ -147,7 +147,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
     if (done) break;
   }
   const nAll = await tiles();
-  nAll === SIZE * PAGES ? pass('every page loaded while scrolling: ' + nAll + ' tiles') : fail('tiles after scrolling ' + nAll);
+  nAll === SEEN * PAGES ? pass('every page loaded while scrolling: ' + nAll + ' tiles') : fail('tiles after scrolling ' + nAll);
   waitedAtBottom === 0 ? pass('never waited at the bottom for a page') : fail('waited at the bottom ' + waitedAtBottom + ' times');
   const kept = await page.evaluate(() => !!document.querySelector('[data-mark="first"]'));
   kept ? pass('tiles already on screen were kept (appended, not redrawn)') : fail('grid was redrawn');
@@ -192,7 +192,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   await page.waitForFunction(() => document.querySelectorAll('#grid > :not(.skel-tile)').length > 0, null, { timeout: 15000 });
   await page.waitForTimeout(400);
   const fresh = await page.evaluate(() => ({ y: window.scrollY, n: document.querySelectorAll('#grid > :not(.skel-tile)').length }));
-  (fresh.y === 0 && fresh.n === SIZE) ? pass('a fresh visit starts at the top, with the first page') : fail('fresh visit: ' + JSON.stringify(fresh));
+  (fresh.y === 0 && fresh.n === SEEN) ? pass('a fresh visit starts at the top, with the first page') : fail('fresh visit: ' + JSON.stringify(fresh));
 
   // Back part-way down a listing that has more: it carries on paging from there.
   await page.evaluate(() => { try { sessionStorage.clear(); } catch (e) {} });
@@ -212,13 +212,13 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   const sameTop = await page.evaluate((h) => { const a = document.querySelector('#grid a[href="' + h + '"]'); return a ? Math.round(a.closest('#grid > *').getBoundingClientRect().top) : null; }, mid.at && mid.at.href);
   const midBack = await page.evaluate(() => { const anchor = () => { const t = Array.prototype.find.call(document.querySelectorAll('#grid > :not(.skel-tile)'), (el) => el.getBoundingClientRect().bottom > 120); const a = t && t.querySelector('a[href^="/shop/p/"]'); return t ? { href: a ? a.getAttribute('href') : '', top: Math.round(t.getBoundingClientRect().top) } : null; }; return { y: window.scrollY, at: anchor(), n: document.querySelectorAll('#grid > :not(.skel-tile)').length }; });
   // The same products in the same place on screen (the page above them may settle a little).
-  (midBack.n >= mid.n && mid.at && sameTop != null && Math.abs(sameTop - mid.at.top) <= 30 && mid.n < SIZE * PAGES)
+  (midBack.n >= mid.n && mid.at && sameTop != null && Math.abs(sameTop - mid.at.top) <= 30 && mid.n < SEEN * PAGES)
     ? pass('back part-way down: ' + midBack.n + ' products at the same place (' + midBack.y + ')') : fail('part-way back: ' + JSON.stringify([mid, midBack]));
   for (let i = 0; i < 80; i++) {
     await page.mouse.wheel(0, 500); await page.waitForTimeout(60);
     if (await page.evaluate(() => !document.getElementById('done').hidden)) break;
   }
-  (await tiles()) === SIZE * PAGES ? pass('and scrolling on reads the rest') : fail('after coming back, scrolling on: ' + (await tiles()));
+  (await tiles()) === SEEN * PAGES ? pass('and scrolling on reads the rest') : fail('after coming back, scrolling on: ' + (await tiles()));
 
   // A later page that fails keeps what is on screen.
   failPage = 3; calls.length = 0;
@@ -234,14 +234,14 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   const state = await page.evaluate(() => ({ tiles: document.querySelectorAll('#grid > :not(.skel-tile)').length,
     more: document.getElementById('more').textContent, moreHidden: document.getElementById('more').hidden,
     stateShown: !document.getElementById('state').hidden }));
-  (state.tiles === 2 * SIZE && !state.stateShown && /Try again/.test(state.more) && !state.moreHidden)
+  (state.tiles === 2 * SEEN && !state.stateShown && /Try again/.test(state.more) && !state.moreHidden)
     ? pass('page 3 failing keeps pages 1-2 on screen and offers to try again')
     : fail('after a failed page: ' + JSON.stringify(state));
   failPage = 0;
   await page.click('#more');
   await page.waitForTimeout(1200);
   const after = await tiles();
-  after > 2 * SIZE ? pass('pressing it loads on: ' + after + ' tiles') : fail('retry did not load: ' + after);
+  after > 2 * SEEN ? pass('pressing it loads on: ' + after + ' tiles') : fail('retry did not load: ' + after);
   await browser.close();
   console.log(process.exitCode ? 'shop paging: FAILED' : 'shop paging: all passed');
   process.exit(process.exitCode || 0);

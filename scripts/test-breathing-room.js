@@ -38,7 +38,7 @@ const PAGES = ['/', '/shop', '/product', '/cart', '/saved', '/track', '/faq', '/
 
 // ---- the store, stubbed: a few products with and without sizes -----------------------------
 const amt = (a) => ({ amount: a });
-const IMG = fs.readFileSync(path.join(WEB, 'assets/home/district.27728c8a.jpg'));
+const IMG = fs.readFileSync(path.join(WEB, 'assets/home/district.f627daa9.webp'));
 function node(id, sizes) {
   const vs = sizes ? ['1kg', '3kg'] : ['Default Title'];
   const im = { url: 'https://cdn.shopify.com/s/files/1/x/bag' + id + '.jpg', altText: 'bag', width: 800, height: 800 };

@@ -20,7 +20,7 @@ const PORT = 22500 + Math.floor(Math.random() * 400), BASE = 'http://127.0.0.1:'
 const server = spawn(process.execPath, [path.join(WEB, 'scripts/dev-serve.js'), WEB, String(PORT)], { stdio: 'ignore' });
 process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const FILM = fs.readFileSync(path.join(WEB, 'assets/home/film.a9a89530.mp4'));
+const FILM = fs.readFileSync(path.join(WEB, 'assets/home/film-wide.3db56dff.mp4'));
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 async function run(b, withFile, w, phone) {

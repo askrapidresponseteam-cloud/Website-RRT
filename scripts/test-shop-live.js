@@ -272,9 +272,7 @@ async function look(page) {
   check(one.clinic && one.type && one.tag, 'supertails: clinic items go by their title, their type or their tags');
   await page.close();
 
-  // All items (the Current display, live OFF here) lists the store's whole
-  // catalogue, Rs 0 items included (owner, 17 Dec 2026: "website also should
-  // show items worth rs 0"). Clinic and service items never show (8 Dec 2026).
+  // All items (the Current display, live OFF here). Clinic and service items never show (8 Dec 2026).
   ({ page } = await openShop(browser, 'supertails', false, ''));
   const cur = await page.evaluate(() => {
     const S = window.RRTShop;
@@ -288,14 +286,15 @@ async function look(page) {
       services: services.map((p) => S.storeHidden(p)),
       shown: seen.map((p) => p.title + ' ' + (p.cheapestVariant.pricePaise / 100)) };
   });
-  check(cur.liveOff === true && cur.hidden.every((x) => !x) && cur.kept.every((x) => !x),
-    'all items: the store’s Rs 0, free-gift and st-hide listings are shown (live is off)');
+  // Retail listings is what the shop lists unless the admin picks otherwise (owner, 27 Dec 2026,
+  // his catalogue file; it replaces the 17 and 19 Dec rule that listed Rs 0 items).
+  check(cur.liveOff === true && JSON.stringify(cur.hidden) === '[true,false,false,true]' && cur.kept.every((x) => !x),
+    'retail listings: no Rs 0 and no st-hide record; a real low price stays (' + JSON.stringify(cur.hidden) + ')');
   check(cur.services.every(Boolean), 'all items: clinic and service items still never show (' + JSON.stringify(cur.services) + ')');
-  check(JSON.stringify(cur.shown) === JSON.stringify(['Free Gift 0', 'Coupon Add On 1', 'Treat 10', 'Treat 11', 'Gnawlers Digest Plus Chew Bone 23', 'Drools VET PRO Renal 450']),
-    'all items, price low to high: Rs 0 first, then up (' + cur.shown.join(' | ') + ')');
+  check(JSON.stringify(cur.shown) === JSON.stringify(['Coupon Add On 1', 'Treat 10', 'Treat 11', 'Gnawlers Digest Plus Chew Bone 23']),
+    'retail listings, price low to high (' + cur.shown.join(' | ') + ')');
 
-  // A bag with free-gift and near-Rs 0 lines in it: All items keeps what the
-  // shopper added (owner, 17 Dec 2026). The other displays drop such lines
+  // A bag with free-gift and near-Rs 0 lines in it: such lines are dropped
   // (Supertails may cancel an order that carries one, 15 Dec 2026).
   const bag = await page.evaluate(() => {
     const S = window.RRTShop;
@@ -309,13 +308,24 @@ async function look(page) {
       freeHidden: S.lineHidden({ title: 'Free Gift Chew Toy', pricePaise: 0 }),
       realKept: !S.lineHidden({ title: 'Drools Adult Dry Dog Food 1.2kg', pricePaise: 29900 }) };
   });
-  check(bag.count === 4 && bag.titles.length === 3 && bag.subtotal === 30100,
-    'all items: the bag keeps its Rs 0 and Rs 1 lines with the real item (' + bag.titles.join(', ') + ' = Rs ' + bag.subtotal / 100 + ')');
-  check(!bag.freeHidden && bag.realKept, 'all items: the line rule leaves every line in');
+  check(bag.count === 1 && bag.titles.length === 1 && bag.subtotal === 29900,
+    'retail listings: gift and Rs 1 lines never reach a checkout, the real item stays (' + bag.titles.join(', ') + ' = Rs ' + bag.subtotal / 100 + ')');
+  check(bag.freeHidden && bag.realKept, 'retail listings: the line rule drops the gift only');
+  const modes = await page.evaluate(() => {
+    const S = window.RRTShop; const out = {};
+    const mk = (title, price, extra) => Object.assign({ title, productType: '', brand: 'Brand', tags: [], available: true, cheapestVariant: { pricePaise: price * 100 } }, extra || {});
+    const all = [mk('Hidden', 450, { tags: ['ST-Hide'] }), mk('Free Gift', 0), mk('Reward Ball', 5, { productType: 'Rewards Both Toys' }), mk('Tiny Sachet', 5, { productType: 'Sample' }),
+      mk('Test - do not buy', 90), mk('Puppy Visit', 599, { brand: 'Supertails Clinic' }), mk('Testosterone Free Shampoo', 300), mk('Wet Food', 120)];
+    for (const m of ['retail', 'excluded', 'all']) { localStorage.setItem('rrt_store_records', m); out[m] = S.visibleProducts(all, {}).map((p) => p.title); }
+    localStorage.removeItem('rrt_store_records'); return out;
+  });
+  check(JSON.stringify(modes) === JSON.stringify({ retail: ['Testosterone Free Shampoo', 'Wet Food'],
+    excluded: ['Hidden', 'Free Gift', 'Reward Ball', 'Tiny Sachet', 'Test - do not buy'],
+    all: ['Hidden', 'Free Gift', 'Reward Ball', 'Tiny Sachet', 'Test - do not buy', 'Testosterone Free Shampoo', 'Wet Food'] }),
+    'the three choices list what the owner’s file lists; a clinic item never (' + JSON.stringify(modes) + ')');
   await page.close();
 
-  // Quick pick (Simplified) and With filters list the store's Rs 0 and free-gift
-  // listings too, and keep them in the bag (owner, 19 Dec 2026).
+  // Quick pick (Simplified) and With filters follow the same choice of records.
   for (const [key, name] of [['rrt_store_simple', 'quick pick'], ['rrt_store_filters', 'with filters']]) {
     const page2 = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page2.on('pageerror', (e) => fail(name + ': page error: ' + e.message));
@@ -332,7 +342,7 @@ async function look(page) {
       return { free: S.storeHidden(mk('Free Gift', 0)), stHide: S.storeHidden(mk('Drools VET PRO Renal', 450, { tags: ['st-hide'] })),
         real: S.storeHidden(mk('Treat', 11)), line: S.lineHidden({ title: 'Free Gift Chew Toy', pricePaise: 0 }) };
     });
-    check(!other.free && !other.stHide && !other.real && !other.line, name + ': the store’s Rs 0, free-gift and st-hide listings show, in the grid and the bag (' + JSON.stringify(other) + ')');
+    check(other.free && other.stHide && !other.real && other.line, name + ': the same retail rule, in the grid and the bag (' + JSON.stringify(other) + ')');
     await page2.close();
   }
 
@@ -368,8 +378,7 @@ async function look(page) {
   v = await look(page);
   // The shop design (Dec 2026) has no brand row; brands are found through the search.
   check(v.shelves && v.shelves.includes('Pharmacy') && v.shelves.includes('Dog Food'), 'supertails, display off: RRT’s shelves as before');
-  const ZERO_RE = /Free Gift|Chew Toy Add-on|Bone Bite Mini/;
-  check(v.tiles.filter((t) => ZERO_RE.test(t)).length === 3, 'supertails, all items: the store’s Rs 0, Rs 1 and Rs 9 listings are shown (owner, 17 Dec 2026)');
+  check(!v.tiles.some((t) => /Free Gift/.test(t)), 'supertails, all items: no free gift, as on the store’s own shelves (Retail listings, 27 Dec 2026)');
   check(!v.tiles.some((t) => SERVICE_RE.test(t)), 'supertails, all items: no clinic or service items');
   await page.close();
 
