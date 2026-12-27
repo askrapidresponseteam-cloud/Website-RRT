@@ -3,7 +3,11 @@
 (function () {
   'use strict';
   var BASE = '/assets/vendor/firebase-10.14.1/', KEY = 'pack-in', loading = null;
-  var CONF = { apiKey: 'AIzaSyAJBTF9xCIgl27yaf72DPug9nLdG-KddGs', authDomain: 'rrt-new-backend.firebaseapp.com', projectId: 'rrt-new-backend', appId: '1:854343594593:web:ff6e8722fbd00607377020' };
+  // Google's window says "to continue to rapid-response.in" (owner, 27 Dec 2026). The address must
+  // also be on the Google web client: https://rapid-response.in/__/auth/handler. Anywhere else
+  // (a preview address) keeps Firebase's own.
+  var HOME = /^(www\.)?rapid-response\.in$/.test(location.hostname);
+  var CONF = { apiKey: 'AIzaSyAJBTF9xCIgl27yaf72DPug9nLdG-KddGs', authDomain: HOME ? 'rapid-response.in' : 'rrt-new-backend.firebaseapp.com', projectId: 'rrt-new-backend', appId: '1:854343594593:web:ff6e8722fbd00607377020' };
   function script(src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); bad(new Error('load')); }; document.head.appendChild(s); }); }
   function mark(on) { try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch (e) { /* private mode */ } }
   // Its own named app, so this never touches the anonymous sign-in other pages use.
