@@ -92,6 +92,27 @@ async function open(b, w, look) {
   return { ctx, p, errs, foreign };
 }
 
+// Words in the TV whose colour is too close to what is behind them (WCAG AA: 4.5, or 3 when large).
+const LOW_CONTRAST = () => {
+  const px = (c) => { const m = c.match(/[\d.]+/g).map(Number); return /^color\(srgb/.test(c) ? [m[0] * 255, m[1] * 255, m[2] * 255, m[3] == null ? 1 : m[3]] : [m[0], m[1], m[2], m[3] == null ? 1 : m[3]]; };
+  const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const root = document.getElementById('law-cards'), dlg = document.getElementById('ltDialog'), open = dlg.classList.contains('open'), bad = [];
+  for (const el of (open ? dlg : root).querySelectorAll('*')) {
+    if (!open && (dlg.contains(el) || el.closest('.cassette,#ltLoader,#ltToast'))) continue;
+    const words = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim() || (el.placeholder || '');
+    const s = getComputedStyle(el), r = el.getBoundingClientRect();
+    if (!words || !r.width || s.visibility === 'hidden' || el.closest('.blank-word')) continue;
+    const chain = []; let o = 1; for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const c = getComputedStyle(e); o *= +c.opacity; chain.push(px(c.backgroundColor)); if (px(c.backgroundColor)[3] === 1) break; }
+    if (o < 0.05) continue;
+    let bg = [6, 7, 6, 1]; for (const c of chain.reverse()) bg = over(c, bg);
+    const f = px(el.placeholder && !el.value ? getComputedStyle(el, '::placeholder').color : s.color); f[3] *= o;
+    const a = lum(over(f, bg)), b = lum(bg), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), big = parseFloat(s.fontSize) >= 24;
+    if (k < (big ? 3 : 4.5)) bad.push((el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : el.tagName.toLowerCase()) + ' "' + words.slice(0, 26) + '" ' + k.toFixed(1));
+  }
+  return bad;
+};
+
 (async () => {
   let b;
   try { b = await PW.chromium.launch(); } catch (e) { console.log('law cards: browser checks skipped (no browser)'); process.exit(failed ? 1 : 0); }
@@ -183,6 +204,22 @@ async function open(b, w, look) {
       ok(!errs.length, tag + ': no script errors' + (errs.length ? ': ' + errs.join('; ') : ''));
       await ctx.close();
     }
+  }
+  // Every word in every panel can be read, in both themes, on a computer and a phone
+  // (owner, 27 Dec 2026: "work on the contrast", the title was black on black).
+  for (const look of ['', 'light']) for (const w of [1440, 390]) {
+    const { ctx, p } = await open(b, w, look), low = [];
+    const read = async (name) => { await p.waitForTimeout(500); low.push(...(await p.evaluate(LOW_CONTRAST)).map((x) => name + ': ' + x)); };
+    await read('screen');
+    for (const i of [0, 10, 25, 49]) { await p.evaluate((n) => { while (window.__lawtv.current() !== n) document.querySelector('#ltNext').click(); document.querySelector('#ltOpen').click(); }, i); await read('card ' + (i + 1)); await p.keyboard.press('Escape'); await p.waitForTimeout(400); }
+    for (const n of ['index', 'act', 'sources', 'quiz']) { await p.evaluate((x) => document.querySelector('#law-cards [data-panel="' + x + '"]').click(), n); await read(n); if (n !== 'quiz') { await p.keyboard.press('Escape'); await p.waitForTimeout(400); } }
+    for (let q = 0; q < 5; q++) { await p.evaluate((k) => document.querySelectorAll('#ltDialog .answer')[k % 4].click(), q); if (!q) await read('quiz answered'); await p.evaluate(() => document.querySelector('#ltQNext').click()); }
+    await read('quiz result'); await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.evaluate(() => { while (window.__lawtv.current() !== 0) document.querySelector('#ltNext').click(); });
+    const cut = await p.evaluate(() => { const o = []; for (let i = 0; i < 50; i++) { if (window.__lawtv.current() !== i) document.querySelector('#ltNext').click(); if (window.__lawtv.current() !== i) continue; document.querySelector('#ltOpen').click(); const w = document.querySelector('#ltDialog .art .blank-word'); if (w) { const r = document.createRange(); r.selectNodeContents(w); const a = r.getBoundingClientRect(), t = w.closest('.art').getBoundingClientRect(); if (a.left < t.left || a.right > t.right) o.push(w.textContent); } document.querySelector('#ltDialog .close').click(); } return [...new Set(o)]; });
+    ok(!cut.length, (look || 'dark') + ' ' + w + ': the word on a card without a photo fits its tile' + (cut.length ? ' (' + cut.join(', ') + ')' : ''));
+    const uniq = [...new Set(low)];
+    ok(!uniq.length, (look || 'dark') + ' ' + w + ': every word can be read' + (uniq.length ? '\n     ' + uniq.join('\n     ') : ''));
+    await ctx.close();
   }
   await b.close();
   console.log(failed ? '\n' + failed + ' law card check(s) FAILED' : '\nlaw cards: all checks passed');

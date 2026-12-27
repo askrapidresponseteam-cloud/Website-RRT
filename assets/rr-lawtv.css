@@ -37,3 +37,18 @@ html[data-look=light] .lawtv{background:transparent}
 .lawtv .sectionmark{background-color:rgba(8,9,9,.74);padding:6px 13px 7px 12px;left:0;bottom:0;line-height:1}
 .lawtv .vhs{padding:5px 9px;line-height:1}
 .lawtv .photo.blank,.lawtv .art.blank{background-color:var(--c,var(--accent))}
+
+/* The panels are dark in both themes, so their words stay light in both. The site's white
+   theme paints headings black; these win over it (owner, 27 Dec 2026: "black on black"). */
+#law-cards .dialog h2{color:#f4f6ea!important}
+#law-cards .dialog h3{color:#d3dcbd!important;font:700 11px/1.4 var(--mono)!important;letter-spacing:1px!important;text-transform:uppercase}
+#law-cards .dialog .eyebrow{color:#c6cfb3!important;font-size:11px}
+#law-cards .dialog p{color:#d5dac8}
+#law-cards .dialog .detail-art small{color:#b9bfa9;font-size:11px}
+#law-cards .dialog input::placeholder{color:#a9b19a;opacity:1}
+#law-cards .dialog .solid:disabled{opacity:1;background:#2a3027;color:#aab29c;border-color:#4b5545}
+#law-cards .dialog .answer:disabled{opacity:1;color:#b9c0ab}
+#law-cards .dialog .answer.correct:disabled,#law-cards .dialog .answer.wrong:disabled{color:#f4f6ea}
+/* The category word on a card without a photo always fits its tile (MEDICINES was cut on a phone). */
+#law-cards .dialog .art.blank{container-type:inline-size}
+#law-cards .dialog .art .blank-word{font-size:clamp(9px,13.5cqw,40px);padding:0 4%;white-space:nowrap}
