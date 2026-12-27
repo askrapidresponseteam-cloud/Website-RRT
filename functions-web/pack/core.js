@@ -20,7 +20,8 @@
 const crypto = require('crypto');
 const CFG = require('./config');
 const { check, cruel, mask } = require('./filter');
-const { locate } = require('./place');
+const { town, nearest, km } = require('./place');
+const T = require('./trust');
 
 const WINDOW = 400, SYNC_MS = 6000, CFG_MS = 20000, PAGE = 20, KEEP = 800, DAY = 86400000;
 const REASONS = ['abuse', 'false', 'private', 'cruelty', 'spam', 'intimate', 'other'];
@@ -75,14 +76,37 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
   }
 
   // ---- what leaves the server (never a uid, an email or a report count) ----
-  const who = (m) => ({ name: m.name, handle: m.handle, color: m.color || '', verified: !!m.verified, role: m.role || '' });
-  const showPost = (p) => ({ id: p.id, ...who(p), place: p.district ? p.district + ', ' + p.state : '', at: p.createdAt, bumpedBy: p.bumpedBy || '', body: p.body, photo: !!p.photo,
-    urgent: !!p.urgent, solved: !!p.solved, likes: p.likes || 0, reposts: p.reposts || 0, replies: p.replies || 0, pinned: !!p.pinned, cruel: isRed(p) });
-  const showReply = (r) => ({ id: r.id, ...who(r), at: r.createdAt, body: r.body, cruel: isRed(r) });
-  // Red: the words plan or encourage cruelty, or two people have flagged it as cruelty. Never once an admin has cleared it.
+  const who = (m) => ({ name: m.name, handle: m.handle, color: m.color || '', verified: !!m.verified, trusted: !m.verified && m.level === 'trusted', role: m.role || '' });
+  const showPost = (p) => ({ id: p.id, ...who(p), place: p.city ? p.city + ', ' + p.state : '', at: p.createdAt, bumpedBy: p.bumpedBy || '', body: p.body, photo: !!p.photo,
+    urgent: !!p.urgent, solved: !!p.solved, likes: p.likes || 0, reposts: p.reposts || 0, replies: p.replies || 0, pinned: !!p.pinned, cruel: isRed(p), helpers: p.helpers || [] });
+  const showReply = (r) => ({ id: r.id, ...who(r), at: r.createdAt, body: r.body, cruel: isRed(r), folded: !!r.folded });
+  // Red: the words plan or encourage cruelty, or settled members have flagged it as cruelty (two of them are enough). Never once an admin has cleared it.
   const isRed = (x) => !x.cleared && (!!x.cruel || (x.cruelFlags || 0) >= 2);
   const showMe = (m) => ({ ...who(m), joinedAt: m.joinedAt, status: standing(m), pausedUntil: m.pausedUntil || 0, strikes: m.strikes || 0, unread: m.unread || 0,
-    liked: m.liked || [], saved: m.saved || [], reposted: m.reposted || [], blocked: m.blocked || [] });
+    liked: m.liked || [], saved: m.saved || [], reposted: m.reposted || [], blocked: m.blocked || [], city: m.city || '' });
+  // ---- trust (trust.js): kept on the member, copied to their handle and posts when it changes ----
+  const mark = (uid) => crypto.createHash('sha1').update('fan|' + uid).digest('hex').slice(0, 12);
+  /** Works a member's trust out again, after `change` to what it is built from. Never fails what called it. */
+  async function settle(uid, change) {
+    try {
+      const c = await config(); let moved = null;
+      await db.runTransaction(async (tx) => {
+        moved = null;
+        const ref = C.members.doc(uid), s = await tx.get(ref);
+        if (!s.exists || s.data().left) return;
+        const m = s.data(), was = JSON.stringify(m.t || {}), t = { made: 0, helped: [], fans: {}, masked: 0, shutBy: [], ...JSON.parse(was) };
+        if (change) change(t);
+        const next = { ...m, t }, lv = T.level(next, c, now()), sc = T.score(next, now());
+        if (JSON.stringify(t) === was && lv === m.level && Math.abs(sc - (m.score || 0)) < 3) return;
+        tx.update(ref, { t, level: lv, score: sc });
+        if (lv !== m.level || Math.abs(sc - (m.score || 0)) >= 10) moved = { level: lv, score: sc, handle: m.handle, changed: lv !== m.level };
+      });
+      if (!moved) return;
+      if (moved.changed) { await C.handles.doc(moved.handle.toLowerCase()).update({ level: moved.level, rank: T.rank(moved.level) }); people = null; }
+      const s = await C.posts.where('uid', '==', uid).limit(100).get();
+      for (const d of s.docs) if (d.data().status === 'live') { const x = { level: moved.level, score: moved.score, updatedAt: now() }; await d.ref.update(x); put({ id: d.id, ...d.data(), ...x }); }
+    } catch (e) { log.warn('pack: trust not updated: ' + e.message); }
+  }
   const standing = (m) => (m.status === 'removed' ? 'removed' : (m.pausedUntil || 0) > now() ? 'paused' : 'ok');
   const tagsOf = (s) => [...new Set([...s.matchAll(/#([A-Za-z][A-Za-z0-9]{1,23})/g)].map((m) => m[1].toLowerCase()))].slice(0, 8);
 
@@ -128,16 +152,17 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     const to = new Map();
     if (extra && extra !== from.uid) to.set(extra, 'reply');
     for (const h of list) { const s = await C.handles.doc(h).get(); if (s.exists && s.data().uid !== from.uid) to.set(s.data().uid, 'mention'); }
-    for (const [uid, kind] of to) {
-      try {
-        await db.runTransaction(async (tx) => {
-          const ref = C.members.doc(uid), s = await tx.get(ref);
-          if (!s.exists || (s.data().blocked || []).includes(from.handle)) return;
-          tx.set(C.notices.doc(newId()), { uid, kind, postId, by: from.name, handle: from.handle, body: body.slice(0, 140), at: now() });
-          tx.update(ref, { unread: Math.min(99, (s.data().unread || 0) + 1) });
-        });
-      } catch (e) { log.warn('pack: notice not saved: ' + e.message); }
-    }
+    for (const [uid, kind] of to) await tell(uid, kind, postId, from, body);
+  }
+  async function tell(uid, kind, postId, from, body) {
+    try {
+      await db.runTransaction(async (tx) => {
+        const ref = C.members.doc(uid), s = await tx.get(ref);
+        if (!s.exists || (s.data().blocked || []).includes(from.handle)) return;
+        tx.set(C.notices.doc(newId()), { uid, kind, postId, by: from.name, handle: from.handle, body: body.slice(0, 140), at: now() });
+        tx.update(ref, { unread: Math.min(99, (s.data().unread || 0) + 1) });
+      });
+    } catch (e) { log.warn('pack: notice not saved: ' + e.message); }
   }
   async function verifiedOnly(body) {
     for (const h of new Set([...body.matchAll(/@@([A-Za-z0-9_]+)/g)].map((m) => m[1].toLowerCase()))) {
@@ -171,12 +196,15 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     const c = await config(), cc = await reader(req, c), q = req.query;
     await sync();
     const S = (k) => String(q[k] || '').slice(0, 80).trim();
-    const tag = S('tag').replace(/^#/, '').toLowerCase(), term = S('q').toLowerCase(), place = S('place').toLowerCase(), only = S('only'), sort = S('sort') === 'top' ? 'top' : 'latest';
-    const filtered = !!(tag || term || place || only || sort === 'top');
-    let all = [...cache.values()].filter((p) => p.status === 'live' && (!tag || (p.tags || []).includes(tag)) && (!place || (p.district || '').toLowerCase() === place || (p.state || '').toLowerCase() === place)
-      && (only !== 'verified' || p.verified) && (only !== 'urgent' || (p.urgent && !p.solved)) && (!term || (p.body + ' ' + p.name + ' @' + p.handle + ' ' + (p.district || '') + ' ' + (p.state || '')).toLowerCase().includes(term)));
-    const score = (p) => ((p.likes || 0) + 2 * (p.replies || 0) + 2 * (p.reposts || 0) + 1) / Math.pow((now() - p.createdAt) / 3600000 + 6, 0.9);
+    const tag = S('tag').replace(/^#/, '').toLowerCase(), term = S('q').toLowerCase(), place = S('place').toLowerCase(), near = town(S('near')), only = S('only'), sort = S('sort') === 'top' ? 'top' : 'latest';
+    const filtered = !!(tag || term || place || near || only || sort === 'top');
+    let all = [...cache.values()].filter((p) => p.status === 'live' && (!tag || (p.tags || []).includes(tag)) && (!place || (p.city + ', ' + p.state).toLowerCase() === place || (p.state || '').toLowerCase() === place)
+      && (!near || (town(p.city + ', ' + p.state) && km(near, town(p.city + ', ' + p.state)) <= c.nearKm))
+      && (only !== 'trusted' || p.verified || p.level === 'trusted') && (only !== 'urgent' || (p.urgent && !p.solved)) && (!term || (p.body + ' ' + p.name + ' @' + p.handle + ' ' + (p.city || '') + ' ' + (p.state || '')).toLowerCase().includes(term)));
+    // Top: what people respond to, newer first, lifted by how much the writer is trusted. Low trust stays out of it.
+    const score = (p) => T.reach(p.level, p.score) * ((p.likes || 0) + 2 * (p.replies || 0) + 2 * (p.reposts || 0) + 1) / Math.pow((now() - p.createdAt) / 3600000 + 6, 0.9);
     all.sort((a, b) => (!filtered && (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (sort === 'top' ? score(b) - score(a) : b.bumpAt - a.bumpAt) || (a.id < b.id ? 1 : -1));
+    if (sort === 'top') all = all.filter((p) => p.level !== 'low');
     let from = 0;
     if (q.after) { const i = all.findIndex((p) => p.id === q.after); from = i < 0 ? all.length : i + 1; }
     let page = all.slice(from, from + PAGE), more = all.length > from + PAGE;
@@ -190,12 +218,33 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     const out = { posts: page.map(showPost), next: more && page.length ? page[page.length - 1].id : null };
     if (!q.after) {
       const live = [...cache.values()].filter((p) => p.status === 'live'), counts = {}, places = {};
-      live.forEach((p) => { (p.tags || []).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }); if (p.district) { const k = p.district + '|' + p.state; places[k] = (places[k] || 0) + 1; } });
+      live.forEach((p) => { (p.tags || []).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }); if (p.city) { const k = p.city + '|' + p.state; places[k] = (places[k] || 0) + 1; } });
       out.counts = counts;
-      out.places = Object.entries(places).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, n]) => ({ district: k.split('|')[0], state: k.split('|')[1], n }));
+      out.places = Object.entries(places).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, n]) => ({ city: k.split('|')[0], state: k.split('|')[1], n }));
     }
+    if (!q.after && c.trending) out.trending = trending(c);
     return { cache: cc, body: out };
   };
+  // The first words of a post, whole words only, without its hashtags.
+  function brief(body) {
+    const s = body.replace(/(^|\s)#\w+/g, ' ').replace(/@@/g, '@').replace(/\s+/g, ' ').trim() || body.trim();
+    if (s.length <= 80) return s;
+    const cut = s.slice(0, 78), at = cut.lastIndexOf(' ');
+    return (at > 30 ? cut.slice(0, at) : cut).replace(/[\s.,:;!?-]+$/, '') + '...';
+  }
+  /** Trending: hashtags several people are using, and posts many are answering, over the last few days.
+   *  Weighted by trust and freshness; red posts and low-trust accounts never trend. At most 5 rows. */
+  function trending(c) {
+    const span = c.trendDays * DAY, live = [...cache.values()].filter((p) => p.status === 'live' && !isRed(p) && p.level !== 'low' && now() - p.createdAt < span), tags = {}, rows = [];
+    const heat = (p) => T.reach(p.level, p.score) * ((p.likes || 0) + 2 * (p.replies || 0) + 2 * (p.reposts || 0) + 1) * (1 - (now() - p.createdAt) / span / 1.25);
+    for (const p of live) {
+      for (const t of new Set(p.tags || [])) { const x = tags[t] = tags[t] || { heat: 0, n: 0, who: new Set() }; x.heat += Math.min(heat(p), 40); x.n++; x.who.add(p.uid); }
+      if ((p.likes || 0) + (p.replies || 0) + (p.reposts || 0) >= 3) rows.push({ kind: 'post', id: p.id, text: brief(p.body), place: p.city ? p.city + ', ' + p.state : '', n: (p.likes || 0) + (p.replies || 0) + (p.reposts || 0), heat: heat(p) });
+    }
+    const top = (a) => a.sort((x, y) => y.heat - x.heat);
+    const hot = top(Object.entries(tags).filter(([, x]) => x.who.size >= 2).map(([tag, x]) => ({ kind: 'tag', tag, n: x.n, heat: x.heat }))).slice(0, 3);
+    return top(hot.concat(top(rows).slice(0, 5 - hot.length))).map(({ heat: _, ...r }) => r);
+  }
   async function repliesOf(id) {
     const s = await C.replies.where('postId', '==', id).limit(300).get();
     return s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => r.status === 'live').sort((a, b) => a.createdAt - b.createdAt);
@@ -213,10 +262,19 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
       return { cache: cc, body: { people: s.docs.map((d) => d.data()).filter((h) => !h.off).map(who) } };
     }
     if (!people || now() - peopleAt > 60000) {
-      const s = await C.handles.where('verified', '==', true).limit(100).get();
-      people = s.docs.map((d) => d.data()).filter((h) => !h.off).map(who).sort((a, b) => a.name.localeCompare(b.name)); peopleAt = now();
+      const s = await C.handles.where('rank', '>', 0).limit(200).get();
+      people = s.docs.map((d) => d.data()).filter((h) => !h.off).sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name)).slice(0, 100).map(who); peopleAt = now();
     }
     return { cache: cc, body: { people } };
+  };
+  R['GET person'] = async (req) => { // the card behind a name: public facts only, never the score
+    const c = await config(), cc = await reader(req, c), h = String(req.query.h || '').toLowerCase();
+    const hs = HANDLE.test(h) ? await C.handles.doc(h).get() : null;
+    if (!hs || !hs.exists || hs.data().off) no(404, 'gone', 'There is nobody with that handle.');
+    const ms = await C.members.doc(hs.data().uid).get();
+    if (!ms.exists) no(404, 'gone', 'There is nobody with that handle.');
+    const f = T.facts(ms.data(), now());
+    return { cache: cc, body: { person: { ...who(ms.data()), since: ms.data().joinedAt, helped: f.helped } } };
   };
   R['GET photo'] = async (req) => {
     const c = await config(), cc = await reader(req, c), p = await findPost(req.query.id);
@@ -227,7 +285,13 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
   // ---- a member's own things ---------------------------------------------------
   R['GET me'] = async (req) => {
     const t = await user(req), s = await C.members.doc(t.uid).get();
-    return { body: { me: s.exists ? showMe(s.data()) : null, suggest: String(t.name || '').slice(0, 40), admin: !!(await adminOf(t)) } };
+    let mine = s.exists ? s.data() : null;
+    if (mine) {
+      const c = await config(), lv = T.level(mine, c, now());
+      if (lv !== mine.level) { await settle(t.uid); mine = { ...mine, level: lv }; } // time alone can earn a level
+      mine = { ...showMe(mine), level: lv, trust: c.trust ? T.steps(mine, c, now()) : null };
+    }
+    return { body: { me: mine, suggest: String(t.name || '').slice(0, 40), admin: !!(await adminOf(t)) } };
   };
   function personName(raw, c, team) {
     const s = String(raw || '').normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim();
@@ -243,12 +307,12 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     const team = await adminOf(t), name = personName(b.name, c, team), handle = String(b.handle || '').replace(/^@+/, '').trim(), h = handle.toLowerCase();
     if (!HANDLE.test(handle)) no(400, 'handle', 'A handle is 3 to 20 letters or numbers and starts with a letter.');
     if ((!team && RESERVED.test(handle)) || check(handle, { blocked: c.blockedWords })) no(422, 'handle', 'Please choose another handle.');
-    const m = { name, handle, color: COLORS[crypto.createHash('md5').update(t.uid).digest()[0] % COLORS.length], verified: false, role: '', status: 'ok', strikes: 0, joinedAt: now(), agreedAt: now(), unread: 0, liked: [], saved: [], reposted: [], blocked: [] };
+    const m = { name, handle, color: COLORS[crypto.createHash('md5').update(t.uid).digest()[0] % COLORS.length], verified: false, role: '', status: 'ok', strikes: 0, level: 'new', score: 20, joinedAt: now(), agreedAt: now(), unread: 0, liked: [], saved: [], reposted: [], blocked: [] };
     await db.runTransaction(async (tx) => {
       const mr = C.members.doc(t.uid), hr = C.handles.doc(h), ms = await tx.get(mr), hs = await tx.get(hr);
       if (ms.exists) no(409, 'joined', 'You have already joined.');
       if (hs.exists) no(409, 'taken', '@' + handle + ' is taken. Try another.');
-      tx.set(mr, m); tx.set(hr, { h, uid: t.uid, ...who(m) });
+      tx.set(mr, m); tx.set(hr, { h, uid: t.uid, ...who(m), level: 'new', rank: 0 });
     });
     return { body: { me: showMe(m) } };
   };
@@ -257,8 +321,8 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     mayWrite(me, c);
     const body = text(b.body, c.postMax, c);
     await verifiedOnly(body);
-    let at = null;
-    if (b.lat != null && b.lng != null) { at = locate(b.lat, b.lng); if (!at) no(422, 'place', 'Your location seems to be outside India. Remove it to post.'); }
+    const at = town(b.city);
+    if (!at) no(422, 'city', 'Choose your city to post.');
     const key = isId(b.key) ? crypto.createHash('sha256').update(me.uid + '|' + b.key).digest('hex').slice(0, 16) : newId();
     let pic = null;
     if (b.photo) {
@@ -266,9 +330,9 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
       pic = Buffer.from(String(b.photo).replace(/^data:image\/jpeg;base64,/, ''), 'base64');
       if (pic.length < 100 || pic.length > 600000 || pic[0] !== 0xFF || pic[1] !== 0xD8 || pic.subarray(0, 4096).includes('Exif')) no(422, 'photo', 'That photo could not be used. Please try another.');
     }
-    const isNew = now() - me.joinedAt < c.newMemberDays * DAY && !me.verified, limit = isNew ? Math.min(c.newMemberPostsPerDay, c.postsPerDay) : c.postsPerDay, t = now();
-    let p = { uid: me.uid, ...who(me), body, tags: tagsOf(body), urgent: b.urgent === true || /#urgent\b/i.test(body), solved: false, photo: !!pic, district: at ? at.district : '', state: at ? at.state : '',
-      status: 'live', likes: 0, reposts: 0, replies: 0, pinned: false, cruel: cruel(body), createdAt: t, bumpAt: t, updatedAt: t };
+    const lv = T.level(me, c, now()), isNew = lv === 'new', limit = T.limits(lv, c).posts, t = now();
+    let p = { uid: me.uid, ...who(me), body, tags: tagsOf(body), urgent: b.urgent === true || /#urgent\b/i.test(body), solved: false, photo: !!pic, city: at.city, district: at.district, state: at.state,
+      status: 'live', likes: 0, reposts: 0, replies: 0, pinned: false, level: lv, score: T.score(me, t), cruel: cruel(body), createdAt: t, bumpAt: t, updatedAt: t };
     const sum = crypto.createHash('sha1').update(body.toLowerCase().replace(/\s+/g, ' ')).digest('hex').slice(0, 16);
     const have = await C.posts.doc(key).get();
     if (have.exists) return { body: { post: showPost({ id: key, ...have.data() }) } }; // the same tap sent twice
@@ -279,9 +343,10 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
       if (m.lastSum === sum && t - (m.lastPostAt || 0) < DAY) no(409, 'same', 'You have already posted this today.');
       if (t - (m.lastPostAt || 0) < 15000) no(429, 'fast', 'Give it a few seconds before the next post.');
       const use = spend(m, 'post', limit, isNew ? 'New members can post ' + limit + ' times a day. You can still reply.' : 'That is all your posts for today. You can still reply.');
-      tx.set(C.posts.doc(key), p); tx.update(mr, { ...use, lastSum: sum, lastPostAt: t });
+      tx.set(C.posts.doc(key), p); tx.update(mr, { ...use, lastSum: sum, lastPostAt: t, city: at.city + ', ' + at.state });
     });
     p = { id: key, ...p }; put(p);
+    await settle(me.uid, (x) => { x.made += 1; if (body.includes('****')) x.masked += 1; });
     await mentions(body, me, key);
     return { body: { post: showPost(p) } };
   };
@@ -293,7 +358,8 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     if (now() - p0.createdAt > c.threadDays * DAY) no(403, 'old', 'Replies on this post are closed.');
     const author = await C.members.doc(p0.uid).get();
     if (author.exists && (author.data().blocked || []).includes(me.handle)) no(403, 'blocked', 'You cannot reply to this post.');
-    const r = { postId: p0.id, uid: me.uid, ...who(me), body, cruel: cruel(body), status: 'live', createdAt: now(), updatedAt: now() };
+    const lv = T.level(me, c, now());
+    const r = { postId: p0.id, uid: me.uid, ...who(me), level: lv, folded: p0.uid !== me.uid && (lv === 'low' || (lv === 'new' && body.includes('****'))), body, cruel: cruel(body), status: 'live', createdAt: now(), updatedAt: now() };
     let p;
     await db.runTransaction(async (tx) => {
       const mr = C.members.doc(me.uid), pr = C.posts.doc(p0.id), m = (await tx.get(mr)).data(), ps = await tx.get(pr);
@@ -301,11 +367,12 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
       if (!ps.exists || ps.data().status !== 'live') no(404, 'gone', 'This post is not here any more.');
       if (mine.docs.filter((d) => d.data().uid === me.uid && d.data().status === 'live').length >= c.repliesPerThread && p0.uid !== me.uid) no(429, 'thread', 'You have replied ' + c.repliesPerThread + ' times here. Let others have a turn.');
       if (mine.docs.length >= 300) no(403, 'old', 'Replies on this post are closed.');
-      const use = spend(m, 'reply', c.repliesPerDay, 'That is all your replies for today.');
+      const use = spend(m, 'reply', T.limits(lv, c).replies, 'That is all your replies for today.');
       p = { ...ps.data(), replies: (ps.data().replies || 0) + 1, updatedAt: now() };
       tx.set(C.replies.doc(id), r); tx.update(pr, { replies: p.replies, updatedAt: p.updatedAt }); tx.update(mr, use);
     });
     put({ id: p0.id, ...p });
+    await settle(me.uid, (x) => { x.made += 1; if (body.includes('****')) x.masked += 1; });
     await mentions(body, me, p0.id, p0.uid);
     return { body: { reply: showReply({ id, ...r }), replies: p.replies } };
   };
@@ -328,12 +395,14 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
       if (a[1]) {
         const ch = { [a[1]]: Math.max(0, (p[a[1]] || 0) + (on ? 1 : -1)), updatedAt: now() };
         // A repost brings the post back up, at most once in 6 hours.
-        if (kind === 'repost' && on && now() - p.bumpAt > 21600000) { ch.bumpAt = now(); ch.bumpedBy = me.name; }
+        if (kind === 'repost' && on && p.level !== 'low' && now() - p.bumpAt > 21600000) { ch.bumpAt = now(); ch.bumpedBy = me.name; }
         tx.update(pr, ch); p = { ...p, ...ch };
       }
     });
     put({ id, ...p });
-    return { body: { post: showPost({ id, ...p }) } };
+    // Each person counts once for a writer, more when they are trusted themselves.
+    if (on && kind !== 'save' && p.uid !== me.uid) { const w = T.WEIGHT[T.level(me, c, now())], k = mark(me.uid); await settle(p.uid, (x) => { if ((x.fans[k] || 0) < w && (k in x.fans || Object.keys(x.fans).length < 200)) x.fans[k] = w; }); }
+    return { body: { post: showPost({ id, ...(cache.get(id) || p) }) } };
   };
   R['GET saved'] = async (req) => {
     const m = await member(req); await sync();
@@ -348,16 +417,24 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     for (const old of list.slice(60)) C.notices.doc(old.id).delete().catch(() => {});
     return { body: { notices: list.slice(0, 40).map((n, i) => ({ kind: n.kind, postId: n.postId, by: n.by, handle: n.handle, body: n.body, at: n.at, fresh: i < (m.unread || 0) })) } };
   };
-  R['POST place'] = async (req) => { // which district "near me" means; nothing is kept
-    const at = locate(req.body.lat, req.body.lng);
-    if (!at) no(422, 'place', 'We could not match your location to a district in India.');
-    return { body: at };
+  R['POST place'] = async (req) => { // which town a point is in; nothing is kept
+    const at = nearest(req.body.lat, req.body.lng);
+    if (!at) no(422, 'place', 'Your location seems to be outside India. Choose your city instead.');
+    return { body: { city: at.city + ', ' + at.state } };
   };
   R['POST solved'] = async (req) => {
     const me = await member(req), p = await findPost(req.body.id);
     if (p.uid !== me.uid) no(403, 'own', 'Only the person who posted can do this.');
-    const ch = { solved: true, updatedAt: now() };
+    if (p.solved) return { body: { post: showPost(p) } };
+    const said = new Set((Array.isArray(req.body.helped) ? req.body.helped : []).slice(0, 5).map((h) => String(h).toLowerCase())), helpers = new Map();
+    if (said.size) for (const r of await repliesOf(p.id)) if (r.uid !== me.uid && said.has(r.handle.toLowerCase())) helpers.set(r.uid, r.handle); // only people who replied
+    const ch = { solved: true, helpers: [...helpers.values()], updatedAt: now() };
     await C.posts.doc(p.id).update(ch); put({ ...p, ...ch });
+    const vouch = T.level(me, await config(), now()) !== 'low';
+    for (const uid of helpers.keys()) {
+      if (vouch) await settle(uid, (x) => { if (!x.helped.includes(mark(me.uid)) && x.helped.length < 200) x.helped.push(mark(me.uid)); });
+      await tell(uid, 'thanks', p.id, me, p.body);
+    }
     return { body: { post: showPost({ ...p, ...ch }) } };
   };
   R['POST remove'] = async (req) => {
@@ -386,6 +463,8 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     if (!HANDLE.test(h) || h === me.handle) no(400, 'bad', 'That did not work.');
     const blocked = on ? [...new Set([...(me.blocked || []), h])].slice(-200) : (me.blocked || []).filter((x) => x !== h);
     await C.members.doc(me.uid).update({ blocked });
+    const them = await C.handles.doc(h.toLowerCase()).get(), k = mark(me.uid), lv = T.level(me, await config(), now());
+    if (them.exists && !['new', 'low'].includes(lv)) await settle(them.data().uid, (x) => { x.shutBy = x.shutBy.filter((y) => y !== k).concat(on ? [k] : []).slice(-100); });
     return { body: { blocked } };
   };
   R['POST report'] = async (req) => {
@@ -404,10 +483,14 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
       if (had.exists) return;
       const ar = C.members.doc(s.data().uid), as = await tx.get(ar), pr = reply ? C.posts.doc(p.id) : null, ps = pr ? await tx.get(pr) : null;
       const use = spend(m, 'report', 15, 'You have reported a lot today. Write to ' + c.contact + ' if something is serious.');
-      const n = (s.data().reports || 0) + (counts ? 1 : 0), ch = { reports: n, reportedAt: now(), updatedAt: now() };
-      if (reason === 'cruelty' && counts) ch.cruelFlags = (s.data().cruelFlags || 0) + 1;
-      // Intimate images go at the first report (the law gives very little time); the rest at the set number, twice that for verified members unless the post is red. A post an admin has cleared stays up.
-      const enough = n >= c.hideAfterReports * (s.data().verified && !isRed({ ...s.data(), ...ch }) ? 2 : 1);
+      const lv = T.level(m, c, now()), full = !counts ? 0 : c.trust ? T.flagWeight(lv, m.joinedAt, s.data().createdAt, m.falseReports || 0) : 1;
+      const late = full === 0.25, w = late && (s.data().late || 0) >= 4 ? 0 : full; // all the late joiners together count as one person
+      const n = (s.data().reports || 0) + (counts ? 1 : 0), ch = { reports: n, flagged: (s.data().flagged || 0) + w, reportedAt: now(), updatedAt: now() };
+      if (late) ch.late = (s.data().late || 0) + 1;
+      if (reason === 'cruelty' && counts) ch.cruelFlags = (s.data().cruelFlags || 0) + w;
+      // Intimate images go at the first report (the law gives very little time); a red post when the set number of people flag it, whoever they are;
+      // anything else needs that many people AND enough weight, so a crowd of fresh accounts cannot bury a true post. What an admin has cleared stays up.
+      const enough = n >= c.hideAfterReports && (isRed({ ...s.data(), ...ch }) || ch.flagged >= c.hideAfterReports * T.hold(s.data().level));
       const hide = counts && !s.data().cleared && (enough || (reason === 'intimate' && !!s.data().photo));
       // One report alone never costs the writer a strike: that takes the set number, or an admin.
       if (hide) { ch.status = 'hidden'; ch.hiddenBy = 'reports'; ch.struck = enough; }
@@ -417,7 +500,7 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
       if (hide && ps && ps.exists) { const pc = { replies: Math.max(0, (ps.data().replies || 0) - 1), updatedAt: now() }; tx.update(pr, pc); hid = { id: p.id, ...ps.data(), ...pc }; }
       if (!reply) hid = { id: target, ...s.data(), ...ch };
     });
-    if (hid) put(hid);
+    if (hid) { put(hid); if (hid.status === 'hidden' || reply) await settle(reply ? (await C.replies.doc(target).get()).data().uid : hid.uid); }
     return { body: { ok: true } };
   };
   R['POST leave'] = async (req) => {
@@ -434,11 +517,13 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
         else if (x.status === 'live') await db.runTransaction(async (tx) => { const pr = C.posts.doc(x.postId), p = await tx.get(pr); if (p.exists) { const pc = { replies: Math.max(0, (p.data().replies || 0) - 1), updatedAt: now() }; tx.update(pr, pc); put({ id: p.id, ...p.data(), ...pc }); } });
       }
     }
+    const named = await C.posts.where('helpers', 'array-contains', me.handle).get();
+    for (const d of named.docs) { const x = { helpers: d.data().helpers.filter((h) => h !== me.handle), updatedAt: t }; await d.ref.update(x); put({ id: d.id, ...d.data(), ...x }); }
     const ns = await C.notices.where('uid', '==', me.uid).get(); for (const d of ns.docs) await d.ref.delete();
     // Someone removed for bad behaviour keeps only that mark, so leaving and joining again does not clear it.
     if (standing(me) !== 'ok' || me.strikes) {
       await C.members.doc(me.uid).set({ name: 'Former member', handle: me.handle, color: '', verified: false, role: '', status: me.status, strikes: me.strikes || 0, pausedUntil: me.pausedUntil || 0, joinedAt: me.joinedAt, left: true });
-      await C.handles.doc(me.handle.toLowerCase()).update({ off: true, name: 'Former member' });
+      await C.handles.doc(me.handle.toLowerCase()).update({ off: true, rank: 0, name: 'Former member' });
     } else { await C.members.doc(me.uid).delete(); await C.handles.doc(me.handle.toLowerCase()).delete(); }
     return { body: { ok: true } };
   };
@@ -448,7 +533,7 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     if (!t.email || t.email_verified !== true) return null;
     for (const id of new Set([t.email, t.email.toLowerCase()])) {
       const s = await C.admins.doc(id).get();
-      if (s.exists) { const d = s.data(); return d.active === false || d.status === 'suspended' || d.status === 'revoked' ? null : { email: t.email.toLowerCase(), super: d.role === 'super-admin' }; }
+      if (s.exists) { const d = s.data(); return d.active === false || d.status === 'suspended' || d.status === 'revoked' ? null : { email: t.email.toLowerCase(), super: /^super[-_ ]?admin$/i.test(String(d.role || '')) }; }
     }
     return null;
   }
@@ -470,7 +555,7 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     try { total = (await C.members.count().get()).data().count; posts = (await C.posts.where('status', '==', 'live').count().get()).data().count; } catch (e) { log.warn('pack: count failed: ' + e.message); }
     return { body: { admin: a, config: Object.fromEntries([...Object.keys(CFG.FIELDS), 'topics'].map((k) => [k, c[k]])), fields: CFG.FIELDS, queue, members: mem.docs.map((d) => adminMember(d.data())), total, posts, audit: act.docs.map((d) => d.data()) } };
   };
-  const adminMember = (m) => ({ ...who(m), joinedAt: m.joinedAt, strikes: m.strikes || 0, status: standing(m), pausedUntil: m.pausedUntil || 0 });
+  const adminMember = (m) => ({ ...who(m), joinedAt: m.joinedAt, strikes: m.strikes || 0, status: standing(m), pausedUntil: m.pausedUntil || 0, level: T.level(m, cfg, now()), score: T.score(m, now()), facts: T.facts(m, now()) });
   R['GET admin/member'] = async (req) => {
     await admin(req);
     const q = String(req.query.q || '').replace(/^@+/, '').toLowerCase();
@@ -491,16 +576,17 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     const a = await admin(req), c = await config(), { type, id, action } = req.body;
     if (!['post', 'reply'].includes(type) || !['keep', 'remove', 'pin', 'unpin'].includes(action) || !isId(id)) no(400, 'bad', 'That did not work.');
     if (/pin/.test(action) && type !== 'post') no(400, 'bad', 'Only posts can be pinned.');
-    let post = null, photoGone = false;
+    let post = null, photoGone = false, writer = null;
     await db.runTransaction(async (tx) => {
       const ref = (type === 'post' ? C.posts : C.replies).doc(id), s = await tx.get(ref);
       if (!s.exists) no(404, 'gone', 'Already gone.');
       const x = s.data();
       if (!['live', 'hidden'].includes(x.status)) no(404, 'gone', 'Already gone.');
+      writer = x.uid;
       const ar = C.members.doc(x.uid), as = await tx.get(ar), pr = type === 'reply' ? C.posts.doc(x.postId) : null, ps = pr ? await tx.get(pr) : null;
       let ch = { updatedAt: now() }, back = 0;
       if (action === 'pin' || action === 'unpin') ch.pinned = action === 'pin';
-      if (action === 'keep') { ch = { ...ch, status: 'live', cleared: true, reports: 0, struck: false }; if (x.status === 'hidden') { back = 1; if (x.struck && as.exists) tx.update(ar, unstrike(as.data(), c)); } }
+      if (action === 'keep') { ch = { ...ch, status: 'live', cleared: true, reports: 0, flagged: 0, struck: false }; if (x.status === 'hidden') { back = 1; if (x.struck && as.exists) tx.update(ar, unstrike(as.data(), c)); } }
       if (action === 'remove') { ch = { ...ch, status: 'removed', pinned: false, reports: 0 }; photoGone = !!x.photo; if (x.status === 'live') back = -1; if (!x.struck) { ch.struck = true; if (as.exists) tx.update(ar, strike(as.data(), c)); } }
       tx.update(ref, ch);
       if (ps && ps.exists && back) { const pc = { replies: Math.max(0, (ps.data().replies || 0) + back), updatedAt: now() }; tx.update(pr, pc); post = { id: x.postId, ...ps.data(), ...pc }; }
@@ -510,8 +596,9 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     if (photoGone && photos) await photos.del(id).catch((e) => log.warn('pack: photo not deleted: ' + e.message));
     if (action === 'keep') { // whoever reported something that was fine
       const rs = await C.reports.where('target', '==', id).get();
-      for (const d of rs.docs) if (!d.data().judged) { await d.ref.update({ judged: 'fine' }); await db.runTransaction(async (tx) => { const mr = C.members.doc(d.data().by), m = await tx.get(mr); if (m.exists) tx.update(mr, { falseReports: (m.data().falseReports || 0) + 1 }); }); }
+      for (const d of rs.docs) if (!d.data().judged) { await d.ref.update({ judged: 'fine' }); await db.runTransaction(async (tx) => { const mr = C.members.doc(d.data().by), m = await tx.get(mr); if (m.exists) tx.update(mr, { falseReports: (m.data().falseReports || 0) + 1 }); }); await settle(d.data().by); }
     }
+    if (writer) await settle(writer);
     await note(a, action + ' ' + type, id);
     return { body: { ok: true } };
   };
@@ -526,7 +613,7 @@ module.exports = function createPack({ db, verifyToken, photos, now = Date.now, 
     if (b.status === 'paused') { const c = await config(); ch.pausedUntil = now() + c.muteDays * DAY; }
     if (b.status === 'removed') Object.assign(ch, { status: 'removed', removedBy: a.email });
     if (!Object.keys(ch).length) no(400, 'bad', 'Nothing to change.');
-    await C.members.doc(uid).update(ch);
+    await C.members.doc(uid).update(ch); await settle(uid);
     if ('verified' in ch || 'role' in ch) {
       const pub = {}; for (const k of ['verified', 'role']) if (k in ch) pub[k] = ch[k];
       await C.handles.doc(h).update(pub); people = null;

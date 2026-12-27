@@ -34,4 +34,21 @@ function locate(lat, lng) {
   }
   return best ? { district: best.n, state: best.s } : null;
 }
-module.exports = { locate };
+
+// ---- towns: every post names one. GeoNames (CC BY 4.0), districts from the outlines above. ----
+const TOWNS = new Map();
+for (const [n, s, d, lat, lng, k] of require('./cities.json')) TOWNS.set((n + ', ' + s).toLowerCase(), { city: n, state: s, district: d, lat, lng, k });
+/** The town for "Udupi, Karnataka", or null. */
+const town = (key) => TOWNS.get(String(key || '').trim().toLowerCase()) || null;
+function km(a, b) {
+  const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2), y = Math.sin((b.lng - a.lng) * r / 2);
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(x * x + Math.cos(a.lat * r) * Math.cos(b.lat * r) * y * y)));
+}
+/** The town a point is in or closest to; a big city reaches further than a small one. */
+function nearest(lat, lng) {
+  if (!locate(lat, lng)) return null;
+  const at = { lat: Number(lat), lng: Number(lng) }; let best = null, least = Infinity;
+  for (const t of TOWNS.values()) if (t.k) { const d = km(at, t) - 0.25 * Math.sqrt(t.k); if (d < least) { least = d; best = t; } }
+  return best;
+}
+module.exports = { locate, town, nearest, km };

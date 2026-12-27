@@ -47,12 +47,12 @@
       <p class="pk-err" id="err" role="alert" hidden></p>
       </div>
       <div class="pk-tools">
-        <button type="button" id="tPlace" aria-pressed="false">Add my district</button><button type="button" id="tPhoto" hidden>Add a photo</button><button type="button" id="tHelp" aria-pressed="false">I need help</button>
+        <button type="button" id="tPlace" aria-pressed="false">Choose your city</button><button type="button" id="tPhoto" hidden>Add a photo</button><button type="button" id="tHelp" aria-pressed="false">I need help</button>
         <span class="pk-count" id="count" aria-live="off"></span><button type="button" class="pk-quiet" data-unwrite>Cancel</button><button class="pk-btn" id="send" data-send disabled>Post</button>
       </div><input type="file" id="file" accept="image/*" hidden>
     </div>
   </form>
-  <div class="pk-bar" id="bar"><div class="pk-tabs" role="group" aria-label="Show"><button type="button" data-only="" aria-pressed="true">All</button><button type="button" data-only="near" aria-pressed="false">Near me</button><button type="button" data-only="urgent" aria-pressed="false">Needs help</button><button type="button" data-only="verified" aria-pressed="false">Verified</button></div>
+  <div class="pk-bar" id="bar"><div class="pk-tabs" role="group" aria-label="Show"><button type="button" data-only="" aria-pressed="true">All</button><button type="button" data-only="near" aria-pressed="false">Near me</button><button type="button" data-only="urgent" aria-pressed="false">Needs help</button><button type="button" data-only="trusted" aria-pressed="false">Trusted</button></div>
     <div class="pk-bar-r"><button type="button" id="sort" aria-pressed="false">Latest</button><button type="button" id="region">All India</button></div><button type="button" id="filter" aria-label="Sort and place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11M19 7h2M3 17h3M11 17h10"/><circle cx="16.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button></div>
   <div class="pk-title" id="title" hidden></div>
   <button type="button" class="pk-new" id="new" hidden>New posts</button>
@@ -62,8 +62,9 @@
 </section>
 <aside class="pk-right">
   <form class="pk-search" role="search" data-search><label class="sr" for="q">Search posts</label><input id="q" type="search" placeholder="Search posts and people" enterkeyhint="search" maxlength="60"><button aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></form>
+  <section class="pk-panel" id="trendPanel" hidden><h2>Trending</h2><div id="trendList"></div></section>
   <section class="pk-panel"><h2>Topics</h2><div id="topicList"></div></section>
-  <section class="pk-panel" id="verPanel" hidden><h2>Verified people</h2><div id="verList"></div></section>
+  <section class="pk-panel" id="verPanel" hidden><h2>Trusted people</h2><div id="verList"></div></section>
   <p class="pk-small"><button type="button" data-rules>House rules</button> <span aria-hidden="true">·</span> <a href="/policy">Privacy</a></p>
 </aside>
 </main>

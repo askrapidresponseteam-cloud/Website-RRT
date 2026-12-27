@@ -5,9 +5,9 @@
  */
 const TOPICS = [
   { tag: 'Rescue', label: 'Rescue', icon: 'help', note: 'Ask and offer help' },
-  { tag: 'CommunityDogs', label: 'Community dogs', icon: 'paw', note: 'Feeding, care, neighbours' },
+  { tag: 'CommunityCompanions', label: 'Community companions', icon: 'paw', note: 'Feeding, care, neighbours' },
   { tag: 'Wildlife', label: 'Wildlife', icon: 'camera', note: 'Birds, snakes, monkeys' },
-  { tag: 'Adoption', label: 'Adoption', icon: 'home', note: 'Homes, fostering' },
+  { tag: 'Adoption', label: 'Adoption', icon: 'home', note: 'Homes, fostering', hidden: true },
 ];
 
 // key: [default, kind, min or max length, max, label for the admin page, group]
@@ -33,6 +33,12 @@ const FIELDS = {
   threadDays: [14, 'int', 1, 365, 'Days a post stays open to replies', 'Limits'],
   hideAfterReports: [3, 'int', 2, 50, 'Different people flagging before a post or reply hides itself', 'Safety'],
   reporterMinHours: [0, 'int', 0, 720, 'Hours after joining before reports count', 'Safety'],
+  trust: [true, 'bool', 0, 0, 'Trust scores and Trusted badges (off = everyone the same)', 'Trust'],
+  trustDays: [14, 'int', 0, 365, 'Days on Pack before someone can be Trusted', 'Trust'],
+  trustScore: [60, 'int', 30, 95, 'Score needed for Trusted (0 to 100)', 'Trust'],
+  trending: [true, 'bool', 0, 0, 'Show Trending', 'Trending and places'],
+  trendDays: [7, 'int', 1, 30, 'Days Trending looks back', 'Trending and places'],
+  nearKm: [60, 'int', 5, 500, 'How far Near me reaches (km)', 'Trending and places'],
   muteAtStrikes: [2, 'int', 1, 20, 'Strikes before a pause', 'Safety'],
   muteDays: [7, 'int', 1, 90, 'Days a pause lasts', 'Safety'],
   banAtStrikes: [3, 'int', 2, 20, 'Strikes before removal', 'Safety'],
@@ -54,9 +60,10 @@ function clean(input) {
         const tag = String((t && t.tag) || '').replace(/^#/, '').trim();
         const label = String((t && t.label) || '').trim().slice(0, 28);
         if (!/^[A-Za-z][A-Za-z0-9]{1,23}$/.test(tag) || !label) return { error: 'Each topic needs a tag (letters and numbers) and a label.' };
-        list.push({ tag, label, icon: ICONS.has(t.icon) ? t.icon : 'paw', note: String((t && t.note) || '').trim().slice(0, 40) });
+        list.push({ tag, label, icon: ICONS.has(t.icon) ? t.icon : 'paw', note: String((t && t.note) || '').trim().slice(0, 40), hidden: t.hidden === true });
       }
       if (new Set(list.map((t) => t.tag.toLowerCase())).size !== list.length) return { error: 'Two topics have the same tag.' };
+      if (list.every((t) => t.hidden)) return { error: 'Show at least one topic.' };
       out.topics = list;
       continue;
     }
@@ -81,7 +88,8 @@ const merge = (saved) => ({ ...DEFAULTS, ...(saved || {}) });
 /** What a visitor's browser is told (never the blocked words or safety numbers). */
 function publicView(c) {
   const o = {};
-  for (const k of ['enabled', 'posting', 'joining', 'membersOnly', 'photos', 'links', 'name', 'tagline', 'prompt', 'welcome', 'contact', 'officer', 'postMax', 'threadDays', 'topics']) o[k] = c[k];
+  for (const k of ['enabled', 'posting', 'joining', 'membersOnly', 'photos', 'links', 'name', 'tagline', 'prompt', 'welcome', 'contact', 'officer', 'postMax', 'threadDays', 'trust', 'trending', 'topics']) o[k] = c[k];
+  o.topics = c.topics.filter((t) => !t.hidden).map(({ hidden, ...t }) => t);
   return o;
 }
 module.exports = { FIELDS, DEFAULTS, clean, merge, publicView };

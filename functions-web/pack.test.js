@@ -1,7 +1,7 @@
 'use strict';
 /* node functions-web/pack.test.js : the Pack backend, whole, on an in-memory database. */
 const assert = require('assert');
-const fakeDb = require('./pack/fakedb'), create = require('./pack/core'), { check, cruel, mask } = require('./pack/filter'), { locate } = require('./pack/place');
+const fakeDb = require('./pack/fakedb'), create = require('./pack/core'), { check, cruel, mask } = require('./pack/filter'), { locate, nearest, town } = require('./pack/place');
 let n = 0, clock = Date.UTC(2026, 11, 28, 6), db, store, h;
 const T = async (name, fn) => { try { await fn(); n++; } catch (e) { console.error('FAIL ' + name + '\n' + e.stack); process.exit(1); } };
 function fresh() {
@@ -14,11 +14,12 @@ const call = async (method, path, who, data = {}) => { clock += 1; const r = awa
 const good = async (...a) => { const r = await call(...a); assert.strictEqual(r.status, 200, JSON.stringify(r.body)); return r.body; };
 const bad = async (code, ...a) => { const r = await call(...a); assert.strictEqual(r.body.error, code, JSON.stringify(r.body)); assert.ok(r.status >= 400); return r; };
 const join = (w, handle) => good('POST', 'join', w, { name: w[0].toUpperCase() + w.slice(1) + ' Rao', handle: handle || w, agree: true, adult: true });
-const post = async (w, body, more) => { clock += 20000; return (await good('POST', 'post', w, { body, ...more })).post; };
+const post = async (w, body, more) => { clock += 20000; return (await good('POST', 'post', w, { body, city: 'Pune, Maharashtra', ...more })).post; };
 const feed = async (q) => { clock += 7000; return good('GET', 'feed', null, q); };
-const UDUPI = { lat: 13.34, lng: 74.75 };
+const UDUPI = { city: 'Udupi, Karnataka' };
 
 const W = 'st' + 'ray'; // the word is never written out here
+const i9 = (w) => (Number(w.slice(3)) % 2 ? 'cruelty' : 'false');
 (async () => {
   await T('the filter stops what it should', () => {
     for (const [code, s] of [['phone', 'call me 98765 43210'], ['phone', '+91-9876543210 now'], ['phone', '९८७६५४३२१० पर कॉल करें'], ['phone', 'ನನ್ನ ನಂಬರ್ ೯೮೭೬೫೪೩೨೧೦'], ['phone', 'nine eight seven six five four three two one zero'], ['email', 'mail a.b@gmail.com'],
@@ -43,13 +44,16 @@ const W = 'st' + 'ray'; // the word is never written out here
   await T('districts from a location, and nothing outside India', () => {
     assert.deepStrictEqual(locate(13.34, 74.75), { district: 'Udupi', state: 'Karnataka' });
     assert.strictEqual(locate(28.61, 77.21).state, 'Delhi'); assert.ok(/Mumbai/.test(locate(19.07, 72.88).district));
+    for (const [a, b, n] of [[13.34, 74.75, 'Udupi'], [12.93, 77.62, 'Bengaluru'], [28.63, 77.22, 'Delhi'], [13.353, 74.787, 'Manipal'], [19.07, 72.87, 'Mumbai'], [12.91, 74.85, 'Mangaluru']]) assert.strictEqual(nearest(a, b).city, n);
+    assert.strictEqual(nearest(51.5, -0.1), null); assert.strictEqual(town('nowhere, karnataka'), null); assert.strictEqual(town(' udupi, KARNATAKA').city, 'Udupi');
+    const list = require('../assets/pack/cities.json'); for (const x of list) assert.ok(town(x.split('|')[0]), x); // everything the page offers, the server takes
     for (const p of [[51.5, -0.1], [null, null], ['x', 1], [0, 0], [10, 70]]) assert.strictEqual(locate(...p), null);
   });
   fresh();
   await T('reading needs no account; writing does', async () => {
     assert.deepStrictEqual((await feed()).posts, []);
-    for (const w of [null, 'bad', 'anon', 'unverified']) await bad('signin', 'POST', 'post', w, { body: 'hi' });
-    await bad('join', 'POST', 'post', 'meera', { body: 'hi' });
+    for (const w of [null, 'bad', 'anon', 'unverified']) await bad('signin', 'POST', 'post', w, { body: 'hi', ...UDUPI });
+    await bad('join', 'POST', 'post', 'meera', { body: 'hi', ...UDUPI });
     assert.strictEqual((await good('GET', 'me', 'meera')).me, null);
   });
   await T('joining', async () => {
@@ -63,34 +67,35 @@ const W = 'st' + 'ray'; // the word is never written out here
   });
   const LONG = String.fromCharCode(8212);   // a long dash, typed by a person
   let p1;
-  await T('posting: place comes from the device point only, and the point is not kept', async () => {
+  await T('every post has a city, from the list only, and an exact point is never kept', async () => {
     p1 = await post('meera', 'Need a ride to the vet for a pup ' + LONG + ' anyone? #Rescue', { ...UDUPI, urgent: true, place: 'Paris', verified: true, likes: 99 });
     assert.strictEqual(p1.place, 'Udupi, Karnataka'); assert.ok(p1.urgent && !p1.verified && p1.likes === 0); assert.ok(![8211, 8212].some((c) => p1.body.includes(String.fromCharCode(c))));
-    const raw = JSON.stringify([...db.data.get('pack_posts').values()]); assert.ok(!raw.includes('13.34') && !raw.includes('74.75'));
-    await bad('place', 'POST', 'post', 'ravi', { body: 'x', lat: 51.5, lng: 0 });
-    await bad('phone', 'POST', 'post', 'ravi', { body: 'call 9876543210' });
-    await bad('long', 'POST', 'post', 'ravi', { body: 'ab '.repeat(400) });
-    await bad('photo', 'POST', 'post', 'ravi', { body: 'pic', photo: 'data:image/jpeg;base64,AAAA' });
+    const raw = JSON.stringify([...db.data.get('pack_posts').values()]); assert.ok(!raw.includes('13.34') && !raw.includes('74.7'));
+    assert.deepStrictEqual(await good('POST', 'place', null, { lat: 13.34, lng: 74.75 }), { city: 'Udupi, Karnataka' }); await bad('place', 'POST', 'place', null, { lat: 51.5, lng: 0 });
+    for (const city of [undefined, '', 'Paris', 'Udupi', { a: 1 }]) await bad('city', 'POST', 'post', 'ravi', { body: 'x is here', city }); assert.strictEqual((await good('GET', 'me', 'meera')).me.city, 'Udupi, Karnataka');
+    await bad('phone', 'POST', 'post', 'ravi', { body: 'call 9876543210', ...UDUPI });
+    await bad('long', 'POST', 'post', 'ravi', { body: 'ab '.repeat(400), ...UDUPI });
+    await bad('photo', 'POST', 'post', 'ravi', { body: 'pic', photo: 'data:image/jpeg;base64,AAAA', ...UDUPI });
   });
   await T('nothing private leaves the server', async () => {
     const out = JSON.stringify([await feed(), await good('GET', 'post', null, { id: p1.id }), await good('GET', 'people', null, { q: 'mee' }), await good('GET', 'config')]);
     for (const s of ['u_meera', '@x.in', 'uid', 'blockedWords', 'hideAfterReports']) assert.ok(!out.includes(s), s);
   });
   await T('limits: too fast, the same twice, and a new member\u2019s day', async () => {
-    await bad('fast', 'POST', 'post', 'meera', { body: 'again' }); clock += 20000;
-    await bad('same', 'POST', 'post', 'meera', { body: 'need a RIDE to the vet for a pup - anyone?  #Rescue' });
+    await bad('fast', 'POST', 'post', 'meera', { body: 'again', ...UDUPI }); clock += 20000;
+    await bad('same', 'POST', 'post', 'meera', { body: 'need a RIDE to the vet for a pup - anyone?  #Rescue', ...UDUPI });
     await post('meera', 'two'); await post('meera', 'three'); clock += 20000;
-    await bad('limit', 'POST', 'post', 'meera', { body: 'four' });
+    await bad('limit', 'POST', 'post', 'meera', { body: 'four', ...UDUPI });
     clock += 86400000; await post('meera', 'next day');
   });
   await T('an abusive post goes up hidden; pure abuse and threats do not', async () => {
     const p = await post('kiran', 'That madarchod guard kicks the pups #Rescue'); assert.strictEqual(p.body, 'That **** guard kicks the pups #Rescue');
     assert.ok(!JSON.stringify([...db.data.get('pack_posts').values()]).includes('madarchod')); clock += 20000;
-    await bad('abuse', 'POST', 'post', 'kiran', { body: 'madarchod bhenchod' }); await bad('threat', 'POST', 'post', 'kiran', { body: 'I will kill you' });
+    await bad('abuse', 'POST', 'post', 'kiran', { body: 'madarchod bhenchod', ...UDUPI }); await bad('threat', 'POST', 'post', 'kiran', { body: 'I will kill you', ...UDUPI });
     await good('POST', 'remove', 'kiran', { id: p.id });
   });
   await T('the same tap sent twice makes one post', async () => {
-    const a = await post('ravi', 'Kite rescued #Wildlife', { key: 'abcdefgh1' }), b = await good('POST', 'post', 'ravi', { body: 'Kite rescued #Wildlife', key: 'abcdefgh1' });
+    const a = await post('ravi', 'Kite rescued #Wildlife', { key: 'abcdefgh1' }), b = await good('POST', 'post', 'ravi', { body: 'Kite rescued #Wildlife', key: 'abcdefgh1', ...UDUPI });
     assert.strictEqual(a.id, b.post.id);
   });
   await T('likes count once each, even at the same moment, and undo', async () => {
@@ -129,12 +134,12 @@ const W = 'st' + 'ray'; // the word is never written out here
     await bad('notadmin', 'GET', 'admin/state', 'old'); await bad('super', 'POST', 'admin/member', 'dist', { handle: 'ravi', verified: true });
     await good('POST', 'admin/member', 'boss', { handle: 'ravi', verified: true, role: 'Rescuer' });
     await good('POST', 'reply', 'asha', { id: p1.id, body: '@@ravi please' });
-    assert.ok((await feed({ only: 'verified' })).posts.every((p) => p.handle === 'ravi' && p.role === 'Rescuer'));
+    assert.ok((await feed({ only: 'trusted' })).posts.every((p) => p.handle === 'ravi' && p.role === 'Rescuer'));
     assert.strictEqual((await good('GET', 'people')).people.length, 1);
   });
   await T('filters, places and search', async () => {
-    assert.strictEqual((await feed({ tag: 'wildlife' })).posts.length, 1); assert.strictEqual((await feed({ place: 'Udupi' })).posts.length, 1); assert.strictEqual((await feed({ place: 'karnataka' })).posts.length, 1);
-    const f = await feed(); assert.strictEqual(f.counts.rescue, 1); assert.strictEqual(f.places[0].district, 'Udupi');
+    assert.strictEqual((await feed({ tag: 'wildlife' })).posts.length, 1); assert.strictEqual((await feed({ place: 'Udupi, Karnataka' })).posts.length, 1); assert.strictEqual((await feed({ place: 'karnataka' })).posts.length, 1);
+    const f = await feed(); assert.strictEqual(f.counts.rescue, 1); assert.ok(f.places.some((x) => x.city === 'Udupi'));
     assert.strictEqual((await feed({ only: 'urgent' })).posts.length, 1);
     await bad('own', 'POST', 'solved', 'ravi', { id: p1.id }); await good('POST', 'solved', 'meera', { id: p1.id });
     assert.strictEqual((await feed({ only: 'urgent' })).posts.length, 0);
@@ -156,10 +161,10 @@ const W = 'st' + 'ray'; // the word is never written out here
     assert.strictEqual((await good('GET', 'admin/state', 'dist')).queue.length, 0);
   });
   await T('strikes pause, then remove; SOS wording is there', async () => {
-    for (let i = 0; i < 2; i++) { const p = await post('dev', 'rude thing ' + i); await good('POST', 'admin/moderate', 'boss', { type: 'post', id: p.id, action: 'remove' }); }
-    clock += 20000; const r = await bad('paused', 'POST', 'post', 'dev', { body: 'hello' }); assert.ok(/SOS/.test(r.body.message));
+    for (let i = 0; i < 2; i++) { clock += 86400000; const p = await post('dev', 'rude thing ' + i); await good('POST', 'admin/moderate', 'boss', { type: 'post', id: p.id, action: 'remove' }); }
+    clock += 20000; const r = await bad('paused', 'POST', 'post', 'dev', { body: 'hello', ...UDUPI }); assert.ok(/SOS/.test(r.body.message));
     clock += 8 * 86400000; const p = await post('dev', 'back again'); await good('POST', 'admin/moderate', 'boss', { type: 'post', id: p.id, action: 'remove' });
-    clock += 20000; await bad('removed', 'POST', 'post', 'dev', { body: 'hello' });
+    clock += 20000; await bad('removed', 'POST', 'post', 'dev', { body: 'hello', ...UDUPI });
     await good('POST', 'leave', 'dev', { confirm: true }); await bad('joined', 'POST', 'join', 'dev', { name: 'Dev Two', handle: 'devtwo', agree: true, adult: true });
     await good('POST', 'admin/member', 'boss', { handle: 'dev', status: 'ok' });
   });
@@ -167,7 +172,7 @@ const W = 'st' + 'ray'; // the word is never written out here
     await bad('super', 'POST', 'admin/config', 'dist', { set: { name: 'X' } });
     await bad('setting', 'POST', 'admin/config', 'boss', { set: { postMax: 5 } }); await bad('setting', 'POST', 'admin/config', 'boss', { set: { hack: 1 } }); await bad('setting', 'POST', 'admin/config', 'boss', { set: { name: ' ' } });
     await good('POST', 'admin/config', 'boss', { set: { name: 'Adda', posting: false, blockedWords: 'jackfruit, xyz' } });
-    assert.strictEqual((await good('GET', 'config')).name, 'Adda'); clock += 20000; await bad('readonly', 'POST', 'post', 'asha', { body: 'x' });
+    assert.strictEqual((await good('GET', 'config')).name, 'Adda'); clock += 20000; await bad('readonly', 'POST', 'post', 'asha', { body: 'x', ...UDUPI });
     await good('POST', 'admin/config', 'boss', { set: { posting: true, membersOnly: true } }); assert.strictEqual((await post('asha', 'nice Jackfruit, thanks')).body, 'nice ****, thanks');
     await bad('signin', 'GET', 'feed', null); assert.strictEqual((await call('GET', 'feed', 'asha')).cache, 'private, no-store');
     await good('POST', 'admin/config', 'boss', { set: { membersOnly: false, enabled: false } }); await bad('closed', 'GET', 'feed', null);
@@ -176,7 +181,7 @@ const W = 'st' + 'ray'; // the word is never written out here
   await T('photos: checked, served, gone with the post; intimate goes at the first report', async () => {
     const jpg = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 7)]).toString('base64');
     const exif = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE1]), Buffer.from('xxExif'), Buffer.alloc(300, 7)]).toString('base64');
-    clock += 20000; await bad('photo', 'POST', 'post', 'asha', { body: 'gps inside', photo: exif });
+    clock += 20000; await bad('photo', 'POST', 'post', 'asha', { body: 'gps inside', photo: exif, ...UDUPI });
     const p = await post('asha', 'Pups are well', { photo: jpg }); assert.strictEqual((await call('GET', 'photo', null, { id: p.id })).type, 'image/jpeg');
     await good('POST', 'report', 'ravi', { id: p.id, reason: 'intimate' }); await bad('gone', 'GET', 'photo', null, { id: p.id }); assert.strictEqual((await good('GET', 'me', 'asha')).me.strikes, 0);
     await good('POST', 'admin/moderate', 'boss', { type: 'post', id: p.id, action: 'remove' }); assert.strictEqual(store.size, 0); assert.strictEqual((await good('GET', 'me', 'asha')).me.strikes, 1);
@@ -191,7 +196,7 @@ const W = 'st' + 'ray'; // the word is never written out here
     for (const w of ['f1', 'f2', 'f3']) await good('POST', 'report', w, { id: q.id, reply: r.id, reason: 'cruelty' }); // ravi is verified: a red reply still goes at 3
     assert.strictEqual((await good('GET', 'post', null, { id: q.id })).replies.length, 0); assert.strictEqual((await good('GET', 'post', null, { id: q.id })).post.replies, 0);
     // Words the check missed: red from the second cruelty flag. One flag alone cannot paint anyone red.
-    const m = await post('kiran', 'Tonight I sort out that noisy lot for good'); assert.ok(!m.cruel);
+    clock += 86400000; const m = await post('kiran', 'Tonight I sort out that noisy lot for good'); assert.ok(!m.cruel);
     await good('POST', 'report', 'f1', { id: m.id, reason: 'cruelty' }); assert.ok(!(await good('GET', 'post', null, { id: m.id })).post.cruel);
     await good('POST', 'report', 'f2', { id: m.id, reason: 'cruelty' }); assert.ok((await good('GET', 'post', null, { id: m.id })).post.cruel);
     await good('POST', 'admin/moderate', 'boss', { type: 'post', id: m.id, action: 'keep' }); assert.ok(!(await good('GET', 'post', null, { id: m.id })).post.cruel);
@@ -218,11 +223,75 @@ const W = 'st' + 'ray'; // the word is never written out here
     await feed(); db.stats.reads = 0; for (let i = 0; i < 500; i++) await good('GET', 'feed', null);
     assert.ok(db.stats.reads <= 2, String(db.stats.reads));
   });
+  await T('trust: earned by time, different people and helping; seen as a badge, never a number', async () => {
+    fresh(); await db.collection('admins').doc('boss@x.in').set({ role: 'super-admin' });
+    for (const w of ['neha', 'omar', 'pia', 'qadir', 'rhea', 'sam']) await join(w, w + '_x');
+    const lv = async (w) => (await good('GET', 'me', w)).me.level;
+    assert.strictEqual(await lv('neha'), 'new');
+    const ask = await post('omar', 'Need a cage for a hurt pup', { urgent: true }), ask2 = await post('pia', 'Cat stuck on a ledge', { urgent: true });
+    for (const a of [ask, ask2]) await good('POST', 'reply', 'neha', { id: a.id, body: 'On my way' });
+    const own = await post('neha', 'Night feeding done');
+    for (const w of ['omar', 'pia', 'qadir', 'rhea']) for (const on of [true, false, true]) await good('POST', 'act', w, { id: own.id, kind: 'like', on });
+    // named as the one who helped: only people who replied, and never yourself
+    const d = await good('POST', 'solved', 'omar', { id: ask.id, helped: ['neha_x', 'sam_x', 'omar_x'] }); assert.deepStrictEqual(d.post.helpers, ['neha_x']);
+    await good('POST', 'solved', 'pia', { id: ask2.id, helped: ['NEHA_X'] }); await good('POST', 'solved', 'pia', { id: ask2.id, helped: ['neha_x'] });
+    assert.strictEqual((await good('GET', 'notices', 'neha')).notices.filter((x) => x.kind === 'thanks').length, 2);
+    assert.strictEqual(await lv('neha'), 'new'); // time still has to pass
+    assert.strictEqual((await feed()).posts.find((p) => p.id === own.id).trusted, false);
+    clock += 15 * 86400000; assert.strictEqual(await lv('neha'), 'trusted'); assert.strictEqual(await lv('sam'), 'member');
+    const f = await feed(); assert.ok(f.posts.find((p) => p.id === own.id).trusted); assert.ok(!f.posts.find((p) => p.id === ask.id).trusted);
+    assert.deepStrictEqual((await good('GET', 'people')).people.map((p) => p.handle), ['neha_x']);
+    const card = (await good('GET', 'person', null, { h: 'neha_x' })).person; assert.strictEqual(card.helped, 2);
+    const seen = JSON.stringify([f, card, await good('GET', 'me', 'neha')]); for (const w of ['score', 'fans', 'warmth', 'u_neha']) assert.ok(!seen.includes(w), w);
+    // a strike takes it away at once; an admin putting the post back returns it
+    const s = await post('neha', 'My sharp post'); await good('POST', 'admin/moderate', 'boss', { type: 'post', id: s.id, action: 'remove' });
+    assert.notStrictEqual(await lv('neha'), 'trusted'); assert.deepStrictEqual((await good('GET', 'people')).people.length, 0);
+    await good('POST', 'admin/member', 'boss', { handle: 'neha_x', status: 'ok' }); assert.strictEqual(await lv('neha'), 'trusted');
+  });
+  await T('a crowd that signs up to bury a true post cannot; settled members and any three on a red post can', async () => {
+    const p = await post('omar', 'Lake View society locked the water bowls away'); const mob = []; for (let i = 0; i < 9; i++) { mob.push('mob' + i); await join('mob' + i, 'mob' + i); }
+    for (const w of mob) await good('POST', 'report', w, { id: p.id, reason: i9(w) }); assert.strictEqual((await feed({ q: 'Lake View' })).posts.length, 1); assert.ok(!(await feed({ q: 'Lake View' })).posts[0].cruel);
+    for (const w of ['pia', 'qadir']) await good('POST', 'report', w, { id: p.id, reason: 'false' }); assert.strictEqual((await feed({ q: 'Lake View' })).posts.length, 0);
+    clock += 86400000; const r = await post('omar', 'I will poison the dogs here'); assert.ok(r.cruel); for (const w of ['mob0', 'mob1', 'mob2']) await good('POST', 'report', w, { id: r.id, reason: 'cruelty' }); await bad('gone', 'GET', 'post', null, { id: r.id });
+  });
+  await T('a ring of new accounts liking each other earns nothing; low trust loses reach, not its voice', async () => {
+    const own = await post('mob0', 'hello all'); for (let i = 1; i < 9; i++) await good('POST', 'act', 'mob' + i, { id: own.id, kind: 'like', on: true });
+    clock += 15 * 86400000; assert.strictEqual((await good('GET', 'me', 'mob0')).me.level, 'member');
+    for (let i = 0; i < 1; i++) { const x = await post('mob8', 'nasty ' + i); await good('POST', 'admin/moderate', 'boss', { type: 'post', id: x.id, action: 'remove' }); }
+    await good('POST', 'admin/member', 'boss', { handle: 'mob8', status: 'ok' }); db.data.get('pack_members').get('u_mob8').falseReports = 4;
+    assert.strictEqual((await good('GET', 'me', 'mob8')).me.level, 'low'); clock += 86400000; const q = await post('mob8', 'quiet words here');
+    assert.strictEqual((await feed({ q: 'quiet words' })).posts.length, 1); assert.strictEqual((await feed({ q: 'quiet words', sort: 'top' })).posts.length, 0);
+    const h1 = await post('pia', 'Water bowls out today'); assert.ok((await good('POST', 'reply', 'mob8', { id: h1.id, body: 'ok' })).reply.folded); assert.ok(!(await good('POST', 'reply', 'qadir', { id: h1.id, body: 'ok' })).reply.folded);
+    clock += 20000; await bad('limit', 'POST', 'post', 'mob8', { body: 'second today', ...UDUPI });
+  });
+  await T('trust can be switched off, and leaving takes the thanks along', async () => {
+    await good('POST', 'admin/config', 'boss', { set: { trust: false } }); assert.strictEqual((await good('GET', 'me', 'neha')).me.level, 'member'); assert.strictEqual((await good('GET', 'me', 'neha')).me.trust, null);
+    await good('POST', 'admin/config', 'boss', { set: { trust: true } }); await good('POST', 'leave', 'neha', { confirm: true }); assert.ok(!JSON.stringify(await feed()).includes('neha_x')); await bad('gone', 'GET', 'person', null, { h: 'neha_x' });
+  });
+  await T('trending: several people on a tag, posts people answer; never red, never one person alone', async () => {
+    fresh(); await db.collection('admins').doc('boss@x.in').set({ role: 'super-admin' }); for (const w of ['pia', 'qadir', 'rhea', 'sam', 'neha']) await join(w);
+    assert.deepStrictEqual((await feed()).trending, []);
+    await post('pia', 'Bowls out #SummerWater', UDUPI); await post('pia', 'More bowls #SummerWater #OnlyMe', UDUPI); assert.deepStrictEqual((await feed()).trending, []);
+    await post('qadir', 'Same here #SummerWater', { city: 'Mumbai, Maharashtra' }); let t = (await feed()).trending; assert.deepStrictEqual(t, [{ kind: 'tag', tag: 'summerwater', n: 3 }]);
+    const hot = await post('rhea', 'Kite rescued from a wire', { city: 'Manipal, Karnataka' }); for (const w of ['pia', 'qadir', 'sam', 'neha']) await good('POST', 'act', w, { id: hot.id, kind: 'like', on: true });
+    t = (await feed()).trending; assert.strictEqual(t.length, 2); assert.deepStrictEqual(t.find((x) => x.kind === 'post'), { kind: 'post', id: hot.id, text: 'Kite rescued from a wire', place: 'Manipal, Karnataka', n: 4 });
+    const lng = await post('sam', 'A very long story about how the whole lane came together to feed and water every single dog through the summer #SummerWater'); for (const w of ['pia', 'qadir', 'rhea']) await good('POST', 'act', w, { id: lng.id, kind: 'like', on: true });
+    assert.ok(/ every\.\.\.$|[a-z]\.\.\.$/.test((await feed()).trending.find((x) => x.id === lng.id).text)); await good('POST', 'remove', 'sam', { id: lng.id });
+    // near me: by distance, not by name
+    assert.strictEqual((await feed({ near: 'Udupi, Karnataka' })).posts.length, 3); assert.strictEqual((await feed({ near: 'Thane, Maharashtra' })).posts.length, 1);
+    clock += 8 * 86400000; assert.deepStrictEqual((await feed()).trending, []); await good('POST', 'admin/config', 'boss', { set: { trending: false } }); assert.ok(!('trending' in await feed()));
+  });
+  await T('hidden topics stay out of sight and can come back', async () => {
+    assert.ok(!(await good('GET', 'config')).topics.some((t) => t.label === 'Adoption' || 'hidden' in t)); const t = (await good('GET', 'admin/state', 'boss')).config.topics; assert.ok(t.find((x) => x.tag === 'Adoption').hidden);
+    await good('POST', 'admin/config', 'boss', { set: { topics: t.map((x) => ({ ...x, hidden: false })) } }); assert.strictEqual((await good('GET', 'config')).topics.length, 4);
+    await bad('setting', 'POST', 'admin/config', 'boss', { set: { topics: t.map((x) => ({ ...x, hidden: true })) } });
+    p1 = await post('pia', 'still here');
+  });
   await T('odd requests are refused calmly', async () => {
     for (const [m, p] of [['GET', 'nope'], ['POST', 'feed'], ['GET', '__proto__'], ['GET', 'constructor']]) assert.strictEqual((await call(m, p, 'ravi')).status, 404);
-    await bad('gone', 'GET', 'post', null, { id: '../../x' }); await bad('gone', 'GET', 'post', null, {}); await bad('bad', 'POST', 'act', 'ravi', { id: p1.id, kind: 'constructor', on: true });
+    await bad('gone', 'GET', 'post', null, { id: '../../x' }); await bad('gone', 'GET', 'post', null, {}); await bad('bad', 'POST', 'act', 'pia', { id: p1.id, kind: 'constructor', on: true });
     assert.strictEqual((await h({ method: 'POST', path: '/pack-api/post', headers: {}, query: {}, body: null })).status, 400);
-    await bad('gone', 'POST', 'reply', 'ravi', { id: { a: 1 }, body: 'x' });
+    await bad('gone', 'POST', 'reply', 'pia', { id: { a: 1 }, body: 'x' });
   });
   console.log('pack backend: ' + n + ' checks passed');
 })();
