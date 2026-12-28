@@ -49,6 +49,7 @@ html[data-look=light] .lawtv{background:transparent}
 #law-cards .dialog .solid:disabled{opacity:1;background:#2a3027;color:#aab29c;border-color:#4b5545}
 #law-cards .dialog .answer:disabled{opacity:1;color:#b9c0ab}
 #law-cards .dialog .answer.correct:disabled,#law-cards .dialog .answer.wrong:disabled{color:#f4f6ea}
-/* The category word on a card without a photo always fits its tile (MEDICINES was cut on a phone). */
+/* The category word on a card without a photo always fits its tile: sized by its letters (--n), for Georgia,
+   whose capitals are up to 0.86 of the type size wide (FOUNDATIONS was cut on a Mac, MEDICINES on a phone). */
 #law-cards .dialog .art.blank{container-type:inline-size}
-#law-cards .dialog .art .blank-word{font-size:clamp(9px,13.5cqw,40px);padding:0 4%;white-space:nowrap}
+#law-cards .dialog .art .blank-word{font-size:clamp(7px,min(13.5cqw,calc(106cqw / var(--n,12))),40px);padding:0 4%;white-space:nowrap}

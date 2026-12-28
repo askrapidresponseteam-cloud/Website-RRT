@@ -15,7 +15,7 @@ var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'
 var ABBR='PCA = Prevention of Cruelty to Animals Act, 1960. BNS = Bharatiya Nyaya Sanhita, 2023 (the criminal code since 1 July 2024). WPA = Wild Life (Protection) Act, 1972. ABC Rules = Animal Birth Control Rules, 2023. Transport Rules = Transport of Animals Rules, 1978. Slaughter Rules = Prevention of Cruelty to Animals (Slaughter House) Rules, 2001. Pet Shop Rules = Prevention of Cruelty to Animals (Pet Shop) Rules, 2018. Breeding Rules = Prevention of Cruelty to Animals (Dog Breeding and Marketing) Rules, 2017. Draught Rules = Prevention of Cruelty to Draught and Pack Animals Rules, 1965. RWA = resident welfare association. FIR = first information report, the police record that starts an investigation.';
 function photo(l,cls){
   if(IMG[l.img])return '<div class="'+cls+'"><img src="'+IMG[l.img]+'" alt="" loading="lazy" decoding="async" draggable="false">'+(cls==='photo'?'<span class="sectionmark">'+esc(l.section)+'</span>':'')+'</div>';
-  return '<div class="'+cls+' blank"><span class="blank-word">'+esc(l.category)+'</span>'+(cls==='photo'?'<span class="sectionmark">'+esc(l.section)+'</span>':'')+'</div>';
+  return '<div class="'+cls+' blank"><span class="blank-word" style="--n:'+l.category.length+'">'+esc(l.category)+'</span>'+(cls==='photo'?'<span class="sectionmark">'+esc(l.section)+'</span>':'')+'</div>';
 }
 laws.forEach(function(l,i){
   var el=document.createElement('button');el.type='button';el.className='cassette';el.style.setProperty('--c',l.color);

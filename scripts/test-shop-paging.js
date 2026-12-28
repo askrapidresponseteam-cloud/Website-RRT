@@ -168,7 +168,7 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
     const y = window.scrollY;
     const link = Array.prototype.find.call(document.querySelectorAll('#grid a[href^="/shop/p/"]'), (a) => a.getBoundingClientRect().top > 80);
     window.__wasHere = 1;
-    return { y, href: link.getAttribute('href'), n: document.querySelectorAll('#grid > :not(.skel-tile)').length };
+    return { y, top: Math.round(link.closest('#grid > *').getBoundingClientRect().top), href: link.getAttribute('href'), n: document.querySelectorAll('#grid > :not(.skel-tile)').length };
   });
   calls.length = 0;
   // A tap where it is (no scrolling to it first) opens "A closer look"; its "View full product
@@ -179,11 +179,12 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   await page.goBack({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelectorAll('#grid > :not(.skel-tile)').length > 0, null, { timeout: 15000 });
   await page.waitForTimeout(800);
+  const atTop = await page.evaluate((h) => Math.round(document.querySelector('#grid a[href="' + h + '"]').closest('#grid > *').getBoundingClientRect().top), at.href);
   const back = await page.evaluate(() => ({ y: window.scrollY, n: document.querySelectorAll('#grid > :not(.skel-tile)').length,
     fresh: !window.__wasHere, done: !document.getElementById('done').hidden }));
-  (back.n === at.n && Math.abs(back.y - at.y) <= 30)
-    ? pass('back from a product: the same ' + back.n + ' products, at the same place (' + back.y + ' of ' + at.y + ')' + (back.fresh ? '' : ' [the browser kept the page]'))
-    : fail('after back: ' + JSON.stringify(back) + ' wanted ' + JSON.stringify(at));
+  (back.n === at.n && Math.abs(atTop - at.top) <= 4)
+    ? pass('back from a product: the same ' + back.n + ' products, at the same place (' + (atTop - at.top) + ' px off)' + (back.fresh ? '' : ' [the browser kept the page]'))
+    : fail('after back: ' + JSON.stringify(back) + ' wanted ' + JSON.stringify(at) + ' got top ' + atTop);
   !calls.some((c) => c.p === 1) ? pass('nothing read again from the start') : fail('read again: ' + JSON.stringify(calls.map((c) => c.p)));
   back.done ? pass('and it still knows it has everything') : fail('the end of the list was forgotten');
   // A fresh visit starts at the top.
@@ -212,8 +213,8 @@ process.on('exit', () => { try { server.kill(); } catch (e) { /* gone */ } });
   const sameTop = await page.evaluate((h) => { const a = document.querySelector('#grid a[href="' + h + '"]'); return a ? Math.round(a.closest('#grid > *').getBoundingClientRect().top) : null; }, mid.at && mid.at.href);
   const midBack = await page.evaluate(() => { const anchor = () => { const t = Array.prototype.find.call(document.querySelectorAll('#grid > :not(.skel-tile)'), (el) => el.getBoundingClientRect().bottom > 120); const a = t && t.querySelector('a[href^="/shop/p/"]'); return t ? { href: a ? a.getAttribute('href') : '', top: Math.round(t.getBoundingClientRect().top) } : null; }; return { y: window.scrollY, at: anchor(), n: document.querySelectorAll('#grid > :not(.skel-tile)').length }; });
   // The same products in the same place on screen (the page above them may settle a little).
-  (midBack.n >= mid.n && mid.at && sameTop != null && Math.abs(sameTop - mid.at.top) <= 30 && mid.n < SEEN * PAGES)
-    ? pass('back part-way down: ' + midBack.n + ' products at the same place (' + midBack.y + ')') : fail('part-way back: ' + JSON.stringify([mid, midBack]));
+  (midBack.n >= mid.n && mid.at && sameTop != null && Math.abs(sameTop - mid.at.top) <= 4 && mid.n < SEEN * PAGES)
+    ? pass('back part-way down: ' + midBack.n + ' products at the same place (' + (sameTop - mid.at.top) + ' px off)') : fail('part-way back: ' + JSON.stringify([mid, midBack, sameTop]));
   for (let i = 0; i < 80; i++) {
     await page.mouse.wheel(0, 500); await page.waitForTimeout(60);
     if (await page.evaluate(() => !document.getElementById('done').hidden)) break;

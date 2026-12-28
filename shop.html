@@ -836,12 +836,23 @@
     else all[backUrl()] = { v: 1, at: Date.now(), vendor: S.vendor.id, simple: simple, filters: filtersStyle, veg: cfgVegOnly,
       sort: state.sort, cursor: cursor, hasMore: hasMore, clientSort: state.clientSort,
       pagesRead: pagesRead, total: state.total, facets: state.facets || [], mode: state.mode, facetsRead: !!state.facetsRead,
-      y: Math.round(window.scrollY || window.pageYOffset || 0), products: list };
+      y: Math.round(window.scrollY || window.pageYOffset || 0), anchor: backAnchor(), products: list };
     // Keep the newest two listings.
     Object.keys(all).sort(function (a, b) { return all[b].at - all[a].at; }).slice(2).forEach(function (k) { delete all[k]; });
     var lean = function (k, v) { return k === 'descriptionHtml' ? '' : v; };
     try { sessionStorage.setItem(BACK_KEY, JSON.stringify(all, lean)); }
     catch (e) { try { sessionStorage.removeItem(BACK_KEY); } catch (e3) { /* none */ } }
+  }
+  /* The place is a product, not a number of pixels: what stands above the list can be
+   * taller or shorter when it is drawn again (pictures, fonts, a notice), and the same
+   * number of pixels would then show other products. */
+  function backAnchor() {
+    var tiles = $('grid').children, i, r, a;
+    for (i = 0; i < tiles.length; i++) {
+      r = tiles[i].getBoundingClientRect();
+      if (r.bottom > 120 && (a = tiles[i].querySelector('a[href^="/shop/p/"]'))) return { href: a.getAttribute('href'), top: Math.round(r.top) };
+    }
+    return null;
   }
   window.addEventListener('pagehide', saveBack);
   function cameBack() {
@@ -870,7 +881,24 @@
     if (filtering && state.facetsRead) paintFilters();
     render();
     var y = Number(snap.y) || 0;
-    var put = function () { if (Math.abs((window.scrollY || 0) - y) > 2) window.scrollTo(0, y); };
+    var anchorTile = null;
+    if (y > 0 && snap.anchor && snap.anchor.href) {
+      Array.prototype.some.call($('grid').querySelectorAll('a[href^="/shop/p/"]'), function (a) {
+        if (a.getAttribute('href') !== snap.anchor.href) return false;
+        anchorTile = a; while (anchorTile.parentNode !== $('grid')) anchorTile = anchorTile.parentNode;
+        return true;
+      });
+    }
+    // At once: the site scrolls smoothly, and a slide down the list is not "where it was".
+    var jump = function (to) {
+      var root = document.documentElement, was = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto'; window.scrollTo(0, to); root.style.scrollBehavior = was;
+    };
+    var put = function () {
+      var now = window.scrollY || 0;
+      var to = anchorTile && anchorTile.isConnected ? now + anchorTile.getBoundingClientRect().top - snap.anchor.top : y;
+      if (Math.abs(now - to) > 2) jump(Math.max(0, to));
+    };
     requestAnimationFrame(function () {
       put();
       readAhead();
@@ -879,7 +907,9 @@
       var moved = false; var mark = function () { moved = true; };
       window.addEventListener('wheel', mark, { passive: true, once: true });
       window.addEventListener('touchstart', mark, { passive: true, once: true });
-      setTimeout(function () { if (!moved) put(); }, 350);
+      window.addEventListener('keydown', mark, { once: true });
+      window.addEventListener('mousedown', mark, { passive: true, once: true });
+      [120, 350, 800].forEach(function (ms) { setTimeout(function () { if (!moved) put(); }, ms); });
     });
     return true;
   }
