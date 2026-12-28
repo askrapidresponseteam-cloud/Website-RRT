@@ -739,21 +739,44 @@
   /* ------------------------------------------------------- the hand-off */
 
   var btn = $('checkout');
-  /* A WooCommerce bag of several lines is added to the store's cart in a
-   * window of the store's own site. Browsers only allow a window opened
-   * straight from the click, so it is opened here, before the price check,
-   * holding a short note, and closed again if checkout stops. */
+  /* The store's checkout opens in a tab of its own and this one goes on to the
+   * RRT shop. On their page the logo, "Continue shopping" and the bag icon all
+   * lead to the store's own site, and nobody but the store can change that:
+   * with a tab each, the RRT shop is still there. (A WooCommerce bag of several
+   * lines also needs the tab: it is filled there, line by line.)
+   * Browsers only allow a tab opened straight from the click, so it is opened
+   * here, before the price check, holding a short note, and closed again if
+   * checkout stops. Where there are no tabs (the page inside another app, or
+   * added to the home screen) or the browser says no, it is this tab, as before. */
+  function noTabs() {
+    var ua = navigator.userAgent || '';
+    if (/; wv\)|FBAN|FBAV|Instagram|Line\/|Snapchat|MicroMessenger/.test(ua)) return true;
+    try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; }
+  }
   function openVendorWindow() {
-    if (!S.checkoutNeedsWindow(S.cart().lines)) return null;
+    var many = S.checkoutNeedsWindow(S.cart().lines);
+    if (!many && (noTabs() || !U.storeOpenNow() || !(WOO || S.deliveryComplete()))) return null;
     var w = null;
-    try { w = window.open('', 'rrt-vendor-checkout'); } catch (e) { w = null; }
+    try { w = window.open('', many ? 'rrt-vendor-checkout' : '_blank'); } catch (e) { w = null; }
     if (!w) return null;
     try {
       w.document.title = STORE;
-      w.document.body.style.cssText = 'font:16px/1.5 system-ui,sans-serif;margin:0;padding:48px 24px;text-align:center;color:#111';
-      w.document.body.textContent = 'Adding your RRT bag to ' + STORE + '\u2026';
+      w.document.body.style.cssText = 'font:16px/1.5 system-ui,sans-serif;margin:0;padding:48px 24px;text-align:center;color:#111;background:#fff';
+      w.document.body.textContent = many ? 'Adding your RRT bag to ' + STORE + '\u2026' : 'Opening ' + STORE + '\u2019s secure checkout\u2026';
     } catch (e) { /* not ours to write to: fine */ }
     return w;
+  }
+  /** On to the store: in its own tab with the RRT shop left in this one, else here. */
+  function toVendor(w, url) {
+    if (w && !w.closed) {
+      try {
+        w.opener = null;                 // their page gets no hold on this one
+        w.location.replace(url);
+        location.href = '/shop';
+        return;
+      } catch (e) { closeWindow(w); }
+    }
+    location.href = url;
   }
   function closeWindow(w) { try { if (w && !w.closed) w.close(); } catch (e) { /* ignore */ } }
 
@@ -784,6 +807,7 @@
       if (WOO) return wooHandoff(sellable, win);
       if (!S.deliveryComplete()) {
         // Show the form with every missing field named, and do not leave.
+        closeWindow(win);
         var v = S.validateDelivery(dRead());
         dSummary.hidden = true; dForm.hidden = false;
         dShowErrors(v.errors);
@@ -803,6 +827,7 @@
       btn.textContent = 'Confirming delivery charge\u2026';
       return Promise.race([ready, deadline]).then(function (q) {
         if (quote.unserviceable) {
+          closeWindow(win);
           btn.disabled = false; paintCheckoutButton();
           $('breakdown').scrollIntoView({ behavior: 'smooth', block: 'center' });
           U.toast('The seller does not deliver to this address. Edit your delivery details.');
@@ -810,7 +835,8 @@
         }
         btn.textContent = 'Opening secure checkout\u2026';
         return S.startCheckout(lines, { fromCart: true, quote: q }).then(function (handoff) {
-          if (handoff) { location.href = handoff.url; return; }
+          if (handoff) { toVendor(win, handoff.url); return; }
+          closeWindow(win);
           btn.disabled = false;
           paintCheckoutButton();
         });
@@ -824,7 +850,7 @@
   });
 
   /* WooCommerce: their cart page with the bag in it. One line goes in this
-   * tab; several fill the window opened by the click, and this page says how
+   * tab or its own; several fill the window opened by the click, and this page says how
    * it is going and where to pay. */
   function wooHandoff(sellable, win) {
     btn.textContent = 'Opening ' + STORE + '\u2026';
@@ -834,7 +860,7 @@
       onStep: function (i, n) { btn.textContent = 'Adding ' + i + ' of ' + n + ' to ' + STORE + '\u2026'; }
     }).then(function (handoff) {
       if (!handoff) { closeWindow(win); btn.disabled = false; paintCheckoutButton(); return; }
-      if (!handoff.opened) { closeWindow(win); location.href = handoff.url; return; }
+      if (!handoff.opened) { toVendor(win, handoff.url); return; }
       btn.disabled = false;
       paintCheckoutButton();
       $('bdHint').hidden = false;
