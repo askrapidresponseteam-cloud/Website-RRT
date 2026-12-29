@@ -64,7 +64,7 @@ body.rr-darksite[data-page=pack] .footer{flex:none}
 .pk-job-app{border-color:var(--red)}.pk-job-app b{color:var(--red)}.pk-job .pk-u{display:inline-flex;align-items:center;margin:4px 0 -10px}
 body[data-page=pack] .pk-intro a.pk-u{text-decoration:underline;color:var(--ink)}
 .pk-dif summary{display:inline-flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;list-style:none;font-size:16px}.pk-dif summary::-webkit-details-marker{display:none}.pk-dif summary span{text-decoration:underline;text-underline-offset:4px}
-.pk-dif summary i{width:26px;height:26px;display:grid;place-items:center;background:var(--ink);color:#fff;font:400 20px/1 Arial,Helvetica,sans-serif;transition:transform .2s}.pk-dif[open] summary i{transform:rotate(45deg)}
+.pk-dif summary i{width:26px;height:26px;display:grid;place-items:center;background:var(--ink);color:#fff;font:400 20px/1 Arial,Helvetica,sans-serif}.pk-dif[open] summary i{font-size:0}.pk-dif[open] summary i::before{content:'\00d7';font-size:20px}
 .pk-dif[open]{flex:1 1 100%}.pk-dif table{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px;line-height:1.4;table-layout:fixed}.pk-dif :is(th,td){padding:14px 14px 14px 0;text-align:left;vertical-align:top;border-top:1px solid var(--line);overflow-wrap:break-word}.pk-dif thead :is(th,td){border-top:0;padding-top:4px}.pk-dif tbody th{font-weight:400;color:var(--low)}
 .pk-hide{font-size:16px}
 .pk-what{margin:0 0 20px;color:var(--soft)}.pk-what .pk-u{margin-left:8px}
