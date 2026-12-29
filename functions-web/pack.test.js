@@ -287,6 +287,17 @@ const i9 = (w) => (Number(w.slice(3)) % 2 ? 'cruelty' : 'false');
     await bad('setting', 'POST', 'admin/config', 'boss', { set: { topics: t.map((x) => ({ ...x, hidden: true })) } });
     p1 = await post('pia', 'still here');
   });
+  await T('What is Pack: the page and the settings say the same, and the admin can change every word', async () => {
+    const fs = require('fs'), path = require('path'), CFG = require('./pack/config'), at = (f) => path.join(__dirname, '..', f), html = fs.readFileSync(at('pack.html'), 'utf8'), D = CFG.DEFAULTS;
+    const bits = (t) => t.split('\n').flatMap((l) => l.split('|')).map((x) => x.trim());
+    for (const k of ['introHook', 'introText']) assert.ok(html.includes(D[k]), k); for (const k of ['introPack', 'introApp', 'introRows']) for (const x of bits(D[k])) assert.ok(html.includes(x), x);
+    for (const k of ['introEx1', 'introEx2', 'introEx3']) { const b = bits(D[k]); assert.ok(html.includes('scene-' + b[0] + '.webp')); for (const x of [b[1], b[2], ...b.slice(3).map((r) => r.split(': ')[1])]) assert.ok(html.includes(x), x); }
+    for (const p of ['feeder', 'cat', 'friend', 'hill', 'porch']) assert.ok(fs.existsSync(at('assets/pack/scene-' + p + '.webp')), p); assert.ok(html.includes('Not real posts'));
+    for (const l of D.starters.split('\n')) { const [i, t] = l.split('|').map((x) => x.trim()); assert.ok(fs.existsSync(at('assets/pack/' + i + '.webp'))); assert.ok(!cruel(t) && mask(t) === t, t); }
+    fresh(); await db.collection('admins').doc('boss@x.in').set({ role: 'super-admin' }); assert.strictEqual((await good('GET', 'config')).introHook, D.introHook);
+    await good('POST', 'admin/config', 'boss', { set: { introHook: 'Hello \u2014 all', intro: false } }); clock += 60000; const c = await good('GET', 'config'); assert.strictEqual(c.introHook, 'Hello - all'); assert.strictEqual(c.intro, false);
+    await bad('setting', 'POST', 'admin/config', 'boss', { set: { introHook: 'x'.repeat(61) } }); await join('pia'); p1 = await post('pia', 'still here');
+  });
   await T('odd requests are refused calmly', async () => {
     for (const [m, p] of [['GET', 'nope'], ['POST', 'feed'], ['GET', '__proto__'], ['GET', 'constructor']]) assert.strictEqual((await call(m, p, 'ravi')).status, 404);
     await bad('gone', 'GET', 'post', null, { id: '../../x' }); await bad('gone', 'GET', 'post', null, {}); await bad('bad', 'POST', 'act', 'pia', { id: p1.id, kind: 'constructor', on: true });

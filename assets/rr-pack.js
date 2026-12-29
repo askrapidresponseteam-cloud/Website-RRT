@@ -19,6 +19,50 @@
   function ago(t) { var s = Math.max(0, (Date.now() - t) / 1000); if (s < 60) return 'now'; if (s < 3600) return Math.floor(s / 60) + ' min'; if (s < 86400) return Math.floor(s / 3600) + ' h'; if (s < 604800) return Math.floor(s / 86400) + ' d'; return new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); }
   var tt; function toast(m) { var t = $('#toast'); t.textContent = m; (dialog.open ? dialog : document.body).appendChild(t); void t.offsetWidth; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 3600); }
 
+  // ---- What is Pack: the opening for someone new. The words come from the admin (Settings > What is Pack);
+  // pack.html carries the same words, so they are there before this runs and if an older server lacks them. ----
+  var intro = $('#intro'), later = '', passed = false, asked4 = false, exAt = 0, exT = 0, held = false;
+  var calm = matchMedia('(prefers-reduced-motion:reduce)');
+  var seenIntro = function () { try { return localStorage.getItem('pack-intro') === '1'; } catch (e) { return false; } };
+  var bits = function (t) { return String(t || '').split('|').map(function (x) { return x.trim(); }); };
+  var lines = function (t) { return String(t || '').split('\n').map(bits).filter(function (l) { return l[0] && l[1]; }); };
+  var PIC = { feeder: 'A man with community dogs beside a road', cat: 'A kitten resting in someone\'s arms', friend: 'A woman petting a smiling community dog', hill: 'A woman and a dog on a green hill', porch: 'A black and tan dog resting on a doorstep' };
+  var ICO = ['paw', 'help', 'home', 'camera', 'community', 'vet', 'alerts', 'location', 'legal', 'shop', 'phone', 'chats', 'gallery', 'inbox', 'report', 'search', 'profile', 'payment', 'lock', 'microphone'];
+  function introWords() {
+    if (C.introHook === undefined) return;
+    var put = function (id, t) { var e = $('#' + id); if (e.textContent !== t) e.textContent = t; e.hidden = !t; };
+    put('introHook', C.introHook); put('introText', C.introText); put('whatT', C.introHook);
+    var a = bits(C.introPack), b = bits(C.introApp); put('packWhen', a[0] || ''); put('packWhat', a[1] || ''); put('appWhen', b[0] || ''); put('appWhat', b[1] || '');
+    $('#introRows').innerHTML = lines(C.introRows).map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join(''); $('.pk-dif').hidden = !$('#introRows').innerHTML;
+    var ex = [C.introEx1, C.introEx2, C.introEx3].map(bits).filter(function (e) { return e[1] && e[2]; });
+    var t = ex.map(function (e, i) { return '<button type="button" data-ex="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(e[1]) + '</button>'; }).join('');
+    var h = ex.map(function (e, i) { var k = PIC[e[0]] ? e[0] : 'feeder'; return '<div class="pk-scene' + (i ? '' : ' on') + '"><div class="pk-pic"><img src="/assets/pack/scene-' + k + '.webp" alt="' + esc(PIC[k]) + '" width="720" height="900"></div><div class="pk-talk"><p class="pk-you"><b>You</b>' + esc(e[2]) + '</p>' + e.slice(3, 5).filter(Boolean).map(function (r) { var m = /^([^:]{1,24}):\s*(.+)$/.exec(r); return '<p><b>' + esc(m ? m[1] : 'Someone') + '</b>' + esc(m ? m[2] : r) + '</p>'; }).join('') + '</div></div>'; }).join('');
+    var now = document.createElement('div'); now.innerHTML = t + h; // redraw only when the admin has changed them, so the scene never jumps
+    if (now.textContent !== $('#showT').textContent + $('#scenes').textContent || $$('img', now).map(function (i) { return i.getAttribute('src'); }).join() !== $$('#scenes img').map(function (i) { return i.getAttribute('src'); }).join()) { $('#showT').innerHTML = t; $('#scenes').innerHTML = h; exAt = 0; }
+    $('#show').hidden = !ex.length;
+  }
+  function scene(n) { exAt = n; $$('#showT button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === n)); }); $$('#scenes .pk-scene').forEach(function (x, i) { x.classList.toggle('on', i === n); }); }
+  // The examples move on by themselves; choosing one stops them there.
+  function play() {
+    clearTimeout(exT); $('#show').classList.toggle('held', held || calm.matches); if (held || calm.matches || intro.hidden) return;
+    exT = setTimeout(function () { var n = $$('#scenes .pk-scene').length; if (n > 1 && !document.hidden) scene((exAt + 1) % n); play(); }, 7000);
+  }
+  function introShow() {
+    var plain = S.view === 'feed' && !S.post && !S.tag && !S.q && !S.only && !S.place && !S.near;
+    var on = plain && (!C || C.intro !== false) && (asked4 || (!me && !passed && !seenIntro() && !(C === null && A.known())));
+    var was = !intro.hidden; intro.hidden = !on; $('#headName').hidden = on; $('#headFeed').hidden = !on; $('#what').hidden = on || !!me || S.view !== 'feed' || (C && C.intro === false); $('#head').classList.toggle('low', on || !$('#what').hidden);
+    $$('.pk-small [data-what]').forEach(function (b) { b.hidden = !!(C && C.intro === false); });
+    $$('[data-join]', intro).forEach(function (b) { b.hidden = !!me; }); if (on !== was || !exT) play();
+  }
+  function introAgain() { asked4 = true; held = false; if (dialog.open) dialog.close(); if (S.view !== 'feed' || S.post || S.tag || S.q || S.only || S.place || S.near) go({}); asked4 = true; introShow(); window.scrollTo(0, 0); }
+  function introAway() { asked4 = false; passed = true; try { localStorage.setItem('pack-intro', '1'); } catch (e) { /* private mode */ } introShow(); window.scrollTo(0, 0); if (S.view === 'feed' && C && feed.getAttribute('aria-busy') === 'false') draw(); }
+  // First-post ideas, while there is little to read. A tap opens the writer with the words in it.
+  function starters() {
+    var l = lines(C.starters); if (!l.length || C.posting === false) return '';
+    return '<div class="pk-ideas">' + l.slice(0, 6).map(function (x) { return '<button type="button" class="pk-row" data-start="' + esc(x[1]) + '"><img class="pk-i" src="/assets/pack/' + (ICO.indexOf(x[0]) >= 0 ? x[0] : 'paw') + '.webp" alt="" width="72" height="72"><span><b>' + esc(x[1]) + '</b></span><em aria-hidden="true">+</em></button>'; }).join('') + '</div>';
+  }
+  function joined() { var l = later; later = ''; if (dialog.open) dialog.close(); asked4 = false; introShow(); window.scrollTo(0, 0); if (l) setTimeout(function () { writeOpen(l); }, 0); }
+
   // ---- the server --------------------------------------------------------------
   function call(method, path, data, signed) {
     return (signed || (C && C.membersOnly && me) ? A.token() : Promise.resolve(null)).then(function (tok) {
@@ -46,7 +90,7 @@
     var why = p.pinned && S.view === 'feed' && !S.post ? 'Pinned' : p.bumpedBy ? esc(p.bumpedBy) + ' reposted' : '';
     return '<article class="pk-post' + (p.cruel ? ' red' : '') + '" data-id="' + esc(p.id) + '">' + (why ? '<p class="pk-why">' + why + '</p>' : '') + by(p, '<button type="button" class="pk-dots" data-more aria-label="More about this post">' + svg('dots') + '</button>') +
       (p.cruel ? red(p) : '') + '<div class="pk-text">' + rich(p.body) + '</div>' + (p.photo ? '<img class="pk-photo" src="' + API + 'photo?id=' + esc(p.id) + '" alt="Photo from ' + esc(p.name) + '" loading="lazy">' : '') +
-      (p.urgent ? (p.solved ? '<p class="pk-done">Sorted, thank you' + (p.helpers && p.helpers.length ? ' ' + p.helpers.map(function (h) { return '<button type="button" data-person="' + esc(h) + '">@' + esc(h) + '</button>'; }).join(' ') : '') + '</p>' : '<div class="pk-need"><p>Needs help</p>' + (me && me.handle === p.handle ? '<button type="button" class="pk-btn" data-solve>Mark as sorted</button>' : '<button type="button" class="pk-btn" data-act="reply">I can help</button>') + '</div>') : '') +
+      (p.urgent ? (p.solved ? '<p class="pk-done">Sorted, thank you' + (p.helpers && p.helpers.length ? ' ' + p.helpers.map(function (h) { return '<button type="button" data-person="' + esc(h) + '">@' + esc(h) + '</button>'; }).join(' ') : '') + '</p>' : '<div class="pk-need"><p>Asking for help</p>' + (me && me.handle === p.handle ? '<button type="button" class="pk-btn" data-solve>Mark as sorted</button>' : '<button type="button" class="pk-btn" data-act="reply">I can help</button>') + '</div>') : '') +
       '<div class="pk-acts">' + act(p, 'reply', 'Replies', p.replies) + (p.cruel ? '' : act(p, 'repost', 'Repost', p.reposts, has('reposted', p.id)) + act(p, 'like', 'Like', p.likes, has('liked', p.id)) + act(p, 'save', 'Save', 0, has('saved', p.id)) + act(p, 'share', 'Share')) + '</div>' + thread(p) + '</article>';
   }
   function red(x, post) { return '<div class="pk-flag"><p>' + (me && me.handle === x.handle ? 'This reads as harm to an animal. Delete it, or it goes when 3 people flag it.' : 'This reads as harm to an animal.') + '</p>' + (me && me.handle === x.handle ? '' : '<button type="button" class="pk-btn pk-red" data-why="cruelty" data-quick data-id="' + esc(post || x.id) + '"' + (post ? ' data-reply="' + esc(x.id) + '"' : '') + (flagged[x.id] ? ' disabled>Flagged' : '>Flag') + '</button>') + '</div>'; }
@@ -70,12 +114,13 @@
   function draw() {
     var list = posts.filter(function (p) { return !hidden(p); }), note = '';
     var read = ''; try { read = localStorage.getItem('pack-note'); } catch (e) { /* private mode */ }
-    if (S.view === 'feed' && !S.tag && !S.q && !S.only && !S.place && !S.near && !S.post && C.welcome && read !== C.welcome) note = '<p class="pk-note">' + esc(C.welcome) + ' <button type="button" data-rules>House rules</button> <button type="button" data-gotit>Got it</button></p>';
-    feed.innerHTML = note + (list.length ? list.map(card).join('') : S.view === 'saved' ? empty('Nothing saved yet', 'Tap the bookmark on a post to keep it here.') : S.q || S.tag || S.only || S.place || S.near ? empty('Nothing here yet', 'Be the first to post about this, or see everything.', '<button type="button" class="pk-btn pk-line" data-all>See all posts</button>') : empty('Say hello first', 'This page is new. Your post can be the first one people see.', '<button type="button" class="pk-btn" data-write>Write a post</button>'));
+    if (S.view === 'feed' && !S.tag && !S.q && !S.only && !S.place && !S.near && !S.post && intro.hidden && C.welcome && read !== C.welcome) note = '<p class="pk-note">' + esc(C.welcome) + ' <button type="button" data-rules>House rules</button> <button type="button" data-gotit>Got it</button></p>';
+    feed.innerHTML = note + (list.length ? list.map(card).join('') : S.view === 'saved' ? empty('Nothing saved yet', 'Tap the bookmark on a post to keep it here.') : S.q || S.tag || S.only || S.place || S.near ? empty('Nothing here yet', 'Be the first to post about this, or see everything.', '<button type="button" class="pk-btn pk-line" data-all>See all posts</button>') : empty('Say hello first', starters() ? 'Pick one and make it yours.' : 'This page is new. Your post can be the first one people see.', starters() ? '' : '<button type="button" class="pk-btn" data-write>Write a post</button>') + starters()) + (list.length && list.length < 4 && !next && S.view === 'feed' && !S.post && !S.tag && !S.q && !S.only && !S.place && !S.near && starters() ? '<h2 class="pk-h">Add yours</h2>' + starters() : '');
     $('#more').hidden = !next;
     feed.setAttribute('aria-busy', 'false');
   }
   function chrome() {
+    introShow();
     var home = S.view === 'feed' && !S.post, t = '';
     if (S.view === 'saved') t = 'Saved'; else if (S.view === 'notices') t = 'Mentions'; else if (S.view === 'people') t = 'People'; else if (S.view === 'explore') t = 'Explore'; else if (S.post) t = 'Post'; else if (S.q) t = 'Results for ' + S.q; else if (S.tag) { var tp = C.topics.filter(function (x) { return x.tag.toLowerCase() === S.tag.toLowerCase(); })[0]; t = tp ? tp.label : '#' + S.tag; } else if (S.near) t = 'Near ' + S.near.split(',')[0]; else if (S.place) t = S.place;
     var bar = $('#title'); bar.hidden = !t; bar.innerHTML = t ? '<h2>' + esc(t) + '</h2>' + (S.view === 'feed' ? '<button type="button" data-all>All posts</button>' : '') : '';
@@ -126,6 +171,7 @@
     feed.setAttribute('aria-busy', 'false');
   }
   function mine() {
+    introShow();
     $$('[data-my-av]').forEach(function (a) { a.className = 'pk-av ' + (me ? me.color : ''); a.innerHTML = me ? initials(me.name) : svg('user'); });
     $('[data-my-name]').textContent = me ? me.name : 'Join or sign in'; $('[data-my-handle]').textContent = me ? '@' + me.handle : 'To post and reply';
     $$('[data-unread]').forEach(function (b) { b.hidden = !(me && me.unread); b.textContent = me ? me.unread : ''; });
@@ -152,6 +198,7 @@
 
   // ---- moving around -----------------------------------------------------------------
   function go(o, push) {
+    if (push !== false) { passed = true; asked4 = false; }
     if (push !== false && posts.length) snaps[keyOf(S)] = { posts: posts, next: next, y: window.scrollY, at: Date.now() };
     if (!$('#box').hidden && !draft.value.trim()) writeClose();
     S = Object.assign({ view: 'feed', tag: '', q: '', only: '', place: '', near: '', sort: S.sort, post: '' }, o);
@@ -169,7 +216,7 @@
   // ---- dialogs ------------------------------------------------------------------------
   function show(title, html) { $('#dTitle').textContent = title; $('#dBody').innerHTML = html; if (!dialog.open) dialog.showModal(); dialog.scrollTop = 0; lock(); }
   dialog.addEventListener('click', function (e) { if (e.target === dialog || e.target.closest('[data-close]')) dialog.close(); });
-  dialog.addEventListener('close', function () { lock(); document.body.appendChild($('#toast')); });
+  dialog.addEventListener('close', function () { if (!me) later = ''; lock(); document.body.appendChild($('#toast')); });
   function rules() {
     show('House rules', '<ul><li><b>No cruelty, not even as talk.</b> Planning or encouraging harm to an animal turns a post red. When 3 people flag it, it is gone.</li><li><b>No abuse.</b> Abusive words show as ****. Threats are not posted at all.</li><li><b>Someone giving animals a hard time? Post it.</b> A housing society, a group, anyone. Say what happened and what help you need. See <a href="/know-the-laws" style="text-decoration:underline">what the law says</a>.</li><li><b>Say what happened, not who to hate.</b> You can name a society or a group. Leave out people\'s names, flat numbers and photos.</li><li><b>No phone numbers, links or payment requests.</b> Reply here.</li><li><b>No buying or selling animals.</b></li><li><b>No cruel or intimate images.</b></li><li><b>Not a vet.</b> Replies are from members. Ask a vet before giving medicine.</li></ul><p>' + C.name.replace(/[<&]/g, '') + ' hides a post on its own when several members report it. Repeated bad posts pause an account. SOS in the app always keeps working.</p><p><b>What we keep:</b> your name, handle, posts and the city you choose. Never your exact location. Your Google email is used only to sign you in. Delete everything any time from your profile.</p><p>Complaints: ' + (C.officer ? esc(C.officer) + ', Grievance Officer, ' : '') + '<a href="mailto:' + esc(C.contact) + '">' + esc(C.contact) + '</a></p>');
   }
@@ -217,7 +264,7 @@
     if (A.insideApp()) return show('Open in your browser', '<p>Google does not allow signing in from inside another app. Open this page in Chrome or Safari, then join.</p><button type="button" class="pk-btn" data-copy="' + esc(location.href) + '">Copy the link</button>');
     show('Join ' + C.name, '<p>Free, and takes a minute. We use Google only to know you are a real person. Your email is never shown.</p><p class="pk-err" id="jErr" role="alert" hidden></p><button type="button" class="pk-btn" id="gBtn" disabled>Continue with Google</button>');
     var ok = function () { var b = $('#gBtn'); if (b) b.disabled = false; };
-    A.ready().then(function (a) { if (a.currentUser) return who().then(function () { if (me) { dialog.close(); load(); } else signup(); }); ok(); }).catch(function (e) { jerr(A.why(e)); ok(); });
+    A.ready().then(function (a) { if (a.currentUser) return who().then(function () { if (me) { load(); joined(); } else signup(); }); ok(); }).catch(function (e) { jerr(A.why(e)); ok(); });
   }
   function jerr(m) { var e = $('#jErr'); if (e) { e.hidden = !m; e.textContent = m || ''; } }
   var suggest = '';
@@ -229,7 +276,7 @@
   function profile() {
     if (!me) return join();
     show(me.name, '<p>@' + esc(me.handle) + badge(me) + (me.role ? ' · ' + esc(me.role) : '') + '</p>' + (me.status === 'paused' ? '<p>Your posting is paused until ' + new Date(me.pausedUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }) + '. SOS in the app still works.</p>' : '') +
-      trustPart() + (admin ? '<a class="pk-pick" href="https://rrt-new-backend.web.app/#/pack">Open admin</a>' : '') + '<button type="button" class="pk-pick" data-mine>My posts</button>' + (me.blocked.length ? '<button type="button" class="pk-pick" data-blocked>People I blocked</button>' : '') + '<button type="button" class="pk-pick" data-rules>House rules</button><button type="button" class="pk-pick" data-out>Sign out</button><button type="button" class="pk-pick bad" data-leave>Delete my account and posts</button>');
+      trustPart() + (admin ? '<a class="pk-pick" href="https://rrt-new-backend.web.app/#/pack">Open admin</a>' : '') + '<button type="button" class="pk-pick" data-mine>My posts</button>' + (me.blocked.length ? '<button type="button" class="pk-pick" data-blocked>People I blocked</button>' : '') + '' + (C.intro === false ? '' : '<button type="button" class="pk-pick" data-what>What is ' + esc(C.name) + '?</button>') + '<button type="button" class="pk-pick" data-rules>House rules</button><button type="button" class="pk-pick" data-out>Sign out</button><button type="button" class="pk-pick bad" data-leave>Delete my account and posts</button>');
   }
   function moreMenu(el) {
     var post = el.closest('.pk-post'), rep = el.closest('.pk-reply'), p = posts.filter(function (x) { return x.id === post.dataset.id; })[0], x = rep ? open[p.id].replies.filter(function (r) { return r.id === rep.dataset.reply; })[0] : p, own = me && me.handle === x.handle, k = 'data-id="' + esc(p.id) + '"' + (rep ? ' data-reply="' + esc(x.id) + '"' : '');
@@ -321,6 +368,9 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button,a'); if (!e.target.closest('#sugg') && e.target !== draft) $('#sugg').hidden = true;
     if (!b || !C) return; var d = b.dataset, id = d.id;
+    if (d.start) { if (me) return writeOpen(d.start); later = d.start; return join(); }
+    if (d.ex) { held = true; scene(+d.ex); return play(); }
+    if ('what' in d) return introAgain(); if ('hideintro' in d) return introAway(); if ('seeposts' in d) return void window.scrollTo({ top: $('#head').getBoundingClientRect().top + window.scrollY - $('.header').offsetHeight - 12, behavior: calm.matches ? 'auto' : 'smooth' });
     if ('write' in d) return writeOpen(); if ('unwrite' in d) return writeClose(); if ('join' in d) return join(); if ('me' in d) return profile(); if ('rules' in d) return rules(); if ('how' in d) return how(); if ('retry' in d) return void load(); if ('gotit' in d) { try { localStorage.setItem('pack-note', C.welcome); } catch (x) { /* private mode */ } return b.closest('.pk-note').remove(); } if ('all' in d) return void go({});
     if (d.copy) return copy(d.copy); if (d.open) return void go({ post: d.open });
     if (d.view) { if (d.view === S.view && !S.post && !S.tag && !S.q) window.scrollTo(0, 0); return void go({ view: d.view }); }
@@ -340,7 +390,7 @@
     if (b.id === 'region') { var states = places.map(function (p) { return p.state; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(); return pickCity('Show posts from', function (c) { go({ tag: S.tag, place: c }); }, '<button type="button" class="pk-pick" data-place="">All India</button>' + states.map(function (x) { return '<button type="button" class="pk-pick" data-place="' + esc(x) + '">' + esc(x) + '</button>'; }).join('')); }
     if ('place' in d) { dialog.close(); return void go({ tag: S.tag, place: d.place }); }
     if (b.id === 'more') { b.disabled = true; b.textContent = 'Loading'; return void load(true).then(function () { b.disabled = false; b.textContent = 'Show more'; }); }
-    if (b.id === 'gBtn') { b.disabled = true; jerr(''); return void A.signIn().then(who).then(function () { if (me) { dialog.close(); toast('Welcome back, ' + me.name.split(' ')[0]); load(); } else signup(); }).catch(function (x) { jerr(x.code && !/^auth/.test(x.code) ? x.message : A.why(x)); b.disabled = false; }); }
+    if (b.id === 'gBtn') { b.disabled = true; jerr(''); return void A.signIn().then(who).then(function () { if (me) { load(); joined(); toast('Welcome back, ' + me.name.split(' ')[0]); } else signup(); }).catch(function (x) { jerr(x.code && !/^auth/.test(x.code) ? x.message : A.why(x)); b.disabled = false; }); }
     if ('out' in d) return void A.signOut().then(function () { me = null; admin = false; mine(); dialog.close(); writeClose(); go({}); toast('Signed out'); });
     if ('leave' in d) return show('Delete everything?', '<p>Your account, posts and replies here are deleted for good. This cannot be undone. Your RRT app account is not affected.</p><button type="button" class="pk-btn pk-red" data-leave2>Delete my account</button><button type="button" class="pk-btn pk-line" data-close>Keep it</button>');
     if ('leave2' in d) { b.disabled = true; return void call('POST', 'leave', { confirm: true }, true).then(function () { return A.signOut(); }).then(function () { me = null; mine(); dialog.close(); go({}); toast('Your account is deleted'); }).catch(function (x) { b.disabled = false; toast(x.message); }); }
@@ -368,7 +418,7 @@
     if (f.id === 'helpForm') { e.preventDefault(); $('button', f).disabled = true; return void sorted(f.dataset.id, $$('input:checked', f).map(function (x) { return x.value; }).slice(0, 5)); }
     if (f.id === 'joinForm') {
       e.preventDefault(); var g = $('button.pk-btn', f); g.disabled = true; jerr('');
-      call('POST', 'join', { name: f.elements.name.value, handle: f.elements.handle.value, adult: f.elements.adult.checked, agree: f.elements.agree.checked }, true).then(function (r) { me = r.me; mine(); dialog.close(); toast('Welcome to ' + C.name); draw0(); }).catch(function (x) { g.disabled = false; jerr(x.message); });
+      call('POST', 'join', { name: f.elements.name.value, handle: f.elements.handle.value, adult: f.elements.adult.checked, agree: f.elements.agree.checked }, true).then(function (r) { me = r.me; mine(); joined(); toast('Welcome to ' + C.name); draw0(); }).catch(function (x) { g.disabled = false; jerr(x.message); });
     }
   });
   document.addEventListener('input', function (e) { if (e.target.id === 'cityQ') cityHits(); });
@@ -377,7 +427,7 @@
   // ---- begin ----------------------------------------------------------------------------------
   function begin() {
     call('GET', 'config').then(function (c) {
-      C = c; $('[data-name]').textContent = c.name; $('[data-tagline]').textContent = c.tagline; $('[data-prompt]').textContent = draft.placeholder = c.prompt; document.title = c.name + ' - Rapid Response';
+      C = c; $$('[data-name]').forEach(function (e) { e.textContent = c.name; }); $$('[data-what]').forEach(function (e) { e.textContent = 'What is ' + c.name + '?'; }); introWords(); $('[data-tagline]').textContent = c.tagline; $('[data-prompt]').textContent = draft.placeholder = c.prompt; document.title = c.name + ' - Rapid Response';
       $('#topics').innerHTML = c.topics.map(function (t) { return '<button type="button" data-tag="' + esc(t.tag) + '" aria-pressed="false"><img class="pk-i" src="/assets/pack/' + esc(t.icon) + '.webp" alt="" width="72" height="72"><span>' + esc(t.label) + '</span></button>'; }).join(''); $('#topics').classList.toggle('many', c.topics.length > 4);
       counts({}); chips(); mine();
       var first = A.known() ? who().catch(function () { me = null; mine(); }) : Promise.resolve();
@@ -385,5 +435,6 @@
       if (!c.membersOnly) call('GET', 'people').then(function (r) { $('#verPanel').hidden = !r.people.length; $('#verList').innerHTML = r.people.slice(0, 5).map(person).join(''); }).catch(function () {});
     }).catch(function (e) { feed.innerHTML = empty('That did not load', esc(e.message), '<button type="button" class="pk-btn" id="again">Try again</button>'); $('#again').onclick = begin; });
   }
+  S = Object.assign(S, start()); introShow(); // someone back, signed in or on a shared post does not see the opening flash by
   begin();
 })();
