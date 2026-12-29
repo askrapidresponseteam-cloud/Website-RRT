@@ -295,7 +295,7 @@ const i9 = (w) => (Number(w.slice(3)) % 2 ? 'cruelty' : 'false');
     for (const p of ['feeder', 'cat', 'friend', 'hill', 'porch']) assert.ok(fs.existsSync(at('assets/pack/scene-' + p + '.webp')), p); assert.ok(html.includes('Not real posts'));
     for (const l of D.starters.split('\n')) { const [i, t] = l.split('|').map((x) => x.trim()); assert.ok(fs.existsSync(at('assets/pack/' + i + '.webp'))); assert.ok(!cruel(t) && mask(t) === t, t); }
     fresh(); await db.collection('admins').doc('boss@x.in').set({ role: 'super-admin' }); assert.strictEqual((await good('GET', 'config')).introHook, D.introHook);
-    await good('POST', 'admin/config', 'boss', { set: { introHook: 'Hello \u2014 all', intro: false } }); clock += 60000; const c = await good('GET', 'config'); assert.strictEqual(c.introHook, 'Hello - all'); assert.strictEqual(c.intro, false);
+    await good('POST', 'admin/config', 'boss', { set: { introHook: 'Hello ' + String.fromCharCode(8212) + ' all', intro: false } }); clock += 60000; const c = await good('GET', 'config'); assert.strictEqual(c.introHook, 'Hello - all'); assert.strictEqual(c.intro, false);
     await bad('setting', 'POST', 'admin/config', 'boss', { set: { introHook: 'x'.repeat(61) } }); await join('pia'); p1 = await post('pia', 'still here');
   });
   await T('odd requests are refused calmly', async () => {

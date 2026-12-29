@@ -346,9 +346,14 @@
     return add('', 'Add ' + esc(p.title) + ' to bag', 'Add <span class="atc-t">to bag</span>');
   }
 
-  function repaintActions(root) {
+  function repaintActions(root, changed) {
     forgetNow();
-    (root || document).querySelectorAll('[data-act]').forEach(function (el) {
+    var selector = '[data-act]';
+    if (changed) {
+      if (!changed.length) return;
+      if (changed.length < 12) selector = changed.map(function (id) { return '[data-act="' + Number(id) + '"]'; }).join(',');
+    }
+    (root || document).querySelectorAll(selector).forEach(function (el) {
       var p = registry[parseInt(el.getAttribute('data-act'), 10)];
       if (!p) return;
       var sig = bagSig(p);
@@ -445,8 +450,8 @@
         // A size to choose, or a tile without its sizes: the whole product first, with the
         // + turning into a small spinner until it is here (kept through any redraw).
         adding[tp.id] = true;
-        repaintActions();
-        var done = function () { delete adding[tp.id]; repaintActions(); };
+        repaintActions(null, [tp.id]);
+        var done = function () { delete adding[tp.id]; repaintActions(null, [tp.id]); };
         S.product(tp.handle).then(function (live) {
           done();
           // Something else was opened while the store answered (the bag, the menu, another
@@ -819,16 +824,25 @@
     var input = form.querySelector('input');
     var suggEl = form.querySelector('.sugg');
     var debounce = null;
-    var lastQuery = '';
+    var searchGeneration = 0, pendingTip;
+    function stopTips() {
+      clearTimeout(debounce);
+      searchGeneration++;
+      if (pendingTip) pendingTip.abort();
+      pendingTip = null;
+      suggEl.hidden = true;
+    }
+    form.addEventListener('rrt:stop-tips', stopTips);
 
     input.addEventListener('input', function () {
       var text = input.value.trim();
-      clearTimeout(debounce);
+      stopTips();
+      var mine = searchGeneration;
       if (text.length < 2) { suggEl.hidden = true; suggEl.innerHTML = ''; return; }
       debounce = setTimeout(function () {
-        lastQuery = text;
-        S.suggest(text).then(function (r) {
-          if (r.query !== lastQuery) return; // a newer keystroke owns the box
+        pendingTip = global.AbortController ? new AbortController() : null;
+        S.suggest(text, pendingTip && pendingTip.signal).then(function (r) {
+          if (mine !== searchGeneration || input.value.trim() !== text) return; // a newer keystroke owns the box
           // The admin's veg-only switch applies to suggestions too.
           if (vegOnlyNow()) {
             r = { query: r.query, collections: r.collections,
@@ -862,7 +876,7 @@
           out += '<a href="/shop?q=' + encodeURIComponent(text) + '"><span class="s-shelf">All results for \u201c' + esc(text) + '\u201d</span></a>';
           suggEl.innerHTML = out;
           suggEl.hidden = false;
-        }).catch(function () { suggEl.hidden = true; });
+        }).catch(function () { if (mine === searchGeneration) suggEl.hidden = true; });
       }, 250);
     });
 
@@ -893,7 +907,7 @@
         },
         onEnd: function (heard) {
           input.placeholder = placeholder;
-          if (heard && input.value.trim()) location.href = '/shop?q=' + encodeURIComponent(input.value.trim());
+          if (heard && input.value.trim()) form.dispatchEvent(new Event('submit', { cancelable: true }));
         },
         onError: function (code) {
           input.placeholder = placeholder;
@@ -910,6 +924,8 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var text = input.value.trim();
+      stopTips();
+      if (text && form.runSearch) return form.runSearch(text);
       if (text) location.href = '/shop?q=' + encodeURIComponent(text);
     });
   }
@@ -924,7 +940,7 @@
       badge.textContent = n > 99 ? '99+' : String(n);
       var bn = document.getElementById('bag-n'); if (bn) bn.textContent = n ? '[' + n + ']' : '';
       // The count in the top bar gives a small jump when something goes in.
-      if (shown != null && n > shown) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
+      if (shown != null && n > shown) { badge.classList.add('bump'); }
       shown = n;
       // The design shows the count always, 0 included.
       badge.hidden = !dark && n === 0;
@@ -932,15 +948,42 @@
       if (bb) bb.setAttribute('aria-label', 'Open bag, ' + n + (n === 1 ? ' item' : ' items'));
     }
     paint();
+    if (badge) badge.addEventListener('animationend', function () { badge.classList.remove('bump'); });
     if (dark) bindDark();
-    global.addEventListener('rrt:cart', function (e) { forgetNow(); paint(e.detail); repaintActions(); paintBagBar(e.detail); paintBag(); });
+    // Persist each tap immediately. Coalesce expensive DOM work into one paint.
+    var frame = 0, latest;
+    function quantities(st) {
+      var by = {};
+      st.lines.forEach(function (line) {
+        by[line.productId] = (by[line.productId] || '') + line.variantId + ':' + line.qty + ',';
+      });
+      return by;
+    }
+    var painted = quantities(S.cart());
+    function redraw(st) {
+      forgetNow();
+      // The open drawer must reflect each tap before the next click or read.
+      // Defer only the catalogue and header work, never queue an old drawer.
+      paintBag(false, st);
+      latest = st;
+      if (frame) return;
+      frame = global.requestAnimationFrame(function () {
+        frame = 0;
+        var next = quantities(latest);
+        var changed = Object.keys(painted).filter(function (id) { return painted[id] !== next[id]; });
+        Object.keys(next).forEach(function (id) { if (!painted[id]) changed.push(id); });
+        painted = next;
+        paint(latest); repaintActions(null, changed); paintBagBar(latest);
+      });
+    }
+    global.addEventListener('rrt:cart', function (e) { redraw(e.detail); });
     global.addEventListener('rrt:saved', forgetNow);
     // Another tab changed the bag (or cleared the storage): show it here too. Anything else
     // the shop keeps (settings, coupons, visit times) is not a reason to redraw the page.
     global.addEventListener('storage', function (e) {
       if (e.key != null && e.key.indexOf('rrt_store_cart') !== 0 && e.key.indexOf('rrt_store_saved') !== 0) return;
       forgetNow();
-      var st = S.cart(); paint(st); repaintActions(); paintBagBar(st); paintBag();
+      redraw(S.cart());
     });
     bindBagBar();
     warmFonts();
@@ -1020,6 +1063,7 @@
     if (el.parentNode !== host) host.appendChild(el);
     el.hidden = false;
     // In the shop design it fades and rises in, then out (assets/rr-shop-dark.css).
+    // Without this read it is shown and moved in one step, and never fades in.
     void el.offsetWidth;
     el.classList.add('visible');
     toastTimer = setTimeout(function () {
@@ -1160,9 +1204,9 @@
    * many lines in the bag, rebuilding every row (and re-decoding every
    * photo) on each tap is work a slow phone feels. */
   var bagDrawn = {};
-  function paintBag(force) {
+  function paintBag(force, snapshot) {
     if (!bagDlg || (!force && !bagDlg.open)) return;
-    var st = S.cart(), lines = st.lines;
+    var st = snapshot || S.cart(), lines = st.lines;
     var items = bagDlg.querySelector('#bag-items');
     bagDlg.querySelector('#bag-footer').hidden = !lines.length;
     if (!lines.length) {
@@ -1170,24 +1214,34 @@
       items.innerHTML = '<div class="bag-empty">' + icon('bag') + '<h3>A little care<br>starts here.</h3><p>Find something for the ones you look after.</p>' +
         '<button type="button" class="underlink" data-browse>Explore the shelves ' + icon('arrow') + '</button></div>';
     } else {
-      var htmls = lines.map(bagItemHtml);
-      var same = items.children.length === lines.length && lines.every(function (l, i) {
-        return items.children[i].getAttribute('data-vid') === String(l.variantId);
+      // Reuse unchanged rows and their images, even on removal or insertion.
+      var wanted = {}, nextDrawn = {};
+      lines.forEach(function (l) { wanted[l.variantId] = true; });
+      Array.prototype.slice.call(items.children).forEach(function (el) {
+        if (!wanted[el.getAttribute('data-vid')]) items.removeChild(el);
       });
-      if (!same) items.innerHTML = htmls.join('');
-      else lines.forEach(function (l, i) {
-        if (bagDrawn[l.variantId] === htmls[i]) return;
-        var el = items.children[i];
-        var at = global.document.activeElement && el.contains(global.document.activeElement)
-          ? global.document.activeElement.getAttribute('data-change') : null;
-        el.outerHTML = htmls[i];
+      lines.forEach(function (l, i) {
+        var id = String(l.variantId), el = items.children[i];
+        var sig = nextDrawn[id] = JSON.stringify(l);
+        if (!el || el.getAttribute('data-vid') !== id) {
+          var existing = items.querySelector('[data-vid="' + id + '"]');
+          if (existing) items.insertBefore(existing, el || null);
+          else {
+            if (el) el.insertAdjacentHTML('beforebegin', bagItemHtml(l));
+            else items.insertAdjacentHTML('beforeend', bagItemHtml(l));
+            return;
+          }
+        }
+        if (bagDrawn[id] === sig) return;
+        el = items.children[i];
+        var at = el.contains(document.activeElement) && document.activeElement.getAttribute('data-change');
+        el.outerHTML = bagItemHtml(l);
         if (at) { var b = items.children[i].querySelector('[data-change="' + at + '"]'); if (b && !b.disabled) b.focus({ preventScroll: true }); }
       });
-      bagDrawn = {};
-      lines.forEach(function (l, i) { bagDrawn[l.variantId] = htmls[i]; });
+      bagDrawn = nextDrawn;
     }
     var sub = bagDlg.querySelector('#subtotal');
-    var bagN = bagDlg.querySelector('#bag-n'), nNow = S.cart().count;
+    var bagN = bagDlg.querySelector('#bag-n'), nNow = st.count;
     if (bagN) bagN.textContent = nNow ? '[' + nNow + ']' : '';
     if (sub) sub.textContent = S.money(st.subtotalPaise);
   }
@@ -1419,18 +1473,23 @@
         guide.querySelectorAll('.ac-gtab').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-k') === k ? 'true' : 'false'); });
         guide.querySelectorAll('[data-k]:not(.ac-gtab)').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-k') === k); });
       }
+      function syncAnimal() {
       var qNow = '';
       try { qNow = (new URLSearchParams(location.search).get('q') || '').toLowerCase(); } catch (e) { qNow = ''; }
       var chosen = '';
       ['kitten', 'puppy', 'cat', 'dog'].forEach(function (k) { if (!chosen && new RegExp('(^|\\s)' + k + '(\\s|$)').test(qNow)) chosen = k; });
       if (chosen) pick(chosen);
+      }
+      syncAnimal();
+      window.addEventListener('rrt:search-change', syncAnimal);
       guide.addEventListener('click', function (e) {
         var t = e.target.closest && e.target.closest('.ac-gtab');
         if (!t) return;
         var k = t.getAttribute('data-k');
         pick(k);
         try { sessionStorage.setItem('rr_guide', 'open'); } catch (err) { /* private */ }
-        location.href = '/shop?q=' + encodeURIComponent(k);
+        if (form && form.runSearch) form.runSearch(k);
+        else location.href = '/shop?q=' + encodeURIComponent(k);
       });
     }
   });

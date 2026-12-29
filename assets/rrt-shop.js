@@ -313,15 +313,18 @@
     var prices = (Array.isArray(p.variants) && p.variants.length ? p.variants : [p.cheapestVariant]).filter(Boolean);
     return prices.length > 0 && !prices.some(function (v) { return Number(v.pricePaise) > 0; });
   }
-  function recordHidden(p) {
-    var mode = recordsMode();
+  function recordHidden(p, mode) {
+    mode = mode || recordsMode();
     return mode === 'all' ? false : mode === 'retail' ? notRetail(p) : !notRetail(p);
   }
   /** In Retail listings a bag line that is a gift or a near-Rs 0 add-on never reaches a checkout. */
   function hidesPlaceholders() { return !!STORE_HIDE && recordsMode() === 'retail'; }
   /** Whether the partner store itself never lists this product, and this display leaves it out. */
   function storeHidden(p) {
-    return (!!STORE_SERVICES && !!STORE_SERVICES.product(p)) || recordHidden(p);
+    return hiddenInMode(p, recordsMode());
+  }
+  function hiddenInMode(p, mode) {
+    return (!!STORE_SERVICES && !!STORE_SERVICES.product(p)) || recordHidden(p, mode);
   }
 
   /* The same rule, said in the store's own search syntax, so a whole-store read
@@ -1380,10 +1383,11 @@
 
   function visibleProducts(products, opts) {
     opts = opts || {};
+    var mode = recordsMode();
     var visible = products.filter(function (p) {
       if (isServiceItem(p)) return false;
       // Clinic and service items, and the records the admin's choice leaves out.
-      if (storeHidden(p)) return false;
+      if (hiddenInMode(p, mode)) return false;
       if (opts.vegOnly && Rules.hideWhenVegOnly(p)) return false;
       if (opts.hideSoldOut && p.available === false) return false;
       if (opts.live && liveExcluded(p)) return false;
@@ -1811,16 +1815,18 @@
     return isNaN(secs) || secs < 0 ? null : secs * 1000;
   }
 
-  function withRetries(run) {
+  function withRetries(run, deadline, signal) {
     var began = Date.now();
     function attempt(n) {
+      if (signal && signal.aborted) return Promise.reject(StorefrontError('Search cancelled.'));
+      if (deadline && Date.now() >= deadline) return Promise.reject(StorefrontError('Search timed out. Try again.'));
       return run().catch(function (e) {
-        if (n >= RETRY_WAITS_MS.length || !retryable(e)) throw e;
+        if ((signal && signal.aborted) || n >= RETRY_WAITS_MS.length || !retryable(e)) throw e;
         var wait = e.retryAfterMs != null
           ? Math.min(e.retryAfterMs, MAX_RETRY_WAIT_MS)
           : RETRY_WAITS_MS[n] + Math.floor(Math.random() * 250);
         // Out of time for this read: say so now rather than keep the page waiting.
-        if (Date.now() - began + wait > RETRY_BUDGET_MS) throw e;
+        if (Date.now() - began + wait > RETRY_BUDGET_MS || (deadline && Date.now() + wait >= deadline)) throw e;
         return sleepImpl(wait).then(function () { return attempt(n + 1); });
       });
     }
@@ -1828,18 +1834,21 @@
   }
 
   /** GET/POST [url], expect JSON, with the app's timeout, retries and error copy. */
-  function fetchJson(url, init) {
-    return withRetries(function () { return fetchJsonOnce(url, init); });
+  function fetchJson(url, init, deadline, signal) {
+    return withRetries(function () { return fetchJsonOnce(url, init, deadline, signal); }, deadline, signal);
   }
 
-  function fetchJsonOnce(url, init) {
+  function fetchJsonOnce(url, init, deadline, signal) {
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     init = init || {};
     var isRead = !init.method || /^get$/i.test(init.method);
-    var timer = setTimeout(function () { if (controller) controller.abort(); }, isRead ? READ_TIMEOUT_MS : TIMEOUT_MS);
+    // A superseded search must stop even if headers have already arrived.
+    function cancel() { if (controller) controller.abort(); }
+    if (signal) signal.addEventListener('abort', cancel, { once: true });
+    var timer = setTimeout(cancel, deadline ? Math.max(1, deadline - Date.now()) : (isRead ? READ_TIMEOUT_MS : TIMEOUT_MS));
     if (controller) init.signal = controller.signal;
     return fetchImpl(url, init).then(function (res) {
-      clearTimeout(timer);
+      // A response is complete only when the JSON body arrives.
       if (res.status === 404) throw StorefrontError('Not found', 404);
       if (res.status === 429 || res.status === 430) {
         var busy = StorefrontError('The store is busy right now. Try again in a moment.', res.status);
@@ -1849,19 +1858,25 @@
       if (res.status !== 200) {
         throw StorefrontError('The store could not load this right now (' + res.status + ').', res.status);
       }
-      return res.json().catch(function () {
+      return res.json().then(function (body) {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', cancel);
+        return body;
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') throw err;
         // Their storefront answered with a page, not data - usually a bot
         // challenge or maintenance screen in front of the JSON.
         var odd = StorefrontError('The store sent something unexpected. Try again shortly.');
-        odd.retry = true;
+        odd.retry = isRead;
         throw odd;
       });
     }).catch(function (e) {
       clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', cancel);
       if (e && e.storefront) throw e;
       if (e && e.name === 'AbortError') {
         var slow = StorefrontError('The store is taking too long to answer. Try again.');
-        slow.retry = true;
+        slow.retry = isRead;
         throw slow;
       }
       throw StorefrontError('Could not reach the store. Check your internet and try again.');
@@ -1877,7 +1892,7 @@
       var hit = cacheGet('feed|' + url);
       if (hit !== undefined) return Promise.resolve(hit);
     }
-    return fetchJson(url, { headers: { 'Accept': 'application/json' } }).then(function (body) {
+    return fetchJson(url, { headers: { 'Accept': 'application/json' } }, opts.deadline, opts.signal).then(function (body) {
       cacheSet('feed|' + url, body);
       return body;
     });
@@ -1923,8 +1938,10 @@
 
     var read = !/^\s*mutation\b/.test(String(query));
     return withRetries(function () {
+      // Search already has an alternate endpoint. Avoid duplicating slow requests.
+      if (opts.deadline) return gqlOnce(query, variables, cacheKey, opts.deadline, opts.signal);
       return read ? hedged(function () { return gqlOnce(query, variables, cacheKey); }) : gqlOnce(query, variables, cacheKey);
-    });
+    }, opts.deadline, opts.signal);
   }
 
   /* A read the store has not answered in HEDGE_MS is asked a second time, side by side,
@@ -1952,10 +1969,13 @@
     });
   }
 
-  function gqlOnce(query, variables, cacheKey) {
+  function gqlOnce(query, variables, cacheKey, deadline, signal) {
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var isRead = !/^\s*mutation\b/.test(String(query));
-    var timer = setTimeout(function () { if (controller) controller.abort(); }, isRead ? READ_TIMEOUT_MS : TIMEOUT_MS);
+    // A superseded search must stop even if headers have already arrived.
+    function cancel() { if (controller) controller.abort(); }
+    if (signal) signal.addEventListener('abort', cancel, { once: true });
+    var timer = setTimeout(cancel, deadline ? Math.max(1, deadline - Date.now()) : (isRead ? READ_TIMEOUT_MS : TIMEOUT_MS));
 
     return fetchImpl(Vendor.storefrontApiUrl, {
       method: 'POST',
@@ -1963,7 +1983,7 @@
       body: JSON.stringify({ query: query, variables: variables || {} }),
       signal: controller ? controller.signal : undefined
     }).then(function (res) {
-      clearTimeout(timer);
+      // A response is complete only when the JSON body arrives.
       if (res.status === 429 || res.status === 430) {
         var busy = StorefrontError('The store is busy right now. Try again in a moment.', res.status);
         busy.retryAfterMs = retryAfterMs(res);
@@ -1973,11 +1993,16 @@
       if (res.status !== 200) {
         throw StorefrontError('The store could not load this right now (' + res.status + ').', res.status);
       }
-      return res.json().catch(function () {
+      return res.json().then(function (body) {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', cancel);
+        return body;
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') throw err;
         // Their storefront answered with a page, not data - usually a bot
         // challenge or maintenance screen in front of the JSON.
         var odd = StorefrontError('The store sent something unexpected. Try again shortly.');
-        odd.retry = true;
+        odd.retry = isRead;
         throw odd;
       });
     }).then(function (body) {
@@ -1994,10 +2019,11 @@
       return body.data;
     }).catch(function (e) {
       clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', cancel);
       if (e && e.storefront) throw e;
       if (e && e.name === 'AbortError') {
         var slow = StorefrontError('The store is taking too long to answer. Try again.');
-        slow.retry = true;
+        slow.retry = isRead;
         throw slow;
       }
       throw StorefrontError('Could not reach the store. Check your internet and try again.');
@@ -2048,7 +2074,7 @@
   function gqlTiles(build, variables, opts) {
     opts = opts || {};
     function run() {
-      return gql(build(tileFields()), variables, { cacheKey: tileKey(opts.cacheKey), fresh: opts.fresh });
+      return gql(build(tileFields()), variables, { cacheKey: tileKey(opts.cacheKey), fresh: opts.fresh, deadline: opts.deadline, signal: opts.signal });
     }
     return run().catch(function (e) {
       if (e && e.fieldRefused && !leanTiles()) {
@@ -2437,11 +2463,23 @@
    *  the exact read the app makes, quantity rules and tags included. Null
    *  when the vendor has removed it. `fresh` skips the cache - used when
    *  the answer decides money. The Storefront API is the fallback door. */
+  // Pointer-down, click and confirmation may all ask for the same item.
+  // Only coalesce simultaneous reads. Checkout always uses its own fresh data.
+  var pendingProducts = Object.create(null);
   function product(handle, opts) {
+    if (opts && opts.fresh) return readProduct(handle, opts);
+    if (pendingProducts[handle]) return pendingProducts[handle];
+    var result = readProduct(handle, opts);
+    pendingProducts[handle] = result;
+    function release() { delete pendingProducts[handle]; }
+    result.then(release, release);
+    return result;
+  }
+  function readProduct(handle, opts) {
     opts = opts || {};
     if (IS_WOO) return wooProduct(handle, opts);
     if (!HAS_FEEDS) return sfProduct(handle, opts);
-    return feedGet('/products/' + encodeURIComponent(handle) + '.js', null, { fresh: opts.fresh })
+    return feedGet('/products/' + encodeURIComponent(handle) + '.js', null, { fresh: opts.fresh, deadline: opts.deadline })
       .then(function (body) { return productFromAjax(body); })
       .catch(function (e) {
         if (e && e.status === 404) return null;
@@ -2453,14 +2491,14 @@
     opts = opts || {};
     var lean = !!caps().leanProduct;
     var cacheKey = 'prod|' + handle;
-    return gql(productQuery(lean), { handle: handle }, { cacheKey: cacheKey, fresh: opts.fresh })
+    return gql(productQuery(lean), { handle: handle }, { cacheKey: cacheKey, fresh: opts.fresh, deadline: opts.deadline })
       .catch(function (e) {
         // A field outside tokenless access answers with GraphQL errors, not
         // a transport failure: fall back to the lean query and remember.
         if (!lean && e && e.fieldRefused) {
           setCap('leanProduct');
           cacheRemove(cacheKey);
-          return gql(productQuery(true), { handle: handle }, { cacheKey: cacheKey, fresh: opts.fresh });
+          return gql(productQuery(true), { handle: handle }, { cacheKey: cacheKey, fresh: opts.fresh, deadline: opts.deadline });
         }
         throw e;
       })
@@ -2476,17 +2514,22 @@
    *  read - with matching products and matching collections (so "royal
    *  canin" offers their whole Royal Canin shelf, not just ten
    *  suggestions). The API's predictive search is the fallback. */
-  function suggest(query) {
+  function suggest(query, signal) {
+    return suggestions(query, Date.now() + 3000, signal);
+  }
+
+  // One-way fallback only. Neither suggestion endpoint may restart full search.
+  function suggestions(query, deadline, signal) {
     var q = String(query || '').trim();
     if (q.length < 2) return Promise.resolve({ query: q, products: [], collections: [] });
     if (IS_WOO) return wooSuggest(q);
-    if (!HAS_FEEDS) return sfSuggest(q);
+    if (!HAS_FEEDS) return sfSuggest(q, deadline, signal);
     return feedGet('/search/suggest.json', {
       'q': q,
       'resources[type]': 'product,collection',
       'resources[limit]': '10',
       'resources[options][unavailable_products]': 'last'
-    }).then(function (body) {
+    }, { signal: signal, deadline: Math.min(deadline, Date.now() + 1500) }).then(function (body) {
       var results = (body && body.resources && body.resources.results) || {};
       return {
         query: q,
@@ -2497,10 +2540,10 @@
           })
           .filter(function (c) { return c.handle && c.title; })
       };
-    }).catch(function () { return sfSuggest(q); });
+    }).catch(function () { return sfSuggest(q, deadline, signal); });
   }
 
-  function sfSuggest(q) {
+  function sfSuggest(q, deadline, signal) {
     var g = function (F) { return (
       'query RrtSuggest($q: String!) {' +
       ' predictiveSearch(query: $q, limit: 10, limitScope: EACH,' +
@@ -2509,7 +2552,7 @@
       '  collections { handle title }' +
       ' }' +
       '}'); };
-    return gqlTiles(g, { q: q }, { cacheKey: 'suggest|' + q }).then(function (data) {
+    return gqlTiles(g, { q: q }, { cacheKey: 'suggest|' + q, deadline: deadline, signal: signal }).then(function (data) {
       var ps = data && data.predictiveSearch;
       if (!ps) return { query: q, products: [], collections: [] };
       return {
@@ -2522,12 +2565,7 @@
           .filter(function (c) { return c.handle && c.title; })
       };
     }).catch(function () {
-      // Suggestions are a convenience; the full search is the answer.
-      return searchAll(q).then(function (page) {
-        return { query: q, products: page.products.slice(0, 10), collections: [] };
-      }).catch(function () {
-        return { query: q, products: [], collections: [] };
-      });
+      return { query: q, products: [], collections: [] };
     });
   }
 
@@ -2549,7 +2587,11 @@
     if (!q) return Promise.resolve({ query: q, products: [], hasMore: false, endCursor: null, total: 0 });
     if (IS_WOO) return wooSearch(q, opts);
     var cacheKey = 'search-all|' + q + '|' + (opts.after || '');
-    return gqlTiles(SEARCH_QUERY, { q: q, after: opts.after || null }, { cacheKey: cacheKey })
+    // Share one budget across retries, field negotiation and both fallbacks.
+    var deadline = Date.now() + 8000;
+    return gqlTiles(SEARCH_QUERY, { q: q, after: opts.after || null }, {
+      cacheKey: cacheKey, signal: opts.signal, deadline: opts.after ? deadline : deadline - 2500
+    })
       .then(function (data) {
         var search = data && data.search;
         if (!search) throw StorefrontError('Store search is not available right now.');
@@ -2563,9 +2605,9 @@
         };
       })
       .catch(function (e) {
-        if (opts.after) throw e; // deeper pages have no feed equivalent
+        if (opts.after || (opts.signal && opts.signal.aborted)) throw e; // deeper pages have no feed equivalent
         // Ten suggestions beat an error page.
-        return suggest(q).then(function (r) {
+        return suggestions(q, deadline, opts.signal).then(function (r) {
           if (!r.products.length) throw e;
           return { query: q, products: r.products, hasMore: false, endCursor: null, total: null };
         });
@@ -3392,13 +3434,17 @@
    * that carries one (owner, 15 Dec 2026). The Current display lists them, so
    * there the bag keeps what the shopper added (owner, 17 Dec 2026). */
   function lineHidden(l) {
-    return hidesPlaceholders() && !!STORE_HIDE.product({ title: l.title, productType: '', brand: '', tags: [],
+    return hidesPlaceholders() && hiddenLineProduct(l);
+  }
+  function hiddenLineProduct(l) {
+    return !!STORE_HIDE.product({ title: l.title, productType: '', brand: '', tags: [],
       cheapestVariant: { pricePaise: l.pricePaise } });
   }
   function cartLines() {
     var raw = readJson(local, CART_KEY, []);
     if (!Array.isArray(raw)) return [];
-    return raw.map(lineFromJson).filter(Boolean).filter(function (l) { return !lineHidden(l); });
+    var lines = raw.map(lineFromJson).filter(Boolean);
+    return hidesPlaceholders() ? lines.filter(function (l) { return !hiddenLineProduct(l); }) : lines;
   }
 
   function lineFromJson(m) {
@@ -3500,6 +3546,7 @@
   /** Re-read every line from the vendor. FRESH - this decides money.
    *  Resolves to { lines, changes } where each change is
    *  { type: 'price'|'stock'|'gone', title, from, to }. */
+  var checks = Object.create(null);
   function cartRevalidate() {
     var lines = cartLines();
     if (!lines.length) return Promise.resolve({ lines: lines, changes: [] });
@@ -3507,13 +3554,21 @@
     var handles = [];
     lines.forEach(function (l) { if (handles.indexOf(l.handle) === -1) handles.push(l.handle); });
 
-    return Promise.all(handles.map(function (h) {
-      return product(h, { fresh: true }).catch(function (e) {
-        // A line the vendor cannot answer for right now keeps its snapshot;
-        // their checkout still gets the last word on it.
-        return { __error: e };
-      });
-    })).then(function (results) {
+    // Share in-flight checks per handle across cart opening and checkout.
+    // Bound the fan-out. A stalled vendor must not tie up all browser requests.
+    var results = [], next = 0, deadline = Date.now() + 9000;
+    function worker() {
+      if (next >= handles.length) return Promise.resolve();
+      var i = next++, h = handles[i];
+      if (!checks[h]) {
+        var check = checks[h] = product(h, { fresh: true, deadline: deadline });
+        function done() { if (checks[h] === check) delete checks[h]; }
+        check.then(done, done);
+      }
+      return checks[h].then(function (res) { results[i] = res; },
+        function (e) { results[i] = { __error: e }; }).then(worker);
+    }
+    return Promise.all(handles.slice(0, 6).map(worker)).then(function () {
       var byHandle = {};
       handles.forEach(function (h, i) { byHandle[h] = results[i]; });
 

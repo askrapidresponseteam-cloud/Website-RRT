@@ -4,7 +4,7 @@
   'use strict';
   var A = window.PackAuth, API = '/pack-api/', $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var C = null, me = null, admin = false, posts = [], next = null, open = {}, asked = 0, places = [], fresh = 0, flagged = {};
+  var C = null, me = null, admin = false, posts = [], next = null, open = {}, asked = 0, places = [], bare = true, fresh = 0, flagged = {};
   var S = { view: 'feed', tag: '', q: '', only: '', place: '', near: '', sort: 'latest', post: '' };
   var W = { city: '', photo: '', help: false, key: '' };
   var feed = $('#feed'), draft = $('#draft'), dialog = $('#dialog');
@@ -27,7 +27,6 @@
   var bits = function (t) { return String(t || '').split('|').map(function (x) { return x.trim(); }); };
   var lines = function (t) { return String(t || '').split('\n').map(bits).filter(function (l) { return l[0] && l[1]; }); };
   var PIC = { feeder: 'A man with community dogs beside a road', cat: 'A kitten resting in someone\'s arms', friend: 'A woman petting a smiling community dog', hill: 'A woman and a dog on a green hill', porch: 'A black and tan dog resting on a doorstep' };
-  var ICO = ['paw', 'help', 'home', 'camera', 'community', 'vet', 'alerts', 'location', 'legal', 'shop', 'phone', 'chats', 'gallery', 'inbox', 'report', 'search', 'profile', 'payment', 'lock', 'microphone'];
   function introWords() {
     if (C.introHook === undefined) return;
     var put = function (id, t) { var e = $('#' + id); if (e.textContent !== t) e.textContent = t; e.hidden = !t; };
@@ -50,7 +49,8 @@
   function introShow() {
     var plain = S.view === 'feed' && !S.post && !S.tag && !S.q && !S.only && !S.place && !S.near;
     var on = plain && (!C || C.intro !== false) && (asked4 || (!me && !passed && !seenIntro() && !(C === null && A.known())));
-    var was = !intro.hidden; intro.hidden = !on; $('#headName').hidden = on; $('#headFeed').hidden = !on; $('#what').hidden = on || !!me || S.view !== 'feed' || (C && C.intro === false); $('#head').classList.toggle('low', on || !$('#what').hidden);
+    var was = !intro.hidden; intro.hidden = !on; document.body.classList.toggle('pk-first', on); // one thing at a time: the opening has the screen to itself, then the posts do
+    $('#what').hidden = !!me || S.view !== 'feed' || !!(C && C.intro === false);
     $$('.pk-small [data-what]').forEach(function (b) { b.hidden = !!(C && C.intro === false); });
     $$('[data-join]', intro).forEach(function (b) { b.hidden = !!me; }); if (on !== was || !exT) play();
   }
@@ -59,7 +59,7 @@
   // First-post ideas, while there is little to read. A tap opens the writer with the words in it.
   function starters() {
     var l = lines(C.starters); if (!l.length || C.posting === false) return '';
-    return '<div class="pk-ideas">' + l.slice(0, 6).map(function (x) { return '<button type="button" class="pk-row" data-start="' + esc(x[1]) + '"><img class="pk-i" src="/assets/pack/' + (ICO.indexOf(x[0]) >= 0 ? x[0] : 'paw') + '.webp" alt="" width="72" height="72"><span><b>' + esc(x[1]) + '</b></span><em aria-hidden="true">+</em></button>'; }).join('') + '</div>';
+    return '<div class="pk-ideas">' + l.slice(0, 3).map(function (x) { return '<button type="button" class="pk-row" data-start="' + esc(x[1]) + '"><span>' + esc(x[1]) + '</span><em aria-hidden="true">+</em></button>'; }).join('') + '</div>';
   }
   function joined() { var l = later; later = ''; if (dialog.open) dialog.close(); asked4 = false; introShow(); window.scrollTo(0, 0); if (l) setTimeout(function () { writeOpen(l); }, 0); }
 
@@ -114,8 +114,8 @@
   function draw() {
     var list = posts.filter(function (p) { return !hidden(p); }), note = '';
     var read = ''; try { read = localStorage.getItem('pack-note'); } catch (e) { /* private mode */ }
-    if (S.view === 'feed' && !S.tag && !S.q && !S.only && !S.place && !S.near && !S.post && intro.hidden && C.welcome && read !== C.welcome) note = '<p class="pk-note">' + esc(C.welcome) + ' <button type="button" data-rules>House rules</button> <button type="button" data-gotit>Got it</button></p>';
-    feed.innerHTML = note + (list.length ? list.map(card).join('') : S.view === 'saved' ? empty('Nothing saved yet', 'Tap the bookmark on a post to keep it here.') : S.q || S.tag || S.only || S.place || S.near ? empty('Nothing here yet', 'Be the first to post about this, or see everything.', '<button type="button" class="pk-btn pk-line" data-all>See all posts</button>') : empty('Say hello first', starters() ? 'Pick one and make it yours.' : 'This page is new. Your post can be the first one people see.', starters() ? '' : '<button type="button" class="pk-btn" data-write>Write a post</button>') + starters()) + (list.length && list.length < 4 && !next && S.view === 'feed' && !S.post && !S.tag && !S.q && !S.only && !S.place && !S.near && starters() ? '<h2 class="pk-h">Add yours</h2>' + starters() : '');
+    if (S.view === 'feed' && list.length && !S.tag && !S.q && !S.only && !S.place && !S.near && !S.post && intro.hidden && C.welcome && read !== C.welcome) note = '<p class="pk-note">' + esc(C.welcome) + ' <button type="button" data-rules>House rules</button> <button type="button" data-gotit>Got it</button></p>';
+    feed.innerHTML = note + (list.length ? list.map(card).join('') : S.view === 'saved' ? empty('Nothing saved yet', 'Tap the bookmark on a post to keep it here.') : S.q || S.tag || S.only || S.place || S.near ? empty('Nothing here yet', 'Be the first to post about this, or see everything.', '<button type="button" class="pk-btn pk-line" data-all>See all posts</button>') : empty('Say hello first', starters() ? 'Pick one and make it yours.' : 'This page is new. Your post can be the first one people see.', starters() ? '' : '<button type="button" class="pk-btn" data-write>Write a post</button>') + starters());
     $('#more').hidden = !next;
     feed.setAttribute('aria-busy', 'false');
   }
@@ -124,11 +124,12 @@
     var home = S.view === 'feed' && !S.post, t = '';
     if (S.view === 'saved') t = 'Saved'; else if (S.view === 'notices') t = 'Mentions'; else if (S.view === 'people') t = 'People'; else if (S.view === 'explore') t = 'Explore'; else if (S.post) t = 'Post'; else if (S.q) t = 'Results for ' + S.q; else if (S.tag) { var tp = C.topics.filter(function (x) { return x.tag.toLowerCase() === S.tag.toLowerCase(); })[0]; t = tp ? tp.label : '#' + S.tag; } else if (S.near) t = 'Near ' + S.near.split(',')[0]; else if (S.place) t = S.place;
     var bar = $('#title'); bar.hidden = !t; bar.innerHTML = t ? '<h2>' + esc(t) + '</h2>' + (S.view === 'feed' ? '<button type="button" data-all>All posts</button>' : '') : '';
-    $('#bar').hidden = !home || !!S.q; $('#compose').hidden = !home; $('#topics').hidden = !home;
+    var none = bare && !S.tag && !S.only && !S.place && !S.near; // nothing to sort through yet: no topics or filters
+    $('#bar').hidden = !home || !!S.q || none; $('#compose').hidden = !home; $('#topics').hidden = !home || none;
     $$('[data-view]').forEach(function (b) { if (b.dataset.view === S.view && !b.classList.contains('pk-ico')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     $$('#topics button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tag.toLowerCase() === S.tag.toLowerCase())); });
     $$('[data-only]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.only === (S.near ? 'near' : S.only))); });
-    $('#sort').textContent = S.sort === 'top' ? 'Top' : 'Latest'; $('#region').textContent = S.place ? S.place.split(',')[0] : 'All India'; $('#filter').classList.toggle('on', S.sort === 'top' || !!S.place);
+    $('#filter').classList.toggle('on', S.sort === 'top' || !!S.place);
   }
   function load(more) {
     var n = ++asked, v = S.view; if (!more) { posts = []; next = null; $('#more').hidden = true; feed.setAttribute('aria-busy', 'true'); feed.innerHTML = '<div class="pk-load"></div><div class="pk-load"></div><div class="pk-load"></div>'; }
@@ -142,7 +143,7 @@
     else job = call('GET', 'feed', { tag: S.tag, q: S.q, only: S.only, place: S.place, near: S.near, sort: S.sort === 'top' ? 'top' : '', after: more ? next : '' }).then(function (r) {
       if (n !== asked) return; var ids = posts.map(function (p) { return p.id; });
       posts = more ? posts.concat(r.posts.filter(function (p) { return ids.indexOf(p.id) < 0; })) : r.posts; next = r.next;
-      if (!more) { places = r.places || []; counts(r.counts || {}); if (r.trending) { trends = r.trending; trendDraw(); } } draw();
+      if (!more) { places = r.places || []; counts(r.counts || {}); if (r.trending) { trends = r.trending; trendDraw(); } if (!S.tag && !S.q && !S.only && !S.place && !S.near) bare = !r.posts.length; chrome(); } draw();
     });
     return job.catch(function (e) {
       if (n !== asked) return; feed.setAttribute('aria-busy', 'false');
@@ -152,7 +153,7 @@
     });
   }
   var lastCounts = {};
-  function counts(c) { lastCounts = c; $('#topicList').innerHTML = topicRows(); }
+  function counts(c) { lastCounts = c; }
   // ---- Trending: one list, beside the feed on a computer, at the top of Explore on a phone ----
   var trends = [];
   function trendRows() {
@@ -161,7 +162,7 @@
       return '<button type="button" class="pk-row pk-tr" ' + (t.kind === 'tag' ? 'data-tag="' + esc(t.tag) + '"' : 'data-open="' + esc(t.id) + '"') + '><i aria-hidden="true">' + (i + 1) + '</i><span><b>' + (t.kind === 'tag' ? tp ? esc(tp.label) : '#' + esc(t.tag) : esc(t.text)) + '</b><small>' + (t.kind === 'tag' ? t.n + ' posts' : (t.place ? esc(t.place) + ' · ' : '') + t.n + ' responses') + '</small></span></button>';
     }).join('') : '<p class="pk-why pk-tr0">Nothing is trending yet. Posts people respond to show up here.</p>';
   }
-  function trendDraw() { $('#trendPanel').hidden = !C.trending; $('#trendList').innerHTML = trendRows(); var x = $('#trendX'); if (x) x.innerHTML = trendRows(); }
+  function trendDraw() { $('#trendPanel').hidden = !C.trending || !trends.length; $('#trendList').innerHTML = trendRows(); var x = $('#trendX'); if (x) x.innerHTML = trendRows(); }
   function topicRows() { return C.topics.map(function (t) { var n = lastCounts[t.tag.toLowerCase()] || 0; return '<button type="button" class="pk-row" data-tag="' + esc(t.tag) + '"><img class="pk-i" src="/assets/pack/' + esc(t.icon) + '.webp" alt="" width="72" height="72"><span><b>' + esc(t.label) + '</b><small>' + esc(t.note) + '</small></span>' + (n ? '<em>' + n + '</em>' : '') + '</button>'; }).join(''); }
   function person(p) { return '<button type="button" class="pk-row" data-person="' + esc(p.handle) + '">' + av(p) + '<span><b>' + esc(p.name) + '</b><small>@' + esc(p.handle) + (p.role ? ' · ' + esc(p.role) : '') + '</small></span>' + (p.verified || p.trusted ? '<em class="pk-v' + (p.verified ? '' : ' pk-t') + '">' + (p.verified ? 'Verified' : 'Trusted') + '</em>' : '') + '</button>'; }
   function explore() {
@@ -171,7 +172,7 @@
     feed.setAttribute('aria-busy', 'false');
   }
   function mine() {
-    introShow();
+    introShow(); $$('.pk-own').forEach(function (b) { b.hidden = !me; });
     $$('[data-my-av]').forEach(function (a) { a.className = 'pk-av ' + (me ? me.color : ''); a.innerHTML = me ? initials(me.name) : svg('user'); });
     $('[data-my-name]').textContent = me ? me.name : 'Join or sign in'; $('[data-my-handle]').textContent = me ? '@' + me.handle : 'To post and reply';
     $$('[data-unread]').forEach(function (b) { b.hidden = !(me && me.unread); b.textContent = me ? me.unread : ''; });
@@ -324,7 +325,7 @@
     $$('[data-send]').forEach(function (x) { x.disabled = true; x.textContent = 'Posting'; });
     if (!W.key) W.key = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
     call('POST', 'post', { body: draft.value, city: W.city, urgent: W.help, photo: W.photo || undefined, key: W.key }, true).then(function (r) {
-      writeClose(); toast(r.post.cruel ? 'Marked red: it reads as harm to an animal' : r.post.body.indexOf('****') >= 0 ? 'Posted. Abusive words show as ****' : 'Posted'); S = Object.assign(S, { tag: '', q: '', only: '', place: '', near: '' }); if (me) me.city = r.post.place; chrome();
+      writeClose(); toast(r.post.cruel ? 'Marked red: it reads as harm to an animal' : r.post.body.indexOf('****') >= 0 ? 'Posted. Abusive words show as ****' : 'Posted'); S = Object.assign(S, { tag: '', q: '', only: '', place: '', near: '' }); if (me) me.city = r.post.place; bare = false; chrome();
       if (posts.some(function (p) { return p.id === r.post.id; })) return; posts.unshift(r.post); draw();
     }).catch(function (x) { W.key = ''; if (x.code === 'signin' || x.code === 'join') return join(); $('#err').textContent = x.message; $('#err').hidden = false; }).then(function () { $$('[data-send]').forEach(function (x) { x.textContent = 'Post'; }); sized(); });
   });
@@ -370,7 +371,7 @@
     if (!b || !C) return; var d = b.dataset, id = d.id;
     if (d.start) { if (me) return writeOpen(d.start); later = d.start; return join(); }
     if (d.ex) { held = true; scene(+d.ex); return play(); }
-    if ('what' in d) return introAgain(); if ('hideintro' in d) return introAway(); if ('seeposts' in d) return void window.scrollTo({ top: $('#head').getBoundingClientRect().top + window.scrollY - $('.header').offsetHeight - 12, behavior: calm.matches ? 'auto' : 'smooth' });
+    if ('what' in d) return introAgain(); if ('seeposts' in d) return introAway();
     if ('write' in d) return writeOpen(); if ('unwrite' in d) return writeClose(); if ('join' in d) return join(); if ('me' in d) return profile(); if ('rules' in d) return rules(); if ('how' in d) return how(); if ('retry' in d) return void load(); if ('gotit' in d) { try { localStorage.setItem('pack-note', C.welcome); } catch (x) { /* private mode */ } return b.closest('.pk-note').remove(); } if ('all' in d) return void go({});
     if (d.copy) return copy(d.copy); if (d.open) return void go({ post: d.open });
     if (d.view) { if (d.view === S.view && !S.post && !S.tag && !S.q) window.scrollTo(0, 0); return void go({ view: d.view }); }
@@ -433,7 +434,7 @@
       var first = A.known() ? who().catch(function () { me = null; mine(); }) : Promise.resolve();
       if (c.membersOnly) first.then(function () { go(start(), false); }); else go(start(), false);
       if (!c.membersOnly) call('GET', 'people').then(function (r) { $('#verPanel').hidden = !r.people.length; $('#verList').innerHTML = r.people.slice(0, 5).map(person).join(''); }).catch(function () {});
-    }).catch(function (e) { feed.innerHTML = empty('That did not load', esc(e.message), '<button type="button" class="pk-btn" id="again">Try again</button>'); $('#again').onclick = begin; });
+    }).catch(function (e) { passed = true; introShow(); feed.innerHTML = empty('That did not load', esc(e.message), '<button type="button" class="pk-btn" id="again">Try again</button>'); $('#again').onclick = begin; });
   }
   S = Object.assign(S, start()); introShow(); // someone back, signed in or on a shared post does not see the opening flash by
   begin();

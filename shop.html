@@ -322,7 +322,9 @@
       // slow line) waits for the next page; the device keeps the new value for it.
       var inUse = started && state.products.length > 0;
       if (inUse) return;
-      if ((!live && sc.simple !== simple) || (!live && (sc.filters === true) !== filtersStyle) || liveWanted !== live) {
+      // A display preference can wait for the next navigation. Never discard an
+      // active search. Store changes and veg-only updates remain independent.
+      if (!searching && ((!live && sc.simple !== simple) || (!live && (sc.filters === true) !== filtersStyle) || liveWanted !== live)) {
         try {
           // Never in a loop: at most one reload every ten seconds.
           var last = Number(sessionStorage.getItem('rrt_store_simple_reload') || 0);
@@ -348,8 +350,12 @@
     return new Array(n + 1).join(one);
   }
 
+  var searchRequest = null;
   function fetchPage(after) {
-    if (searching) return S.searchAll(q, { after: after });
+    if (searching) {
+      if (!searchRequest && window.AbortController) searchRequest = new AbortController();
+      return S.searchAll(q, { after: after, signal: searchRequest && searchRequest.signal });
+    }
     var order = S.storeOrder(state.sort);
     if (brandParam) return S.brandPage(brandParam, { sort: order, after: after });
     // Sold out hidden (the switch, or the simplified display): asked of the store, so a
@@ -387,7 +393,10 @@
     ahead = null;
     if (a && a.gen === gen && a.cursor === state.cursor && Date.now() - a.at < AHEAD_FRESH_MS) {
       var after = state.cursor;
-      return a.promise.catch(function () { return fetchPage(after); });
+      return a.promise.catch(function (err) {
+        if (a.gen !== gen) throw err;
+        return fetchPage(after);
+      });
     }
     return fetchPage(state.cursor);
   }
@@ -419,15 +428,19 @@
     loadNext();
   }
 
-  function resetAndLoad() {
-    gen++; ahead = null;
+  function resetAndLoad() { resetList(); loadNext(); }
+  function resetList() {
+    gen++; ahead = null; state.filtered = null; state.filteredGen = null;
+    if (searchRequest) searchRequest.abort();
+    searchRequest = null;
+    addGen++; addQueue = [];
+    if (searching) Object.keys(U.registry).forEach(function (id) { delete U.registry[id]; });
+    $('state').removeAttribute('data-slow');
     state.products = []; state.cursor = null; state.hasMore = false; state.total = null;
     state.clientSort = false; state.autoFills = 0; state.loading = false; state.drawn = []; state.paused = false; state.limit = PAGE_LIMIT;
     state.facetsRead = false; state.pagesRead = 0; state.serverInStock = false; state.marks = [];
     $('more').textContent = 'Load more'; $('more').hidden = true;
-    $('grid').innerHTML = skeletons(8);
     $('state').hidden = true; $('foot').hidden = true;
-    loadNext();
   }
 
   function loadNext() {
@@ -438,7 +451,7 @@
     state.loading = true;
     var mine = gen;
     $('grid').setAttribute('aria-busy', 'true');
-    if (!state.products.length) $('grid').innerHTML = skeletons(8);
+    if (!state.products.length && !$('grid').querySelector('.skel-tile')) $('grid').innerHTML = skeletons(8);
     $('more').disabled = true;
     // The first page has not come in 8 s: say so, with a way to ask again (the
     // placeholders alone looked like a page that had stopped).
@@ -455,7 +468,7 @@
       if (el.getAttribute('data-slow')) { el.hidden = true; el.removeAttribute('data-slow'); el.innerHTML = ''; }
     };
     nextPage().then(function (page) {
-      if (mine !== gen) return; // the listing started over meanwhile
+      if (mine !== gen) { clearTimeout(slowTimer); return; } // obsolete page
       slowDone();
       state.loading = false;
       // Never the same product twice (a page boundary can repeat one when
@@ -493,7 +506,7 @@
       // Still short of three screens below? The next page, now.
       requestAnimationFrame(maybeMore);
     }).catch(function (err) {
-      if (mine !== gen) return;
+      if (mine !== gen) { clearTimeout(slowTimer); return; }
       slowDone();
       state.loading = false;
       if (state.drawn && state.drawn.length) {
@@ -528,7 +541,11 @@
 
   function render() {
     U.doing('drawing ' + state.products.length + ' products');
-    var visible = S.visibleProducts(state.products, {
+    // Products already filtered in this listing do not need another pass on
+    // every append. A new search, sort, display or stock change invalidates it.
+    var order = (state.clientSort || state.sort === 'discount') ? state.sort : 'featured';
+    var append = order === 'featured' && !filtering && state.filteredGen === gen;
+    var visible = S.visibleProducts(append ? state.products.slice(state.filteredN) : state.products, {
       vegOnly: cfgVegOnly,
       hideSoldOut: simple || stockOnly,
       animal: pet,
@@ -537,8 +554,12 @@
       // Server-sorted pages arrive in order; feed pages sort here, the
       // way the app sorts a shelf it loaded whole ("highest discount" too:
       // no store sorts by it).
-      sort: (state.clientSort || state.sort === 'discount') ? state.sort : 'featured'
+      sort: order
     });
+    if (order === 'featured' && !filtering) {
+      if (append) visible = state.filtered.concat(visible);
+      state.filtered = visible; state.filteredGen = gen; state.filteredN = state.products.length;
+    } else state.filteredGen = null;
     if (filtering) {
       visible = visible.filter(function (p) { return S.filters.basicMatch(p, fstate, state.mode === 'store'); });
       if (state.mode === 'basic') paintFilters();
@@ -601,11 +622,10 @@
     $('more').hidden = !stuck;
     $('loadingMore').hidden = !state.hasMore || stuck;
     $('done').hidden = state.hasMore;
-    if (filling) {
-      state.autoFills++;
-      setTimeout(loadNext, 0);
-    } else if (sorting) {
-      setTimeout(loadNext, 0);
+    if (filling) state.autoFills++;
+    if (filling || sorting) {
+      var drawnGen = gen;
+      setTimeout(function () { if (gen === drawnGen) loadNext(); }, 0);
     }
   }
 
@@ -823,6 +843,9 @@
    * seamless), without the long descriptions a tile never shows, and written once. */
   var BACK_MAX = 480;
   function saveBack() {
+    // Only what the address names: a search still taking the address over, or a list
+    // left behind by Back, would be kept as another page's.
+    if ((new URLSearchParams(location.search).get('q') || '').trim() !== q) return;
     if (!started || !state.products.length || !$('state').hidden) return;
     var list = state.products, cursor = state.cursor, hasMore = state.hasMore, pagesRead = state.pagesRead || 0;
     if (list.length > BACK_MAX) {
@@ -855,15 +878,18 @@
     return null;
   }
   window.addEventListener('pagehide', saveBack);
+  var BACK_FLAG = 'rrt_shop_back_now';
   function cameBack() {
     try {
+      // Back out of a search made on this page: it opens again by itself (popstate below).
+      if (sessionStorage.getItem(BACK_FLAG)) { sessionStorage.removeItem(BACK_FLAG); return true; }
       var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
       if (nav) return nav.type === 'back_forward';
       return performance.navigation && performance.navigation.type === 2;
     } catch (e) { return false; }
   }
-  function restoreBack() {
-    if (!cameBack()) return false;
+  function restoreBack(now) {
+    if (!now && !cameBack()) return false;
     var snap = readBack()[backUrl()];
     if (!snap || snap.v !== 1 || !(Date.now() - snap.at < BACK_MS)) return false;
     if (snap.vendor !== S.vendor.id || snap.simple !== simple || snap.filters !== filtersStyle || snap.veg !== cfgVegOnly) return false;
@@ -880,6 +906,7 @@
     state.marks = [{ n: products.length, cursor: state.cursor, hasMore: state.hasMore, pages: state.pagesRead }];
     if (filtering && state.facetsRead) paintFilters();
     render();
+    var restoredGen = gen;
     var y = Number(snap.y) || 0;
     var anchorTile = null;
     if (y > 0 && snap.anchor && snap.anchor.href) {
@@ -900,6 +927,7 @@
       if (Math.abs(now - to) > 2) jump(Math.max(0, to));
     };
     requestAnimationFrame(function () {
+      if (gen !== restoredGen) return;
       put();
       readAhead();
       requestAnimationFrame(maybeMore);
@@ -909,7 +937,7 @@
       window.addEventListener('touchstart', mark, { passive: true, once: true });
       window.addEventListener('keydown', mark, { once: true });
       window.addEventListener('mousedown', mark, { passive: true, once: true });
-      [120, 350, 800].forEach(function (ms) { setTimeout(function () { if (!moved) put(); }, ms); });
+      [120, 350, 800].forEach(function (ms) { setTimeout(function () { if (!moved && restoredGen === gen) put(); }, ms); });
     });
     return true;
   }
@@ -924,6 +952,76 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
 
+  // Search stays inside the current shop document. Each submission owns its
+  // requests, tile queue and history entry. The cart and header stay mounted.
+  var searchForm = $('search');
+  // Keep bursts below browser history rate limits. The grid can update before
+  // the address bar. Back cancels pending address changes.
+  var urlTimer, lastPush = 0;
+  function runSearch(value, fromHistory) {
+    var text = String(value || '').trim();
+    if (!text) return;
+    if (!fromHistory) saveBack();   // Back returns to this place in the list being left
+    searchForm.dispatchEvent(new Event('rrt:stop-tips'));
+    clearTimeout(urlTimer);
+    if (!fromHistory) {
+      var url = '/shop?q=' + encodeURIComponent(text);
+      var publish = function () {
+        if (location.pathname + location.search === url) return;
+        try { history.pushState({ rrtQuery: text }, '', url); lastPush = Date.now(); }
+        catch (err) { history.replaceState(null, '', url); }
+        window.dispatchEvent(new Event('rrt:search-change'));
+      };
+      var wait = lastPush + 400 - Date.now();
+      if (wait > 0) urlTimer = setTimeout(publish, wait); else publish();
+    }
+    q = text; searching = true; hub = false;
+    shelf = pet = show = handles = handle = null; aisle = brandParam = '';
+    filtering = false; fstate = S.filters.empty();
+    state.sort = 'featured';
+    sortSel.value = 'featured'; sortSel.hidden = true;
+    $('filtersBtn').hidden = $('filtersN').hidden = $('activeFilters').hidden = true;
+    $('activeFilters').textContent = '';
+    $('aisleBar').hidden = true;
+    if (simple) $('brandBar').hidden = true;
+    document.querySelectorAll('#acFilters a[aria-pressed="true"]').forEach(function (a) {
+      a.setAttribute('aria-pressed', 'false');
+    });
+    document.title = text + ' · The RRT Shop';
+    $('pageTitle').textContent = '\u201c' + text + '\u201d';
+    $('pageCopy').textContent = 'Results for ' + $('pageTitle').textContent;
+    var crumb = $('crumbHere');
+    if (crumb) crumb.textContent = $('pageTitle').textContent;
+    searchForm.querySelector('input').value = text;
+    document.documentElement.classList.add('ac-search-open');
+    document.documentElement.classList.remove('ac-fopen');
+    $('acFilter').setAttribute('aria-expanded', 'false');
+    if (fromHistory) window.dispatchEvent(new Event('rrt:search-change'));
+    resetList();
+    // Back to an earlier search: the same products at the same place, when still kept.
+    if (fromHistory && restoreBack(true)) return;
+    loadNext();
+    if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  searchForm.runSearch = runSearch;
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href^="/shop?q="]');
+    if (!a || a.target || a.hasAttribute('download')) return;
+    var link = new URL(a.href);
+    if (link.hash || Array.from(link.searchParams.keys()).length !== 1) return;
+    var text = link.searchParams.get('q');
+    if (text && text.trim()) { e.preventDefault(); runSearch(text); }
+  });
+  window.addEventListener('popstate', function () {
+    clearTimeout(urlTimer);
+    var text = (new URLSearchParams(location.search).get('q') || '').trim();
+    if (text && text !== q) runSearch(text, true);
+    else if (!text && searching) {
+      try { sessionStorage.setItem(BACK_FLAG, '1'); } catch (e) { /* opens at the top */ }
+      location.reload();
+    }
+  });
   if (!restoreBack()) loadNext();
 
 })();

@@ -166,10 +166,11 @@ const check = (c, m) => { if (c) console.log('ok   ' + m); else { failed++; cons
     });
     await page.click('#bag-button');
     await page.waitForSelector('#bag-dialog[open] .bag-item', { timeout: 5000 });
-    const drawer = await page.evaluate(() => {
+    const drawer = await page.evaluate(async () => {
       const items = document.querySelectorAll('#bag-items .bag-item');
       items.forEach((el, i) => { const img = el.querySelector('img'); if (img) img.setAttribute('data-marker', 'kept' + i); });
       RRTShop.setQuantity(202, 2);   // the middle line
+      // The open bag shows each tap at once (29 Dec 2026).
       const after = [...document.querySelectorAll('#bag-items .bag-item')];
       return {
         rows: after.length,

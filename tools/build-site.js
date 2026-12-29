@@ -166,6 +166,32 @@ function inlineScripts(s) {
   return out;
 }
 
+// Read only the public store identifier and display booleans. Never embed a
+// Firestore document, endpoint supplied by a vendor, or admin metadata.
+// The live subscription and cached publication remain authoritative.
+function shopDefaults() {
+  const read = name => JSON.parse(require('child_process').execFileSync('curl', [
+    '-fsS', '--retry', '2', '--retry-delay', '1', '--max-time', '15',
+    'https://firestore.googleapis.com/v1/projects/rrt-new-backend/databases/(default)/documents/app_config/' + name
+  ], { encoding: 'utf8', timeout: 49000 })).fields;
+  const store = read('store');
+  const id = store.active.mapValue.fields.id.stringValue;
+  const registry = JSON.parse(fs.readFileSync(path.join(ROOT, '../../shared/store-vendors.json'), 'utf8'));
+  if (!/^[a-z0-9_-]+$/.test(id) || !Object.prototype.hasOwnProperty.call(registry.vendors, id))
+    throw new Error('Unrecognised published store');
+  const flags = read('flags');
+  const values = {};
+  for (const key of ['veg_only', 'simple', 'filters', 'live']) {
+    const item = flags['flags.store_' + key];
+    if (item && typeof item.booleanValue === 'boolean') values['rrt_store_' + key] = String(item.booleanValue);
+  }
+  console.log('Shop startup default from Firebase:', id);
+  return {
+    id,
+    init: '(function(v){try{if(window.RRT_SHOP_VENDOR)return;Object.keys(v).forEach(function(k){if(localStorage.getItem(k)===null)localStorage.setItem(k,v[k]);});}catch(e){}})(' + JSON.stringify(values) + ');'
+  };
+}
+
 async function main() {
   const t0 = Date.now();
   fs.rmSync(OUT, { recursive: true, force: true });
@@ -197,6 +223,38 @@ async function main() {
     }
     fs.writeFileSync(dst, out);
     after += out.length;
+  }
+
+  // Ship the local render dependencies with each shop document. An offline
+  // preview still works with the original fallback. A verified deployment
+  // requires the current store configuration, never a guessed partner.
+  let seed = null;
+  try { seed = shopDefaults(); } catch (e) {
+    if (process.env.RRT_REQUIRE_STORE === '1') throw e;
+    console.warn('Offline shop build: using the bundled fallback');
+  }
+  for (const rel of ['shop.html', 'product.html', 'cart.html', 'saved.html', 'track.html']) {
+    if (!files.includes(rel)) continue;
+    const cartFile = path.join(OUT, rel);
+    const original = fs.readFileSync(cartFile, 'utf8');
+    const asset = name => fs.readFileSync(path.join(OUT, 'assets', name), 'utf8');
+    const bundled = original
+      .replace(/<link rel=stylesheet href=\/assets\/([\w.-]+\.css)>/g, (tag, name) => {
+        const style = asset(name);
+        // A relative URL would resolve against /shop/ instead of /assets/.
+        if (/<\/style|@import|url\(\s*['"]?(?!['"\s]|\/|data:|https?:|#)/i.test(style)) return tag;
+        return '<style>' + style + '</style>';
+      })
+      .replace(/<script src=\/assets\/([\w.-]+\.js)><\/script>/g, (tag, name) => {
+        const code = asset(name);
+        if (/<\/script|document\.currentScript/i.test(code)) return tag;
+        const start = seed && name === 'rrt-store-config.js' ? seed.init : '';
+        const end = seed && name === 'rrt-store-vendors.js'
+          ? ';window.RRT_STORE_VENDORS.defaultActive=' + JSON.stringify(seed.id) + ';' : '';
+        return '<script>' + start + code + end + '</script>';
+      });
+    fs.writeFileSync(cartFile, bundled);
+    after += Buffer.byteLength(bundled) - Buffer.byteLength(original);
   }
 
   // Every public file made it, and every script still compiles.
