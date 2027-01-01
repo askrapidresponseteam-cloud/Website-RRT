@@ -30,6 +30,9 @@ const check = (c, m) => { if (c) console.log('ok   ' + m); else { failed++; cons
     process.exit(0);
   }
   const page = await browser.newPage();
+  // Install before the shop registers its interval. Only pause once the
+  // initial images have loaded so the real browser still decodes them.
+  if (page.clock) await page.clock.install();
   const asked = [];
   await page.route('**/*', (route) => {
     const u = route.request().url();
@@ -63,11 +66,38 @@ const check = (c, m) => { if (c) console.log('ok   ' + m); else { failed++; cons
   check(r.gone.mark === 'missing' && r.gone.src.indexOf('data:image/svg+xml') === 0 && r.gone.w > 0, 'a photo that fails twice shows "Photo not available"');
   check(asked.filter((x) => x.startsWith('gone.jpg')).length === 2, 'a missing photo is asked for twice, no more (' + asked.join(', ') + ')');
   check(!r.logo.mark && r.logo.src === 'http://rr.test/logo-broken.png', 'site pictures are left alone');
-  // A photo that never answers is asked for again after 12 seconds.
-  await page.evaluate(() => { const i = document.createElement('img'); i.id = 'stall'; i.width = 200; i.height = 200; i.src = 'https://cdn.shopify.com/s/files/stall.jpg?width=640'; document.body.appendChild(i); });
-  await page.waitForFunction(() => document.getElementById('stall').naturalWidth > 0, null, { timeout: 22000 }).catch(() => {});
-  const st = await page.evaluate(() => ({ w: document.getElementById('stall').naturalWidth, src: document.getElementById('stall').getAttribute('src') }));
-  check(st.w > 0 && /rr=/.test(st.src), 'a photo still loading after 12 seconds is asked for again and shows');
+  // The 3-second scan starts timing on first sight of the image, and
+  // retries on the first scan strictly beyond 12 seconds. Allow two
+  // extra scans for detection and the strict boundary.
+  if (page.clock) await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 60000));
+  const firstRequest = page.waitForRequest('**/stall.jpg?width=640', { timeout: 10000 });
+  await page.evaluate(() => {
+    const i = document.createElement('img');
+    i.id = 'stall';
+    i.width = i.height = 200;
+    i.src = 'https://cdn.shopify.com/s/files/stall.jpg?width=640';
+    document.body.appendChild(i);
+    i.scrollIntoView();
+  });
+  await firstRequest;
+  if (page.clock) {
+    await page.clock.runFor(12000);
+    check(await page.evaluate(() => !document.getElementById('stall').hasAttribute('data-rr-photo')),
+      'the in-flight request is left alone for at least 12 seconds');
+    await page.clock.runFor(6000);
+  } else {
+    // Older Playwright releases have no virtual clock. Wait for the
+    // observable retry rather than sampling naturalWidth at a deadline.
+    await page.waitForFunction(() => document.getElementById('stall').hasAttribute('data-rr-photo'), null, { timeout: 45000 });
+  }
+  const st = await page.evaluate(async () => {
+    const i = document.getElementById('stall');
+    if (i.getAttribute('data-rr-photo') === '1') await i.decode();
+    return { w: i.naturalWidth, src: i.getAttribute('src'), mark: i.getAttribute('data-rr-photo') };
+  });
+  const requests = asked.filter(x => x.startsWith('stall.jpg'));
+  check(st.mark === '1' && st.w > 0 && /[?&]rr=/.test(st.src) && !/width=/.test(st.src) && requests.length === 2,
+    'a stalled photo retries once and displays the original (' + requests.join(', ') + ', width=' + st.w + ')');
   await browser.close();
   console.log(failed ? failed + ' shop photo check(s) FAILED' : 'shop photos: all passed');
   process.exit(failed ? 1 : 0);

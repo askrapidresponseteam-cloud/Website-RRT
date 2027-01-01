@@ -581,7 +581,8 @@ function pinProblem(p){ if(!/^\d+$/.test(p)) return 'pin_must_be_numeric'; if(p.
 var NAME_RE=/^[\p{L}\p{M}][\p{L}\p{M} .'-]{0,59}$/u;
 
 function showSignIn(){ showOnly('vet-signin'); $('s_err').textContent=''; setTimeout(function(){ ($('s_id').value?$('s_pin'):$('s_id')).focus(); },50); }
-function showJoin(){ resubmitting=false; window.__lastApp=null; buildForm(); showForm(); }
+var applicationsClosed=false; /* admin console: Vets can apply */
+function showJoin(){ if(applicationsClosed){ showSignIn(); $('s_err').textContent=errMsg('applications_closed'); return; } resubmitting=false; window.__lastApp=null; buildForm(); showForm(); }
 function showForgot(fromSignIn){ showOnly('vet-forgot'); show($('f-step-1')); hide($('f-step-2')); $('r_err').textContent=''; if(fromSignIn||!$('r_id').value) $('r_id').value=$('s_id').value||''; }
 function showCodeStep(){ showOnly('vet-forgot'); hide($('f-step-1')); show($('f-step-2')); $('r_err').textContent=''; if(!$('r_id2').value) $('r_id2').value=$('r_id').value||$('s_id').value||''; setTimeout(function(){ $('r_code').focus(); },50); }
 
@@ -686,6 +687,7 @@ async function loadApplication(){
     if(j.status==='none'||j.status==='expired'){
       hide($('vet-idbar'));
       if(j.signed_out){ showSignIn(); $('s_err').textContent=T('This device was signed out. Sign in to continue.','यह डिवाइस साइन आउट था। जारी रखने के लिए साइन इन करें।'); }
+      else if(j.applications===false){ applicationsClosed=true; showSignIn(); $('s_err').textContent=errMsg('applications_closed'); }
       else showJoin();
     } else { setIdBar(j); renderStatus(j); }
   }catch(e){ fatal(); }
@@ -1126,6 +1128,7 @@ function errMsg(code){
     rate_limited:['Too many attempts. Please wait a while and try again.','बहुत अधिक प्रयास। कुछ देर बाद दोबारा कोशिश करें।'],
     sign_in_required:['Please sign in with your mobile and PIN to continue.','जारी रखने के लिए मोबाइल और PIN से साइन इन करें।'],
     missing_fields:['Please fill in the required fields.','कृपया आवश्यक फ़ील्ड भरें।'],
+    applications_closed:['New vet applications are closed right now. If you are already verified, sign in here.','वेट के नए आवेदन अभी बंद हैं। अगर आप पहले से सत्यापित हैं, तो यहाँ साइन इन करें।'],
     network:['Network problem. Check your connection and try again.','नेटवर्क समस्या। कनेक्शन जाँचें और दोबारा कोशिश करें।']
   };
   return (M[code]||['Could not submit your application. Please try again.','आपका आवेदन जमा नहीं हो सका। कृपया दोबारा कोशिश करें।'])[hi?1:0];

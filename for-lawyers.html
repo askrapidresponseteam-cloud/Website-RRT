@@ -298,6 +298,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     <button class="tv-btn dark" type="button" id="flGoApply">Apply as an advocate</button>
     <button class="tv-btn" type="button" id="flGoSignin">Sign in</button>
   </div>
+  <p class="tv-have" id="flClosed" role="status" hidden>New applications are closed right now. Already with us? Please sign in.</p>
   <p class="tv-have" id="flAppState" hidden></p>
 
   <section class="tv-sect" aria-labelledby="flHow">
@@ -526,7 +527,7 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
     too_many_files: 'This consultation has the most files it can hold.', closed: 'This consultation is closed.', already_taken: 'Another advocate has already replied.',
     offer_expired: 'This request is no longer shown to you.', at_your_limit: 'You are at your limit of open consultations.', summary_required: 'Write a short summary first.',
     provider_not_allowed: 'Use a WeTransfer, Google Drive, Dropbox, OneDrive or iCloud link.', https_only: 'The link must start with https.', title_required: 'Write a short title first.',
-    upi_id: 'Use a UPI ID that is not your phone number, for example name@bank.', fee_inr: 'That fee is not allowed.', service_off: 'Get legal help is switched off for now.',
+    upi_id: 'Use a UPI ID that is not your phone number, for example name@bank.', fee_inr: 'That fee is not allowed.', service_off: 'Get legal help is switched off for now.', applications_closed: 'New applications are closed right now.',
     calls_off: 'Calls are switched off.', documents_off: 'Documents are switched off.', links_off: 'Links are switched off.', network: 'No connection. Check your internet and try again.',
   };
   function why(r) { var b = (r && r.body) || {}; return REASONS[b.reason] || (b.fields && REASONS[b.fields[0]]) || REASONS[b.error] || REASONS[r && r.error] || 'Something went wrong. Please try again.'; }
@@ -1147,6 +1148,10 @@ html body .rr-page.fl.ws-on{padding-top:14px!important}
 
   // Start.
   if (store('fl_applied')) { $('#flAppState').textContent = 'You have applied. You can sign in once we email you.'; show($('#flAppState'), true); }
+  // The RRT team can close new applications (admin console); signing in always works.
+  req('GET', '/legal/status').then(function (r) {
+    if (r.ok && r.body && r.body.applications === false) { show($('#flGoApply'), false); show($('#flClosed'), true); if (!$('#flApply').hidden) toOut(); }
+  }).catch(function () { /* the form itself says so when sent */ });
   if (/[?&]apply\b/.test(location.search)) open('apply');
   if (tok.access || tok.refresh) toWorkspace(); else toOut();
   window.__fl = { state: state, go: go, openCase: openCase, poll: function () { pollDash(true); if (state.caseId) pollCase(true); } };

@@ -55,6 +55,7 @@ html[lang=hi] .tv-btn{font-family:var(--sg-hindi);font-size:16px;font-weight:700
 .tv-btn[hidden]{display:none}
 .tv-btn:focus-visible{outline:2px solid var(--tv-ink);outline-offset:3px}
 .tv-have{font-size:15px;color:var(--tv-low);margin:14px 0 0}
+.tv-have[hidden]{display:none}
 .tv-have b{color:var(--tv-ink);font-weight:700}
 .tv-sect{margin-top:clamp(44px,7vh,64px)}
 .tv-sect h2{font-family:var(--sg-display);font-weight:800;font-size:clamp(24px,3vw,30px);line-height:1.2;margin:0 0 18px;letter-spacing:var(--sg-track-title);color:var(--tv-ink)}
@@ -120,7 +121,8 @@ html[lang=hi] .fv-more summary{font-family:var(--sg-hindi);letter-spacing:0}
     <a class="tv-btn dark" id="fvPlay" href="https://play.google.com/store/apps/details?id=com.rrt.sos" rel="noopener"><span data-lang="en">Get it on Google Play</span><span data-lang="hi">Google Play से पाएँ</span></a>
     <a class="tv-btn" id="fvIos" href="https://apps.apple.com/in/app/rapid-response/id6758672498" rel="noopener"><span data-lang="en">Download on the App Store</span><span data-lang="hi">App Store से डाउनलोड करें</span></a>
   </div>
-  <p class="tv-have"><span data-lang="en">Have the app? Open <b>Profile</b> and tap <b>Join as a verified vet</b>.</span><span data-lang="hi">ऐप है? <b>प्रोफ़ाइल</b> खोलें और <b>सत्यापित वेट बनें</b> दबाएँ।</span></p>
+  <p class="tv-have" id="fvClosed" role="status" hidden><span data-lang="en">New vet applications are closed right now. Already verified? Sign in from <b>Profile</b> in the app.</span><span data-lang="hi">वेट के नए आवेदन अभी बंद हैं। पहले से सत्यापित हैं? ऐप में <b>प्रोफ़ाइल</b> से साइन इन करें।</span></p>
+  <p class="tv-have" id="fvHave"><span data-lang="en">Have the app? Open <b>Profile</b> and tap <b>Join as a verified vet</b>.</span><span data-lang="hi">ऐप है? <b>प्रोफ़ाइल</b> खोलें और <b>सत्यापित वेट बनें</b> दबाएँ।</span></p>
 
   <section class="tv-sect" aria-labelledby="fvWatch">
     <h2 id="fvWatch"><span data-lang="en">Watch: every step, from download to consultation (2 minutes)</span><span data-lang="hi">देखें: डाउनलोड से परामर्श तक हर कदम (2 मिनट)</span></h2>
@@ -170,9 +172,18 @@ html[lang=hi] .fv-more summary{font-family:var(--sg-hindi);letter-spacing:0}
       <p><span data-lang="en">Your council registration certificate, a government ID and a UPI ID.</span><span data-lang="hi">काउंसिल पंजीकरण प्रमाणपत्र, एक सरकारी पहचान पत्र और एक UPI ID।</span></p></details>
     <details><summary><span data-lang="en">Your privacy</span><span data-lang="hi">आपकी निजता</span></summary>
       <p><span data-lang="en">Chat and video stay inside the app. Pet parents never see your phone number, and it is never printed on a prescription.</span><span data-lang="hi">चैट और वीडियो ऐप के अंदर रहते हैं। पालतू के अभिभावक आपका फ़ोन नंबर कभी नहीं देखते, और यह पर्चे पर कभी नहीं छपता।</span></p></details>
-    <p class="fv-links"><a href="/vet"><span data-lang="en">Apply on the web</span><span data-lang="hi">वेब पर आवेदन करें</span></a> · <a href="/vet-terms"><span data-lang="en">Vet terms</span><span data-lang="hi">वेट शर्तें</span></a></p>
+    <p class="fv-links"><span id="fvWeb"><a href="/vet"><span data-lang="en">Apply on the web</span><span data-lang="hi">वेब पर आवेदन करें</span></a> · </span><a href="/vet-terms"><span data-lang="en">Vet terms</span><span data-lang="hi">वेट शर्तें</span></a></p>
   </section>
 </main>
+<script>
+/* The RRT team can close new vet applications (admin console). */
+(function () {
+  fetch((window.VET_STATUS_API || 'https://asia-south1-rrt-new-backend.cloudfunctions.net/vetConsult') + '/consult/public-status').then(function (r) { return r.json(); }).then(function (b) {
+    if (!b || b.applications !== false) return;
+    document.getElementById('fvClosed').hidden = false; document.getElementById('fvHave').hidden = true; document.getElementById('fvWeb').hidden = true;
+  }).catch(function () { /* the application itself says so */ });
+})();
+</script>
 <script>
 (function () {
   /* On a phone, one button: the store for this phone. */
